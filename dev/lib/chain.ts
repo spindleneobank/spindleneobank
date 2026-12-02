@@ -244,7 +244,7 @@ export async function seedUsdc(): Promise<{ method: UsdcMethod; accounts: number
   if (!todo.length) return { method: 'none', accounts: 0 };
   const total = todo.reduce((s, t) => s + t.need, 0n);
 
-  if ((await bal(KNOWN.USDC, USDC_WHALE)) >= total) {
+  if (process.env.USDC_SEED !== 'storage' && (await bal(KNOWN.USDC, USDC_WHALE)) >= total) {
     await rpc('anvil_setBalance', [USDC_WHALE, toHex(NATIVE_TARGET)]);
     await rpc('anvil_impersonateAccount', [USDC_WHALE]);
     try {
@@ -278,7 +278,9 @@ export async function seedUsdc(): Promise<{ method: UsdcMethod; accounts: number
 async function findBalanceSlot(token: Address): Promise<number> {
   const probe = ALL_ACCOUNTS[9]?.address as Address;
   const sentinel = 123_456_789n;
-  for (let slot = 0; slot <= 20; slot++) {
+  // Elysium USDC is an upgradeable proxy: its balances mapping sits at slot 51. Probe it first, then the rest.
+  const slots = [51, ...Array.from({ length: 101 }, (_, i) => i).filter((i) => i !== 51)];
+  for (const slot of slots) {
     const key = keccak256(
       encodeAbiParameters([{ type: 'address' }, { type: 'uint256' }], [probe, BigInt(slot)]),
     );
@@ -288,7 +290,7 @@ async function findBalanceSlot(token: Address): Promise<number> {
     await rpc('anvil_setStorageAt', [token, key, old]);
     if (seen === sentinel) return slot;
   }
-  throw new Error('USDC balance slot not found in slots 0-20');
+  throw new Error('USDC balance slot not found in slots 0-100');
 }
 
 /**
