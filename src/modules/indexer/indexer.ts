@@ -32,7 +32,14 @@ import {
   writeResync,
 } from './pending';
 
-export const CONFIRMATIONS = 12;
+/**
+ * Blocks to stay behind the head before applying logs (INDEXER_CONFIRMATIONS, default 150: ~15 s at Elysium's
+ * ~10 blocks/s, about one poll of the 15 s indexer job). Elysium has a single sequencer, so published blocks are not
+ * reorganised in practice; if one ever is, `findAncestor` + `rollbackTo` undo what was applied (deposits included).
+ * Payouts do not lean on this depth: an epoch root is claimable only after the on-chain claim delay, which the
+ * contract measures in block timestamps.
+ */
+export const CONFIRMATIONS = config.INDEXER_CONFIRMATIONS;
 export const MIN_CHUNK = 10;
 export const LOCK_KEY = 'lock:indexer';
 export const LOCK_TTL_MS = 120_000;
@@ -103,9 +110,10 @@ export function defaultDeps(): IndexerDeps {
 
 /** Rate limiting: back off and retry the same range (never shrink). */
 const RATE_ERR = /429|rate.?limit|too many requests|compute units|throttl/i;
-/** Explicit range / result-size limits: shrink the window. */
+/** Explicit range / result-size limits: shrink the window. Elysium's public RPC caps results, not ranges:
+ *  -32005 "logs count limit exceeded (10000)". */
 const RANGE_ERR =
-  /block range|range (is )?too (large|wide|big)|query returned more than|-32005|too many results|log response size|response size (exceeded|limit)|exceed(s|ed)? (the )?max(imum)? (block )?range|up to a \d+ block/i;
+  /block range|logs count limit|range (is )?too (large|wide|big)|query returned more than|-32005|too many results|log response size|response size (exceeded|limit)|exceed(s|ed)? (the )?max(imum)? (block )?range|up to a \d+ block/i;
 const errText = (e: unknown) =>
   e instanceof Error ? `${e.message} ${(e as { details?: string }).details ?? ''}` : String(e);
 export const isRateLimitError = (e: unknown) => RATE_ERR.test(errText(e));

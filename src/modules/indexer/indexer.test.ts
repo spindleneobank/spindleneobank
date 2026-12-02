@@ -3,6 +3,8 @@ import { eq } from 'drizzle-orm';
 import {
   type Abi,
   type Address,
+  createPublicClient,
+  custom,
   encodeAbiParameters,
   encodeEventTopics,
   getAddress,
@@ -24,10 +26,17 @@ import {
   x402Payments,
 } from '../../db/schema';
 import { getRedis } from '../../lib/redis';
+import { createRpcPool } from '../../lib/rpcPool';
 import { BARRED_KEY } from '../x402/verify';
 import { buyerAbis } from './abis';
 import { readCursor, writeCursor } from './cursor';
-import { type IndexerClient, type IndexerDeps, runIndexOnce } from './indexer';
+import {
+  type IndexerClient,
+  type IndexerDeps,
+  isRangeError,
+  isRateLimitError,
+  runIndexOnce,
+} from './indexer';
 import { readResync } from './pending';
 
 const REG = '0x00000000000000000000000000000000000000a1' as Address;
@@ -713,5 +722,33 @@ describe('indexer', () => {
     await t.reset();
     await expect(runIndexOnce(deps(bad.client))).rejects.toThrow('daily limit');
     expect(calls).toBe(1);
+  });
+});
+
+describe('getLogs result cap', () => {
+  test('the public RPC logs count limit reaches the indexer as a range error (through viem)', async () => {
+    const pool = createRpcPool({
+      publicUrl: 'https://public.test',
+      fetchImpl: (async () =>
+        new Response(
+          JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            error: {
+              code: -32005,
+              message: 'logs count limit exceeded (10000) consider refine/narrow down your query',
+            },
+          }),
+        )) as unknown as typeof fetch,
+    });
+    const client = createPublicClient({
+      transport: custom(
+        { request: ({ method, params }) => pool.rpc(method, (params as unknown[] | undefined) ?? []) },
+        { retryCount: 0 },
+      ),
+    });
+    const err = await client.getLogs({ fromBlock: 1n, toBlock: 100_000n }).catch((e: unknown) => e);
+    expect(isRateLimitError(err)).toBe(false);
+    expect(isRangeError(err)).toBe(true);
   });
 });
