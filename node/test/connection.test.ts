@@ -7,7 +7,7 @@ import { canonicalJson, sha256Hex } from '@spindle/shared/canonical-json';
 import { CLOSE_CODES, type HelloBody, HelloMsg, helloSigningMessage } from '@spindle/shared/node-protocol';
 import { recoverTypedDataAddress, verifyMessage } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
-import { NodeConnection } from '../src/connection';
+import { bindingPinRefusal, NodeConnection } from '../src/connection';
 import { createLogger } from '../src/log';
 
 const pk = generatePrivateKey();
@@ -304,5 +304,29 @@ describe('L-11: binding pin', () => {
     await sign(moved);
     expect(signed).toHaveLength(2);
     expect(logs.filter((l) => l.startsWith('refusing to sign'))).toHaveLength(2);
+  });
+
+  test('a chain or registry move tells the operator what to delete and why; an owner change does not invite it', () => {
+    const file = '/data/binding-pin.json';
+    const pinned = { owner: OWNER, chainId: 31337, registry: REG };
+    const moved = bindingPinRefusal(
+      pinned,
+      { owner: OWNER, chainId: 99901, registry: '0x00000000000000000000000000000000000000d4' },
+      file,
+    );
+    expect(moved).toStartWith('refusing to sign: this node was bound to chain 31337, registry ');
+    expect(moved).toContain(
+      'the server now asks for chain 99901, registry 0x00000000000000000000000000000000000000d4',
+    );
+    expect(moved).toContain(`delete ${file}`);
+    expect(moved).toContain('restart the node');
+    expect(moved).toContain('moves to a new chain');
+    const stolen = bindingPinRefusal(
+      pinned,
+      { ...pinned, owner: '0x00000000000000000000000000000000000000c3' },
+      file,
+    );
+    expect(stolen).toContain('A different owner would take over');
+    expect(stolen).toContain('do not sign');
   });
 });

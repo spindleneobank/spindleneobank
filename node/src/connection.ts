@@ -29,7 +29,19 @@ export interface ConnectionHandlers {
 }
 
 export const BINDING_PIN_FILE = 'binding-pin.json';
-type BindingPin = { owner: string; chainId: number; registry: string };
+export type BindingPin = { owner: string; chainId: number; registry: string };
+
+/**
+ * What the operator reads when the server asks for a binding the pin does not allow. A new owner is never accepted
+ * without the operator deleting the pin. A new chain or registry for the same owner is what a network move looks
+ * like, so that message says exactly what to delete and why.
+ */
+export function bindingPinRefusal(pinned: BindingPin, want: BindingPin, file: string): string {
+  if (pinned.owner !== want.owner) {
+    return `refusing to sign: the server asked for owner ${want.owner}, chain ${want.chainId}, registry ${want.registry}, but this node is pinned to owner ${pinned.owner}, chain ${pinned.chainId}, registry ${pinned.registry}. A different owner would take over this node's earnings: if you did not change wallets yourself, do not sign. If you meant to change it, delete ${file} and restart.`;
+  }
+  return `refusing to sign: this node was bound to chain ${pinned.chainId}, registry ${pinned.registry}; the server now asks for chain ${want.chainId}, registry ${want.registry} (same owner ${want.owner}). This happens when the Spindle network moves to a new chain or redeploys its registry. If Spindle announced that move, delete ${file} (it only stores this pin) and restart the node: it will bind to the new registry and pin it again. If there was no announcement, keep the file and contact Spindle.`;
+}
 
 export interface ConnectionOptions {
   url: string;
@@ -331,11 +343,7 @@ export class NodeConnection {
     }
     const same =
       pinned.owner === want.owner && pinned.chainId === want.chainId && pinned.registry === want.registry;
-    if (!same) {
-      this.o.log.error(
-        `refusing to sign: the server asked for owner ${want.owner}, chain ${want.chainId}, registry ${want.registry}, but this node is pinned to owner ${pinned.owner}, chain ${pinned.chainId}, registry ${pinned.registry}. If you meant to change it, delete ${file} and restart.`,
-      );
-    }
+    if (!same) this.o.log.error(bindingPinRefusal(pinned, want, file));
     return same;
   }
 
