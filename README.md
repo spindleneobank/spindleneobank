@@ -41,9 +41,6 @@ Elysium (chain ID `99901`, gas in HYPE), deployed at block `15591778` from commi
 including constructor arguments, is in [`contracts/deployments/99901.json`](contracts/deployments/99901.json). Each
 address links to the Elysium explorer, where the contract source is verified.
 
-History: Spindle first ran on Robinhood Chain in Nov 2026. The old deployment record is kept in
-[`contracts/deployments/4663.json`](contracts/deployments/4663.json) and is wound down.
-
 | Contract          | Address                                                                                                                        | Role                                                                                     |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
 | `SpindleRegistry` | [`0xED53E157d8d48Fd951381ebD7E664f708070cE90`](https://elysium.kinetiq.xyz/address/0xED53E157d8d48Fd951381ebD7E664f708070cE90) | Binds each node key to its owner wallet; the node key consents with an EIP-712 signature |
