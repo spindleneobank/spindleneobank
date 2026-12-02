@@ -1,0 +1,167 @@
+{
+  "requestId": "0x1796118890985b663c4790c665026f11e726bb084a1381c22a5bd70b141ecc81",
+  "steps": [
+    {
+      "id": "approve",
+      "action": "Confirm transaction in your wallet",
+      "description": "Sign an approval for USDC",
+      "kind": "transaction",
+      "items": [
+        {
+          "status": "incomplete",
+          "data": {
+            "from": "0x000000000000000000000000000000000000dEaD",
+            "to": "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65",
+            "data": "0x095ea7b30000000000000000000000004cd00e387622c35bddb9b4c962c136462338bc310000000000000000000000000000000000000000000000000000000001322066",
+            "value": "0",
+            "chainId": 99901,
+            "gas": "74319",
+            "maxFeePerGas": "550385000",
+            "maxPriorityFeePerGas": "0"
+          }
+        }
+      ],
+      "requestId": "0x1796118890985b663c4790c665026f11e726bb084a1381c22a5bd70b141ecc81"
+    },
+    {
+      "id": "deposit",
+      "action": "Confirm transaction in your wallet",
+      "description": "Depositing funds to the relayer to execute the swap for USDT",
+      "kind": "transaction",
+      "items": [
+        {
+          "status": "incomplete",
+          "data": {
+            "from": "0x000000000000000000000000000000000000dEaD",
+            "to": "0x4cd00e387622c35bddb9b4c962c136462338bc31",
+            "data": "0xe8017952000000000000000000000000000000000000000000000000000000000000dead000000000000000000000000b47c4c8f73f009cc0c0d3f92b388d13e293f0b6500000000000000000000000000000000000000000000000000000000013220666fdbfc8bc7072fda5da839c5c8a51474578cb559324342f147bfdf796872d55b",
+            "value": "0",
+            "chainId": 99901,
+            "gas": "77360",
+            "maxFeePerGas": "550385000",
+            "maxPriorityFeePerGas": "0"
+          },
+          "check": {
+            "endpoint": "/intents/status/v3?requestId=0x1796118890985b663c4790c665026f11e726bb084a1381c22a5bd70b141ecc81",
+            "method": "GET"
+          }
+        }
+      ],
+      "requestId": "0x1796118890985b663c4790c665026f11e726bb084a1381c22a5bd70b141ecc81",
+      "depositAddress": ""
+    }
+  ],
+  "fees": {
+    "gas": {
+      "currency": {
+        "chainId": 99901,
+        "address": "0x0000000000000000000000000000000000000000",
+        "symbol": "HYPE",
+        "name": "HYPE",
+        "decimals": 18
+      },
+      "amount": "42577783600000",
+      "amountFormatted": "0.0000425777836",
+      "amountUsd": "0.002957",
+      "minimumAmount": "42577783600000"
+    },
+    "relayer": {
+      "currency": {
+        "chainId": 99901,
+        "address": "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65",
+        "symbol": "USDC",
+        "name": "USDC",
+        "decimals": 6
+      },
+      "amount": "78117",
+      "amountFormatted": "0.078117",
+      "amountUsd": "0.078102",
+      "minimumAmount": "78117"
+    },
+    "relayerGas": {
+      "currency": {
+        "chainId": 99901,
+        "address": "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65",
+        "symbol": "USDC",
+        "name": "USDC",
+        "decimals": 6
+      },
+      "amount": "2166",
+      "amountFormatted": "0.002166",
+      "amountUsd": "0.002166",
+      "minimumAmount": "2166"
+    },
+    "relayerService": {
+      "currency": {
+        "chainId": 99901,
+        "address": "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65",
+        "symbol": "USDC",
+        "name": "USDC",
+        "decimals": 6
+      },
+      "amount": "75951",
+      "amountFormatted": "0.075951",
+      "amountUsd": "0.075936",
+      "minimumAmount": "75951"
+    },
+    "app": {
+      "currency": {
+        "chainId": 99901,
+        "address": "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65",
+        "symbol": "USDC",
+        "name": "USDC",
+        "decimals": 6
+      },
+      "amount": "0",
+      "amountFormatted": "0.0",
+      "amountUsd": "0",
+      "minimumAmount": "0"
+    },
+    "subsidized": {
+      "currency": {
+        "chainId": 99901,
+        "address": "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65",
+        "symbol": "USDC",
+        "name": "USDC",
+        "decimals": 6
+      },
+      "amount": "0",
+      "amountFormatted": "0.0",
+      "amountUsd": "0",
+      "minimumAmount": "0"
+    }
+  },
+  "details": {
+    "operation": "swap",
+    "sender": "0x000000000000000000000000000000000000dEaD",
+    "recipient": "0x1111111111111111111111111111111111111111",
+    "currencyIn": {
+      "currency": {
+        "chainId": 99901,
+        "address": "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65",
+        "symbol": "USDC",
+        "name": "USDC",
+        "decimals": 6
+      },
+      "amount": "20062310",
+      "amountFormatted": "20.06231",
+      "amountUsd": "20.058418",
+      "minimumAmount": "20062310"
+    },
+    "currencyOut": {
+      "currency": {
+        "chainId": 56,
+        "address": "0x55d398326f99059ff775485246999027b3197955",
+        "symbol": "USDT",
+        "name": "Tether USD",
+        "decimals": 18
+      },
+      "amount": "20000000000000000000",
+      "amountFormatted": "20.0",
+      "amountUsd": "19.979120",
+      "minimumAmount": "20000000000000000000"
+    },
+    "rate": "0.9968941761940674",
+    "timeEstimate": 1
+  }
+}

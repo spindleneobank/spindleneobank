@@ -18,7 +18,17 @@ import { processOneEvent, submitOne } from '../cards/reconcile';
 import { invoiceOf } from '../cards/service';
 import { cardSettings } from '../cards/settings';
 import { bootCards, type Kit } from '../cards/testkit';
-import { isRelayPath, quote, type RelayQuote, RelayQuoteResponse, relayDeps } from './client';
+import {
+  isRelayPath,
+  quote,
+  type RelayQuote,
+  RelayQuoteResponse,
+  relayDeps,
+  status as relayStatus,
+  trackRequest,
+} from './client';
+import v2Fixture from './fixtures/quote-v2-usdc-to-bsc-usdt.json';
+import v3Fixture from './fixtures/quote-v3-usdc-to-bsc-usdt.json';
 import { assertQuoteIsSafe, chainDeps, createRelayQuote, markSubmitted, pollRelayOrders } from './orders';
 import { stubAbi } from './stub';
 
@@ -547,5 +557,183 @@ describe('L-6: a live quote is checked before the user signs it', () => {
       '.evil.test/x',
     ])
       expect(isRelayPath(bad)).toBe(false);
+  });
+});
+
+describe('recorded Elysium quotes (USDC -> BSC USDT, 20 USDT out)', () => {
+  const dest = ['20000000000000000000', 18] as const;
+  const FLAT = RelayQuoteResponse.parse(v3Fixture);
+  const NESTED = RelayQuoteResponse.parse(v2Fixture);
+  const request = {
+    user: '0x000000000000000000000000000000000000dEaD',
+    recipient: '0x1111111111111111111111111111111111111111',
+    originChainId: APP_CHAIN_ID,
+    originCurrency: USDC,
+    destinationChainId: 56,
+    destinationCurrency: '0x55d398326f99059ff775485246999027b3197955',
+    amount: dest[0],
+  };
+  afterEach(() => {
+    cardSettings.relayApiKey = '';
+  });
+
+  test('both response shapes parse to approve + deposit on the app chain, and pass the safety check', () => {
+    for (const q of [FLAT, NESTED]) {
+      expect(q.steps.map((st) => st.id)).toEqual(['approve', 'deposit']);
+      expect(q.steps.every((st) => st.items[0]?.data.chainId === APP_CHAIN_ID)).toBe(true);
+      expect(q.steps[1]?.items[0]?.data.to.toLowerCase()).toBe(DEPOSITORY);
+      expect(q.steps[1]?.items[0]?.check?.endpoint).toStartWith('/intents/status/v3?requestId=');
+      expect(() => assertQuoteIsSafe(q, ...dest)).not.toThrow();
+    }
+  });
+
+  test('refusals hold on a recorded quote', () => {
+    const mutated = (fn: (q: RelayQuote) => void) => {
+      const q = RelayQuoteResponse.parse(structuredClone(v3Fixture));
+      fn(q);
+      return q;
+    };
+    const data = (q: RelayQuote, i: number) =>
+      q.steps[i]?.items[0]?.data as { to: string; value: string; chainId: number };
+    expect(() =>
+      assertQuoteIsSafe(
+        mutated((q) => (data(q, 1).chainId = 4663)),
+        ...dest,
+      ),
+    ).toThrow('invalid quote');
+    expect(() =>
+      assertQuoteIsSafe(
+        mutated((q) => (data(q, 1).value = '1')),
+        ...dest,
+      ),
+    ).toThrow('invalid quote');
+    expect(() =>
+      assertQuoteIsSafe(
+        mutated((q) => (data(q, 1).to = '0x000000000000000000000000000000000000dEaD')),
+        ...dest,
+      ),
+    ).toThrow('invalid quote');
+  });
+
+  test('without an API key the quote goes to /quote/v2; with one, /quote/v3 comes first', async () => {
+    relayReply = (path) => ({ status: 200, body: path === '/quote/v3' ? v3Fixture : v2Fixture });
+    expect((await quote(request)).endpoint).toBe('v2');
+    cardSettings.relayApiKey = 'k';
+    const out = await quote(request);
+    expect(out.endpoint).toBe('v3');
+    expect(relayCalls.map((c) => c.path)).toEqual(['/quote/v2', '/quote/v3']);
+    expect(out.quote.steps).toHaveLength(2);
+  });
+
+  test('a rejected key (401) falls back to the deprecated endpoint', async () => {
+    cardSettings.relayApiKey = 'bad';
+    relayReply = (path) =>
+      path === '/quote/v3'
+        ? { status: 401, body: { errorCode: 'UNAUTHORIZED_QUOTE' } }
+        : { status: 200, body: v2Fixture };
+    expect((await quote(request)).endpoint).toBe('v2');
+  });
+
+  test('refundTo defaults to the user and can be set; txs and topupGas are sent only when asked for', async () => {
+    await quote(request);
+    expect(relayCalls[0]?.body).toMatchObject({ refundTo: request.user, tradeType: 'EXACT_OUTPUT' });
+    for (const k of ['txs', 'topupGas', 'txsGasLimit']) expect(relayCalls[0]?.body).not.toHaveProperty(k);
+    relayCalls = [];
+    const calls = [{ to: '0x2222222222222222222222222222222222222222', data: '0xabcd', value: '0' }];
+    await quote({
+      ...request,
+      refundTo: '0x3333333333333333333333333333333333333333',
+      txs: calls,
+      txsGasLimit: 500_000,
+      topupGas: true,
+      topupGasAmount: '1000000',
+    });
+    expect(relayCalls[0]?.body).toMatchObject({
+      refundTo: '0x3333333333333333333333333333333333333333',
+      txs: calls,
+      txsGasLimit: 500_000,
+      topupGas: true,
+      topupGasAmount: '1000000',
+    });
+  });
+
+  test('card fees are USD in minus USD out', async () => {
+    relayReply = () => ({ status: 200, body: v3Fixture });
+    const { u, opId } = await waitingIssue();
+    const res = await u.call('POST', `/v1/app/card-operations/${opId}/relay-quote`);
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { feesUsd: string }).feesUsd).toBe('0.079352');
+  });
+});
+
+describe('request tracking', () => {
+  const id = `0x${'cd'.repeat(32)}`;
+  const reply = (body: unknown, status = 200) => {
+    const prev = relayDeps.fetch;
+    relayDeps.fetch = (async () => Response.json(body, { status })) as typeof relayDeps.fetch;
+    return () => {
+      relayDeps.fetch = prev;
+    };
+  };
+
+  test('a multi-chain success carries both sides transaction hashes', async () => {
+    const restore = reply({
+      status: 'success',
+      inTxHashes: ['0xin'],
+      txHashes: ['0xout'],
+      originChainId: 99901,
+      destinationChainId: 4663,
+    });
+    expect(await trackRequest(id)).toEqual({
+      state: 'success',
+      final: true,
+      inTxHashes: ['0xin'],
+      txHashes: ['0xout'],
+      originChainId: 99901,
+      destinationChainId: 4663,
+      failReason: undefined,
+      refundFailReason: undefined,
+    });
+    restore();
+  });
+
+  test('waiting, pending and failure are not final; refund is; failure with refundFailReason is', async () => {
+    for (const [status, final] of [
+      ['waiting', false],
+      ['pending', false],
+      ['failure', false],
+      ['refund', true],
+    ] as const) {
+      const restore = reply({ status });
+      expect(await trackRequest(id)).toMatchObject({ state: status, final });
+      restore();
+    }
+    const restore = reply({
+      status: 'failure',
+      failReason: 'EXECUTION_REVERTED',
+      refundFailReason: 'AMOUNT_TOO_LOW_TO_REFUND',
+    });
+    expect(await trackRequest(id)).toMatchObject({
+      state: 'failure',
+      final: true,
+      failReason: 'EXECUTION_REVERTED',
+    });
+    restore();
+  });
+
+  test('unknown ids, 404s and outages', async () => {
+    await expect(trackRequest('0x1')).rejects.toMatchObject({ code: 'VALIDATION' });
+    let restore = reply({}, 404);
+    expect(await trackRequest(id)).toMatchObject({ state: 'waiting', final: false });
+    restore();
+    restore = reply({ status: 'brand-new' });
+    expect((await trackRequest(id)).state).toBe('unknown');
+    restore();
+    restore = reply({}, 503);
+    await expect(trackRequest(id)).rejects.toMatchObject({ code: 'UPSTREAM_UNAVAILABLE' });
+    restore();
+    restore = reply({ status: 'refund' });
+    expect(await relayStatus(id)).toBe('refund');
+    restore();
   });
 });

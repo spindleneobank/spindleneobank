@@ -13,7 +13,7 @@ import { updateOperation } from '../cards/reconcile';
 import { invoiceOf } from '../cards/service';
 import { assertRelayModeSafe, cardSettings } from '../cards/settings';
 import * as relayClient from './client';
-import { isRelayPath, type RelayQuote } from './client';
+import { isRelayPath, type QuoteEndpoint, type RelayQuote } from './client';
 import { receiptHasStubDeposit, rewriteForStub, type ServedStep } from './stub';
 
 export const DEST = {
@@ -34,7 +34,7 @@ type QuoteJson = {
   timeEstimateSec: number;
   expiresAt: string;
   checkEndpoint?: string;
-  endpoint: 'v1' | 'v2';
+  endpoint: QuoteEndpoint;
   stub: boolean;
   user: string;
   approveTx?: string;
@@ -49,6 +49,18 @@ function sumUsd(fees: Record<string, { amountUsd?: string }>): string {
     micros += decimalToUnits(f.amountUsd, 6);
   }
   return `${micros / 1_000_000n}.${(micros % 1_000_000n).toString().padStart(6, '0')}`;
+}
+
+/** What the user pays beyond what arrives: USD in minus USD out; v3 has no per-fee `amountUsd`, and v2's fee entries overlap. */
+function feesUsdOf(quote: RelayQuote): string {
+  const usdIn = quote.details.currencyIn.amountUsd;
+  const usdOut = (quote.details.currencyOut as { amountUsd?: string }).amountUsd;
+  if (usdIn && usdOut && /^\d+(\.\d+)?$/.test(usdIn) && /^\d+(\.\d+)?$/.test(usdOut)) {
+    const diff = decimalToUnits(usdIn, 6) - decimalToUnits(usdOut, 6);
+    const micros = diff > 0n ? diff : 0n;
+    return `${micros / 1_000_000n}.${(micros % 1_000_000n).toString().padStart(6, '0')}`;
+  }
+  return sumUsd(quote.fees);
 }
 
 type DbTx = Parameters<Parameters<typeof dbRef.db.transaction>[0]>[0];
@@ -156,7 +168,7 @@ async function quoteLocked(dtx: DbTx, userId: string, address: string, operation
   ).toISOString();
   const json: QuoteJson = {
     steps,
-    feesUsd: sumUsd(quote.fees),
+    feesUsd: feesUsdOf(quote),
     timeEstimateSec: Math.max(1, Math.round(quote.details.timeEstimate ?? 60)),
     expiresAt,
     ...(deposit?.check?.endpoint && isRelayPath(deposit.check.endpoint)
