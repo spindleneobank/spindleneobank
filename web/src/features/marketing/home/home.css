@@ -223,12 +223,6 @@
   position: relative;
 }
 
-/* Hide the stone retro computer background (image + looping video) behind the API flow card */
-img[alt*="stone retro computer" i],
-video[src*="stone-retro-computer"] {
-  display: none !important;
-}
-
 /* $SPDL contract address under the hero buttons (SpdlContract.tsx); styled after the hero badge */
 .hm-ca {
   display: inline-flex;

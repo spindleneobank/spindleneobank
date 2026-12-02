@@ -133,8 +133,8 @@ export const roles = {
         'Use a USDC balance or a per-call payment flow',
       ],
       cta: CTA_API,
-      media: 'stone-retro-computer-brand-v8',
-      alt: 'A retro computer made of stone',
+      media: 'sunken-stone-giant-brand-v8',
+      alt: 'A giant stone head resting in a flooded meadow',
     },
   ] satisfies Role[],
 };
@@ -223,8 +223,8 @@ export const apiBlock = {
     ],
     note: 'Choose the open lane today; the sealed lane is in testing. Each completed job emits a signed receipt.',
   },
-  image: '/assets/media/stone-retro-computer-brand-v8.webp',
-  imageAlt: 'A stone retro computer overgrown with mushrooms in a dark garden',
+  image: '/assets/media/sunken-stone-giant-brand-v8.webp',
+  imageAlt: 'A giant stone head resting in a flooded meadow',
 };
 
 export const specNotes = {
