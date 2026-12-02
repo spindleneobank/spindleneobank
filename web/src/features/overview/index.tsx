@@ -28,7 +28,7 @@ function ReceiveDialog({ open, onClose, address }: { open: boolean; onClose: () 
   }, [open, address]);
   return (
     <Dialog open={open} onClose={onClose} title="Receive">
-      <p>Send USDC on Robinhood Chain to this address. Other networks are not supported.</p>
+      <p>Send USDC on Elysium to this address. Other networks are not supported.</p>
       <div className="sd-qr">
         {qr ? (
           <img src={qr} alt="QR code of your wallet address" width={220} height={220} />

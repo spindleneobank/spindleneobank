@@ -11,7 +11,7 @@ export const verificationMeta: PageMeta = {
 export const verificationHero = {
   eyebrow: 'Verification',
   title: 'The work. The evidence.',
-  lead: 'Every job links its node, metering and execution evidence to a signed receipt. Follow that record into an hourly Merkle root on Robinhood Chain.',
+  lead: 'Every job links its node, metering and execution evidence to a signed receipt. Follow that record into an hourly Merkle root on Elysium.',
   quote: 'Compute becomes a signed receipt. The receipt becomes a claim. You choose what happens next.',
   ctas: [CTA_DASHBOARD] as Cta[],
 };
@@ -34,7 +34,7 @@ export const evidenceSteps = {
     {
       icon: 'merkle',
       title: 'Publish the hourly root',
-      body: 'Verified work enters the ledger. The epoch builder publishes a cumulative Merkle tree and posts its root on Robinhood Chain.',
+      body: 'Verified work enters the ledger. The epoch builder publishes a cumulative Merkle tree and posts its root on Elysium.',
     },
   ] satisfies Step[],
 };

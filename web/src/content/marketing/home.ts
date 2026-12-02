@@ -8,7 +8,7 @@ export const CTA_API: Cta = { label: 'Use the API', to: '/developers', variant: 
 export const homeMeta: PageMeta = {
   title: 'Spindle: a neobank for GPU work',
   description:
-    'Spindle connects GPU supply to AI demand on Robinhood Chain. Nodes serve jobs, signed receipts record the work, and verified earnings are claimed in USDC to your wallet.',
+    'Spindle connects GPU supply to AI demand on Elysium. Nodes serve jobs, signed receipts record the work, and verified earnings are claimed in USDC to your wallet.',
   path: '/',
 };
 
@@ -173,7 +173,7 @@ export const flows = {
     },
     {
       tag: 'Receipt to epoch',
-      body: 'Verified work enters an hourly cumulative Merkle root posted on Robinhood Chain.',
+      body: 'Verified work enters an hourly cumulative Merkle root posted on Elysium.',
       image: null,
       stat: null,
     },
@@ -251,7 +251,7 @@ export const faq = {
   items: [
     {
       q: 'What does Spindle do?',
-      a: 'Spindle is a GPU compute network on Robinhood Chain. Providers register GPU nodes and serve AI jobs. Each job emits a signed receipt and verified earnings accrue in USDC. You claim USDC to your own wallet, then optionally fund a virtual card or swap into a Stock Token. This site shows an illustrative dashboard; it does not display live earnings or guarantee demand.',
+      a: 'Spindle is a GPU compute network on Elysium. Providers register GPU nodes and serve AI jobs. Each job emits a signed receipt and verified earnings accrue in USDC. You claim USDC to your own wallet, then optionally fund a virtual card or swap into a Stock Token. This site shows an illustrative dashboard; it does not display live earnings or guarantee demand.',
     },
     {
       q: 'Which GPUs and APIs are supported?',
@@ -267,11 +267,11 @@ export const faq = {
     },
     {
       q: 'How do claims, cards and stocks work?',
-      a: 'Claims always go to your wallet first and you pay the gas. From there you can fund a virtual card in one flow, or swap into a curated Stock Token with a quote and a price-impact warning. Card programs follow third-party terms.',
+      a: 'Claims always go to your wallet first and you pay the gas. From there you can fund a virtual card in one flow, or buy a curated Robinhood stock token from your Elysium balance through Relay, with a quote and a price-impact warning. The stock tokens are held on Robinhood Chain. Card programs follow third-party terms.',
     },
     {
       q: 'Who issues the card and the Stock Tokens?',
-      a: 'The virtual card is issued by a third-party card program, so availability, regions, limits and verification requirements are theirs. Stock Tokens are issued by third parties and carry no shareholder rights. Spindle shows the quote and price impact before you sign a swap.',
+      a: 'The virtual card is issued by a third-party card program, so availability, regions, limits and verification requirements are theirs. Stock Tokens are issued by third parties and carry no shareholder rights. Spindle shows the quote and price impact before you sign a purchase.',
     },
     {
       q: 'How does node onboarding work?',
@@ -282,7 +282,7 @@ export const faq = {
 
 export const closing = {
   title: 'Your compute. Your payout.',
-  body: 'Explore how Spindle connects GPU supply, verifiable AI work and a choice of payout routes on Robinhood Chain.',
+  body: 'Explore how Spindle connects GPU supply, verifiable AI work and a choice of payout routes on Elysium.',
   ctas: [CTA_DASHBOARD, { label: 'Explore lanes', to: '/compute-lanes', variant: 'secondary' } as Cta],
 };
 

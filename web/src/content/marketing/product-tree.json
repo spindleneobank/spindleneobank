@@ -2345,7 +2345,7 @@
               [
                 "p",
                 { "dir": "auto", "className": "framer-text framer-styles-preset-19rt131" },
-                "Spindle is a GPU compute network design built on Robinhood Chain. Providers register GPU nodes and serve AI jobs in a sealed or open lane. Each job emits a signed receipt and verified earnings accrue in USDC. The payout design offers USDC, canonical Stock Tokens or a virtual card, with split claims supported. This site presents the v1.1 specification and an illustrative dashboard; it does not display live earnings or guarantee demand."
+                "Spindle is a GPU compute network design built on Elysium. Providers register GPU nodes and serve AI jobs in a sealed or open lane. Each job emits a signed receipt and verified earnings accrue in USDC. The payout design offers USDC, canonical Stock Tokens or a virtual card, with split claims supported. This site presents the v1.1 specification and an illustrative dashboard; it does not display live earnings or guarantee demand."
               ]
             ]
           ]
@@ -3360,7 +3360,7 @@
               [
                 "p",
                 { "dir": "auto", "className": "framer-text framer-styles-preset-19rt131" },
-                "The intended onboarding flow starts with one Docker command. The agent benchmarks the GPU, detects confidential-compute support, creates a node key and registers through a passkey smart account on Robinhood Chain. The website is a specification preview; it does not promise a setup time or provide live node enrollment."
+                "The intended onboarding flow starts with one Docker command. The agent benchmarks the GPU, detects confidential-compute support, creates a node key and registers through a passkey smart account on Elysium. The website is a specification preview; it does not promise a setup time or provide live node enrollment."
               ]
             ]
           ]

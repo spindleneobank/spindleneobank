@@ -62,7 +62,7 @@ export function Footer() {
           <div className="sx-band-r">
             <p>
               Explore how Spindle connects GPU supply, verifiable AI work and a choice of payout routes on
-              Robinhood Chain.
+              Elysium.
             </p>
             <div className="sx-band-btns">
               <ButtonPrimary to="/dashboard" light lg>
@@ -81,7 +81,7 @@ export function Footer() {
               <NavLink to="/" className="sx-logo" aria-label="Spindle home">
                 <img src="/assets/brand/wordmark.svg" alt="Spindle" width={108} height={32} />
               </NavLink>
-              <p>GPU compute, signed receipts and payout choice. Built on Robinhood Chain.</p>
+              <p>GPU compute, signed receipts and payout choice. Built on Elysium.</p>
             </div>
             <div className="sx-conn">
               <span>Connect</span>

@@ -165,7 +165,7 @@ export const X402_CHALLENGE = `{
   "resource": { "url": "https://api.example/v1/chat/completions", "description": "Spindle inference", "mimeType": "application/json" },
   "accepts": [{
     "scheme": "exact",
-    "network": "eip155:4663",
+    "network": "eip155:99901",
     "asset": "<USDC address>",
     "amount": "25000",
     "payTo": "<BuyerVault address>",
@@ -185,7 +185,7 @@ export const X402_CHALLENGE = `{
   }]
 }`;
 
-export const X402_TYPED_DATA = `domain:      { name: "Permit2", chainId: 4663, verifyingContract: <permit2> }
+export const X402_TYPED_DATA = `domain:      { name: "Permit2", chainId: 99901, verifyingContract: <permit2> }
 primaryType: PermitWitnessTransferFrom
 message: {
   permitted: { token: <asset>, amount: <cap = accepts[0].amount> },
@@ -201,7 +201,7 @@ types.SpindlePayment = [
 ]`;
 
 export const X402_PAYMENT_HEADER = `X-PAYMENT: base64(JSON({
-  "x402Version": 2, "scheme": "exact", "network": "eip155:4663",
+  "x402Version": 2, "scheme": "exact", "network": "eip155:99901",
   "payload": {
     "payer": "0x...", "paymentId": "0x...",
     "permit":  { "permitted": { "token": "0x...", "amount": "25000" }, "nonce": "...", "deadline": "..." },

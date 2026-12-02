@@ -19,8 +19,8 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     slug: 'node-registry',
     icon: 'registry',
     title: 'Node registry',
-    lead: 'The node registry links node keys, GPU class and bonded identity on Robinhood Chain.',
-    indexLead: 'The node registry links node keys, GPU class and bonded identity on Robinhood Chain.',
+    lead: 'The node registry links node keys, GPU class and bonded identity on Elysium.',
+    indexLead: 'The node registry links node keys, GPU class and bonded identity on Elysium.',
     dataFlow:
       'A node registers a key hash, GPU class, confidential-compute capability and attestation reference. The owner is a wallet address, with an ERC-8004 identity linked to the node.',
     boundary:
@@ -140,7 +140,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     lead: 'Cumulative earnings are grouped into an hourly Merkle tree and posted on-chain.',
     indexLead: 'Cumulative earnings are grouped into an hourly Merkle tree and posted on-chain.',
     dataFlow:
-      'The epoch builder gathers cumulative USDC earnings by owner, builds the Merkle tree and publishes its root on Robinhood Chain. The proof supports the provider’s next claim.',
+      'The epoch builder gathers cumulative USDC earnings by owner, builds the Merkle tree and publishes its root on Elysium. The proof supports the provider’s next claim.',
     boundary:
       'The contract design checks funding before accepting an epoch root. A shared claimed balance spans all payout routes.',
     fits: 'Verified work enters the ledger. Hourly epochs turn that cumulative record into a root and a retrievable proof.',

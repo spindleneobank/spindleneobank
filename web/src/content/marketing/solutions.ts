@@ -122,7 +122,7 @@ export const foundation: { eyebrow: string; title: string; cards: FoundationCard
         ['COSE', 'JOB'],
         ['ROOT', '01h'],
         ['TDX', 'CC'],
-        ['USDC', 'RHC'],
+        ['USDC', 'ELYS'],
       ],
       title: 'Matches the compute lane',
       body: 'Route jobs by GPU capability, lane, VRAM fit, latency, stake and reputation.',

@@ -58,7 +58,7 @@ export const POSTS: Post[] = [
       },
       {
         t: 'p',
-        text: 'Spindle’s proposed flow begins with the Docker node agent. It benchmarks the GPU, detects confidential-compute support, creates a node key and registers the node through a wallet signature on Robinhood Chain. Hardware capability decides whether the node can join the sealed lane or the open lane.',
+        text: 'Spindle’s proposed flow begins with the Docker node agent. It benchmarks the GPU, detects confidential-compute support, creates a node key and registers the node through a wallet signature on Elysium. Hardware capability decides whether the node can join the sealed lane or the open lane.',
       },
       {
         t: 'img',
@@ -80,7 +80,7 @@ export const POSTS: Post[] = [
       },
       {
         t: 'p',
-        text: 'The node emits a signed COSE receipt when a job completes. Verification checks its signature and metering against the gateway record. Verified work accrues in USDC and enters a cumulative Merkle tree, with an hourly root posted on Robinhood Chain.',
+        text: 'The node emits a signed COSE receipt when a job completes. Verification checks its signature and metering against the gateway record. Verified work accrues in USDC and enters a cumulative Merkle tree, with an hourly root posted on Elysium.',
       },
       {
         t: 'h4',
@@ -167,7 +167,7 @@ export const POSTS: Post[] = [
       },
       {
         t: 'p',
-        text: 'The epoch builder creates a cumulative Merkle tree every hour and posts its root on Robinhood Chain. A leaf records the owner and cumulative earned amount. The shared claim accounting tracks amounts already consumed across wallet, stock and card routes.',
+        text: 'The epoch builder creates a cumulative Merkle tree every hour and posts its root on Elysium. A leaf records the owner and cumulative earned amount. The shared claim accounting tracks amounts already consumed across wallet, stock and card routes.',
       },
       {
         t: 'h4',

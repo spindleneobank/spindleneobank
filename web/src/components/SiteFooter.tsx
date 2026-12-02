@@ -23,7 +23,7 @@ export function SiteFooter() {
               <img src="/assets/brand/mark.svg" alt="" width={24} height={24} />
               <span>Spindle</span>
             </a>
-            <p>GPU compute, signed receipts and payout choice. Built on Robinhood Chain.</p>
+            <p>GPU compute, signed receipts and payout choice. Built on Elysium.</p>
             <div className="sp-footer-connect">
               <span>Connect</span>
               {socials}

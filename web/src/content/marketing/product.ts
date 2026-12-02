@@ -45,7 +45,7 @@ export const networkDiagram = {
     { id: 'sched', icon: 'scheduler', label: 'Scheduler', note: 'lane, VRAM, stake, reputation' },
     { id: 'node', icon: 'nodes', label: 'Registered node', note: 'Docker agent, GPU' },
     { id: 'receipt', icon: 'receipts', label: 'Signed receipt', note: 'COSE per job' },
-    { id: 'epoch', icon: 'merkle', label: 'Hourly root', note: 'on Robinhood Chain' },
+    { id: 'epoch', icon: 'merkle', label: 'Hourly root', note: 'on Elysium' },
     { id: 'claim', icon: 'wallet', label: 'Wallet claim', note: 'USDC, after 1h delay' },
   ],
   after: [

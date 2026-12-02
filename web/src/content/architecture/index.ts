@@ -22,7 +22,7 @@ export const COMPONENTS: Component[] = [
     oldSlug: 'attio',
     icon: 'registry',
     title: 'Node registry',
-    lead: 'The node registry links node keys, GPU class and identity on Robinhood Chain.',
+    lead: 'The node registry links node keys, GPU class and identity on Elysium.',
     category: 'Registry',
     records: 'Spec preview',
     flow: 'Specification',
@@ -107,7 +107,7 @@ export const COMPONENTS: Component[] = [
     records: 'Spec preview',
     flow: 'Specification',
     dataFlow:
-      'The epoch builder gathers cumulative USDC earnings by owner, builds the Merkle tree and a fixed poster address publishes its root on Robinhood Chain. The proof supports the provider’s next claim.',
+      'The epoch builder gathers cumulative USDC earnings by owner, builds the Merkle tree and a fixed poster address publishes its root on Elysium. The proof supports the provider’s next claim.',
     boundary:
       'The claims contract has no owner. Its poster and slasher addresses are immutable, and a guardian can only veto a pending root during its delay window. It cannot move funds. The contract checks funding before accepting a root.',
     fits: 'Verified work enters the ledger. Hourly epochs turn that cumulative record into a root and a retrievable proof.',
