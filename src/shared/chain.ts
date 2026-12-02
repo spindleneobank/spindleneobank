@@ -41,7 +41,7 @@ export const KNOWN = {
 } as const;
 
 /**
- * TEMPORARY: Robinhood Chain constants still used by the stocks module, the ETH price reader and the dev seed.
+ * TEMPORARY: Robinhood Chain constants still used by the stocks module and the dev seed.
  * They are not on the app chain. Moving them to `src/shared/stocksChain.ts` (with a client for that chain)
  * removes this export.
  */
