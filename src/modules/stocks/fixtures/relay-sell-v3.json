@@ -1,0 +1,318 @@
+{
+  "requestId": "0x1796121247b6626857166de7bbde302da904ba89e48ff6f3e9c9c0419adfd2eb",
+  "steps": [
+    {
+      "id": "approve",
+      "action": "Confirm transaction in your wallet",
+      "description": "Sign an approval for USDG",
+      "kind": "transaction",
+      "status": "incomplete",
+      "data": {
+        "from": "0x7a3b2c9d8e1f4a5b6c7d8e9f0a1b2c3d4e5f6a7b",
+        "to": "0x5fc5360d0400a0fd4f2af552add042d716f1d168",
+        "data": "0x095ea7b30000000000000000000000004cd00e387622c35bddb9b4c962c136462338bc3100000000000000000000000000000000000000000000000000000000004c4b40",
+        "value": "0",
+        "chainId": 4663,
+        "gas": "76459",
+        "maxFeePerGas": "28011200",
+        "maxPriorityFeePerGas": "0"
+      }
+    },
+    {
+      "id": "deposit",
+      "action": "Confirm transaction in your wallet",
+      "description": "Depositing funds to the relayer to execute the swap for USDC",
+      "kind": "transaction",
+      "status": "incomplete",
+      "data": {
+        "from": "0x7a3b2c9d8e1f4a5b6c7d8e9f0a1b2c3d4e5f6a7b",
+        "to": "0x4cd00e387622c35bddb9b4c962c136462338bc31",
+        "data": "0xe80179520000000000000000000000007a3b2c9d8e1f4a5b6c7d8e9f0a1b2c3d4e5f6a7b0000000000000000000000005fc5360d0400a0fd4f2af552add042d716f1d16800000000000000000000000000000000000000000000000000000000004c4b40c0629befc2f7ef19941cff26d95b16d34bc0cff6a461893242a78c0416aecb97",
+        "value": "0",
+        "chainId": 4663,
+        "gas": "80648",
+        "maxFeePerGas": "28011200",
+        "maxPriorityFeePerGas": "0"
+      },
+      "depositAddress": null,
+      "check": {
+        "endpoint": "/intents/status/v3?requestId=0x1796121247b6626857166de7bbde302da904ba89e48ff6f3e9c9c0419adfd2eb",
+        "method": "GET"
+      }
+    }
+  ],
+  "fees": {
+    "swap": {
+      "usd": "-0.001556",
+      "amount": "1556",
+      "amountFormatted": "0.001556"
+    },
+    "execution": {
+      "usd": "-0.023002",
+      "amount": "23003",
+      "amountFormatted": "0.023003"
+    },
+    "platform": {
+      "usd": "-0.000499",
+      "amount": "499",
+      "amountFormatted": "0.000499"
+    },
+    "app": {
+      "usd": "0",
+      "amount": "0",
+      "amountFormatted": "0"
+    },
+    "sponsored": {
+      "usd": "0",
+      "amount": "0",
+      "amountFormatted": "0"
+    },
+    "currency": {
+      "chainId": 4663,
+      "address": "0x5fc5360d0400a0fd4f2af552add042d716f1d168",
+      "symbol": "USDG",
+      "name": "Global Dollar",
+      "decimals": 6,
+      "metadata": {
+        "logoURI": "https://assets.coingecko.com/coins/images/51281/standard/GDN_USDG_Token_200x200.png",
+        "verified": true
+      }
+    }
+  },
+  "details": {
+    "operation": "swap",
+    "sender": "0x7a3b2c9d8e1f4a5b6c7d8e9f0a1b2c3d4e5f6a7b",
+    "recipient": "0x7a3b2c9d8e1f4a5b6c7d8e9f0a1b2c3d4e5f6a7b",
+    "currencyIn": {
+      "currency": {
+        "chainId": 4663,
+        "address": "0x5fc5360d0400a0fd4f2af552add042d716f1d168",
+        "symbol": "USDG",
+        "name": "Global Dollar",
+        "decimals": 6,
+        "metadata": {
+          "logoURI": "https://assets.coingecko.com/coins/images/51281/standard/GDN_USDG_Token_200x200.png",
+          "verified": true
+        }
+      },
+      "amount": "5000000",
+      "amountFormatted": "5.0",
+      "amountUsd": "4.999825",
+      "minimumAmount": "5000000"
+    },
+    "currencyOut": {
+      "currency": {
+        "chainId": 99901,
+        "address": "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65",
+        "symbol": "USDC",
+        "name": "USDC",
+        "decimals": 6,
+        "metadata": {
+          "logoURI": "https://assets.relay.link/icons/currencies/usdc.png",
+          "verified": true
+        }
+      },
+      "amount": "4975703",
+      "amountFormatted": "4.975703",
+      "amountUsd": "4.974768",
+      "minimumAmount": "4876189"
+    },
+    "refundCurrency": {
+      "currency": {
+        "chainId": 4663,
+        "address": "0x5fc5360d0400a0fd4f2af552add042d716f1d168",
+        "symbol": "USDG",
+        "name": "Global Dollar",
+        "decimals": 6,
+        "metadata": {
+          "logoURI": "https://assets.coingecko.com/coins/images/51281/standard/GDN_USDG_Token_200x200.png",
+          "verified": true
+        }
+      },
+      "amount": "5000000",
+      "amountFormatted": "5.0",
+      "amountUsd": "4.999825",
+      "minimumAmount": "5000000"
+    },
+    "totalImpact": {
+      "usd": "-0.025057",
+      "percent": "-0.50"
+    },
+    "swapImpact": {
+      "usd": "-0.000557",
+      "percent": "-0.01"
+    },
+    "rate": "0.9951406",
+    "slippageTolerance": {
+      "total": "200",
+      "origin": {
+        "usd": "0.000000",
+        "value": "0",
+        "percent": "0.00"
+      },
+      "destination": {
+        "usd": "0.098998",
+        "value": "99514",
+        "percent": "1.99"
+      }
+    },
+    "timeEstimate": 1,
+    "userBalance": "0",
+    "isFixedRate": false,
+    "route": {
+      "origin": {
+        "inputCurrency": {
+          "currency": {
+            "chainId": 4663,
+            "address": "0x5fc5360d0400a0fd4f2af552add042d716f1d168",
+            "symbol": "USDG",
+            "name": "Global Dollar",
+            "decimals": 6,
+            "metadata": {
+              "logoURI": "https://assets.coingecko.com/coins/images/51281/standard/GDN_USDG_Token_200x200.png",
+              "verified": true
+            }
+          },
+          "amount": "5000000",
+          "amountFormatted": "5.0",
+          "amountUsd": "4.999825",
+          "minimumAmount": "5000000"
+        },
+        "outputCurrency": {
+          "currency": {
+            "chainId": 4663,
+            "address": "0x5fc5360d0400a0fd4f2af552add042d716f1d168",
+            "symbol": "USDG",
+            "name": "Global Dollar",
+            "decimals": 6,
+            "metadata": {
+              "logoURI": "https://assets.coingecko.com/coins/images/51281/standard/GDN_USDG_Token_200x200.png",
+              "verified": true
+            }
+          },
+          "amount": "5000000",
+          "amountFormatted": "5.0",
+          "amountUsd": "4.999825",
+          "minimumAmount": "5000000"
+        },
+        "router": "relay"
+      },
+      "destination": {
+        "inputCurrency": {
+          "currency": {
+            "chainId": 99901,
+            "address": "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65",
+            "symbol": "USDC",
+            "name": "USDC",
+            "decimals": 6,
+            "metadata": {
+              "logoURI": "https://assets.relay.link/icons/currencies/usdc.png",
+              "verified": true
+            }
+          },
+          "amount": "4975703",
+          "amountFormatted": "4.975703",
+          "amountUsd": "4.974768",
+          "minimumAmount": "4876189"
+        },
+        "outputCurrency": {
+          "currency": {
+            "chainId": 99901,
+            "address": "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65",
+            "symbol": "USDC",
+            "name": "USDC",
+            "decimals": 6,
+            "metadata": {
+              "logoURI": "https://assets.relay.link/icons/currencies/usdc.png",
+              "verified": true
+            }
+          },
+          "amount": "4975703",
+          "amountFormatted": "4.975703",
+          "amountUsd": "4.974768",
+          "minimumAmount": "4876189"
+        },
+        "router": "relay"
+      }
+    }
+  },
+  "originGas": {
+    "currency": {
+      "chainId": 4663,
+      "address": "0x0000000000000000000000000000000000000000",
+      "symbol": "ETH",
+      "name": "Ether",
+      "decimals": 18,
+      "metadata": {
+        "logoURI": "https://assets.relay.link/icons/1/light.png",
+        "verified": true
+      }
+    },
+    "amount": "2259047257600",
+    "amountFormatted": "0.0000022590472576",
+    "amountUsd": "0.003851",
+    "minimumAmount": "2259047257600"
+  },
+  "protocol": {
+    "v2": {
+      "orderId": "0xc0629befc2f7ef19941cff26d95b16d34bc0cff6a461893242a78c0416aecb97",
+      "hubType": "onchain",
+      "orderData": {
+        "version": "v1",
+        "solverChainId": "base",
+        "solver": "0xf70da97812cb96acdf810712aa562db8dfa3dbef",
+        "salt": "0xc31ce65af01907f1fe3b1a3967e9a19a4fda2e8cefdbeb7cb33b6addf79cd939",
+        "inputs": [
+          {
+            "payment": {
+              "chainId": "robinhood",
+              "currency": "0x5fc5360d0400a0fd4f2af552add042d716f1d168",
+              "amount": "5000000",
+              "weight": "1"
+            },
+            "refunds": [
+              {
+                "chainId": "robinhood",
+                "recipient": "0x7a3b2c9d8e1f4a5b6c7d8e9f0a1b2c3d4e5f6a7b",
+                "currency": "0x5fc5360d0400a0fd4f2af552add042d716f1d168",
+                "minimumAmount": "0",
+                "deadline": 1796726047,
+                "extraData": "0x0000000000000000000000000729e2a4716d9f7dd17858d5d504426d228697f7"
+              },
+              {
+                "chainId": "elysium",
+                "recipient": "0x7a3b2c9d8e1f4a5b6c7d8e9f0a1b2c3d4e5f6a7b",
+                "currency": "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65",
+                "minimumAmount": "0",
+                "deadline": 1796726047,
+                "extraData": "0x0000000000000000000000000729e2a4716d9f7dd17858d5d504426d228697f7"
+              }
+            ]
+          }
+        ],
+        "output": {
+          "chainId": "elysium",
+          "payments": [
+            {
+              "recipient": "0x7a3b2c9d8e1f4a5b6c7d8e9f0a1b2c3d4e5f6a7b",
+              "currency": "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65",
+              "minimumAmount": "4876189",
+              "expectedAmount": "4975703"
+            }
+          ],
+          "calls": [],
+          "deadline": 1796726047,
+          "extraData": "0x0000000000000000000000000729e2a4716d9f7dd17858d5d504426d228697f7"
+        },
+        "fees": []
+      },
+      "orderSignature": "0xed832726f501b2701c05cf8f63ca819a02357fcba4829ad38c95e3fe2f711b6510e4b872ab2f82e7180d4f9653605112f3761e7170fe55b3fb058c28671d6d7a1b",
+      "paymentDetails": {
+        "chainId": "robinhood",
+        "depository": "0x4cd00e387622c35bddb9b4c962c136462338bc31",
+        "currency": "0x5fc5360d0400a0fd4f2af552add042d716f1d168",
+        "amount": "5000000"
+      }
+    }
+  }
+}

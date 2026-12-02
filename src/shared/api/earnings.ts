@@ -18,6 +18,8 @@ export const GetMeRes = z.object({
   prefs: Prefs,
   isAdmin: z.boolean(),
   buyer: z.object({ id: z.string(), balanceMicros: MicrosString }).nullable(),
+  /** Server switches the web follows (absent from older servers: treat as off). */
+  features: z.object({ stocks: z.boolean() }).optional(),
 });
 
 export const PatchMeReq = z.object({ prefs: Prefs });

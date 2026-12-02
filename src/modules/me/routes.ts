@@ -6,6 +6,7 @@ import type { Env } from '../../lib/http';
 import { PatchMeReq } from '../../shared/api/earnings';
 import { dbRef, settings } from '../auth/constants';
 import { requireSession } from '../auth/middleware';
+import { stocksSettings } from '../stocks/chain';
 
 async function loadMe(address: string) {
   const db = dbRef.db;
@@ -21,6 +22,7 @@ async function loadMe(address: string) {
     prefs: user.prefs as Record<string, unknown>,
     isAdmin: settings.adminAddresses.map((a) => a.toLowerCase()).includes(address),
     buyer: buyer ? { id: buyer.id, balanceMicros: (buyer.balance ?? 0n).toString() } : null,
+    features: { stocks: stocksSettings.enabled },
   };
 }
 

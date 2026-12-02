@@ -53,7 +53,13 @@ describe('/v1/app/me', () => {
   test('profile, admin flag, buyer', async () => {
     const s = await createTestSession(ADDR);
     let r = await app.request('/v1/app/me', { headers: s.headers });
-    expect(await r.json()).toEqual({ address: ADDR, prefs: {}, isAdmin: false, buyer: null });
+    expect(await r.json()).toEqual({
+      address: ADDR,
+      prefs: {},
+      isAdmin: false,
+      buyer: null,
+      features: { stocks: true },
+    });
     const id = await ensureBuyer(t.db, ADDR);
     await t.db.update(buyerBalances).set({ balanceUsdcMicros: 5_000_000n });
     settings.adminAddresses = [ADDR];
@@ -63,6 +69,7 @@ describe('/v1/app/me', () => {
       prefs: {},
       isAdmin: true,
       buyer: { id, balanceMicros: '5000000' },
+      features: { stocks: true },
     });
   });
 

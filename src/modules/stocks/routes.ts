@@ -1,11 +1,21 @@
-import { PostStocksQuoteReq } from '@spindle/shared/api/stocks';
+import {
+  PostStockBuyReq,
+  PostStockReturnReq,
+  PostStockSellReq,
+  PostStocksQuoteReq,
+} from '@spindle/shared/api/stocks';
 import type { Context, Hono, MiddlewareHandler } from 'hono';
 import { z } from 'zod';
 import { AppError } from '../../lib/errors';
 import type { Env } from '../../lib/http';
+import { rateLimit } from '../../lib/ratelimit';
 import { requireAdmin, requireFreshAuth, requireSession } from '../auth/middleware';
+import { chainDeps } from '../relay/orders';
+import { receiptHasStubDeposit } from '../relay/stub';
+import { requireStocksEnabled, stocksSettings } from './chain';
 import { chainQuoteDeps, quote } from './quote';
 import { getStock, listAll, listEnabled, upsertVerified } from './service';
+import { buy, requestStatus, sell, sendBack } from './trade';
 
 export type StockAuth = {
   /** Session required; also enforces CSRF on unsafe methods. */
@@ -28,11 +38,62 @@ const PutBody = z.object({
   poolFee: z.union([z.literal(100), z.literal(500), z.literal(3000), z.literal(10000)]).optional(),
 });
 
+const byUser = (c: Context<Env>) => c.get('user')?.address ?? c.get('session')?.address ?? '';
+/** Each buy, sell or send-back quote asks Relay or the stocks chain; a person needs a handful per trade. */
+const tradeLimit = rateLimit({ name: 'stocks_trade', key: byUser, points: 60, windowSec: 600 });
+
+const enabled: MiddlewareHandler<Env> = async (_c, next) => {
+  requireStocksEnabled();
+  await next();
+};
+
+async function body<T>(c: Context<Env>, schema: z.ZodType<T>, what: string): Promise<T> {
+  const parsed = schema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success)
+    throw new AppError('VALIDATION', `invalid ${what} request`, 400, parsed.error.flatten());
+  return parsed.data;
+}
+
+/** Dev stub: a buy is done once its deposit into the stub depository on the app chain is mined. */
+async function stubDeposited(requestId: string, tx: `0x${string}`, user: string) {
+  const receipt = await chainDeps.getReceipt(tx);
+  return receipt.status === 'success' && receiptHasStubDeposit(receipt, requestId, user, 0n);
+}
+
 export function stockRoutes(auth: StockAuth) {
   return (app: Hono<Env>) => {
-    app.get('/v1/app/stocks', auth.session, async (c) => c.json(await listEnabled()));
+    // Off: the list is empty and every stock action answers 409 STOCKS_DISABLED (the web reads the switch from /me).
+    app.get('/v1/app/stocks', auth.session, async (c) =>
+      c.json(stocksSettings.enabled ? await listEnabled() : []),
+    );
 
-    app.post('/v1/app/stocks/quote', auth.session, async (c) => {
+    app.post('/v1/app/stocks/buy', auth.session, enabled, tradeLimit, async (c) => {
+      const b = await body(c, PostStockBuyReq, 'buy');
+      return c.json(await buy(chainQuoteDeps(getStock), { ...b, user: sessionAddress(c) }));
+    });
+
+    app.post('/v1/app/stocks/sell', auth.session, enabled, tradeLimit, async (c) => {
+      const b = await body(c, PostStockSellReq, 'sell');
+      return c.json(await sell(chainQuoteDeps(getStock), { ...b, user: sessionAddress(c) }));
+    });
+
+    app.post('/v1/app/stocks/return', auth.session, enabled, tradeLimit, async (c) => {
+      const b = await body(c, PostStockReturnReq, 'send-back');
+      return c.json(await sendBack(chainQuoteDeps(getStock), { ...b, user: sessionAddress(c) }));
+    });
+
+    app.get('/v1/app/stocks/requests/:requestId', auth.session, enabled, async (c) => {
+      const tx = c.req.query('tx');
+      const out = await requestStatus(c.req.param('requestId'), {
+        user: sessionAddress(c),
+        stubDeposited,
+        ...(tx ? { tx } : {}),
+      });
+      c.header('cache-control', 'private, no-store');
+      return c.json(out);
+    });
+
+    app.post('/v1/app/stocks/quote', auth.session, enabled, async (c) => {
       const parsed = PostStocksQuoteReq.safeParse(await c.req.json().catch(() => null));
       if (!parsed.success)
         throw new AppError('VALIDATION', 'invalid quote request', 400, parsed.error.flatten());
