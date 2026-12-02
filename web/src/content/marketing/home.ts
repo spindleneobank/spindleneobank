@@ -267,7 +267,7 @@ export const faq = {
     },
     {
       q: 'How do claims, cards and stocks work?',
-      a: 'Claims always go to your wallet first and you pay the gas. From there you can fund a virtual card in one flow, or buy a curated Robinhood stock token from your Elysium balance through Relay, with a quote and a price-impact warning. The stock tokens are held on Elysium. Card programs follow third-party terms.',
+      a: 'Claims always go to your wallet first and you pay the gas. From there you can fund a virtual card in one flow, or buy a curated Robinhood stock token from your Elysium balance through Relay, with a quote and a price-impact warning. The stock tokens are held on Robinhood Chain at your same address. Card programs follow third-party terms.',
     },
     {
       q: 'Who issues the card and the Stock Tokens?',

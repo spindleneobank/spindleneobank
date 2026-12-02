@@ -29597,7 +29597,7 @@
                       "--framer-text-color": "var(--sp-fg-token-f6a8d8cb-9e85-4bc1-a178-0191b832f963, rgba(243, 218, 205, 0.66))"
                     }
                   },
-                  "Install the Docker node agent. Benchmark the GPU, detect its capabilities and register a node registration."
+                  "Install the Docker node agent. Benchmark the GPU, detect its capabilities and register the node."
                 ]
               ]
             ]

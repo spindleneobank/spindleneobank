@@ -489,7 +489,7 @@ export const POSTS: Post[] = [
     body: [
       {
         t: 'h4',
-        text: 'Give each node a node registration',
+        text: 'Register each node',
       },
       {
         t: 'p',
