@@ -12,8 +12,8 @@ import {ISpindleRegistry} from "../src/interfaces/ISpindleRegistry.sol";
 import {MockERC20} from "../src/mocks/MockERC20.sol";
 import {RelayStubDepository} from "../src/dev/RelayStubDepository.sol";
 
-/// @notice Deploys Registry -> Staking -> Claims -> Vault. Env: USDC, PERMIT2, SPDL, ERC8004_IDENTITY,
-/// TREASURY, KEEPER, GUARDIAN, SLASHER, SLASH_RECIPIENT, MIN_STAKE_0..4, MAX_EPOCH_INCREASE, CLAIM_DELAY,
+/// @notice Deploys Registry -> Staking -> Claims -> Vault. Env: USDC, PERMIT2, SPDL, ERC8004_IDENTITY (optional:
+/// unset, empty or the zero address deploys the registry with identity linking off), TREASURY, KEEPER, GUARDIAN, SLASHER, SLASH_RECIPIENT, MIN_STAKE_0..4, MAX_EPOCH_INCREASE, CLAIM_DELAY,
 /// optional DEPLOY_DEV_STUBS (MockERC20 SPDL if unset + RelayStubDepository), FORK, ALLOW_MAINNET, COMMIT.
 /// NO_STAKING=1 skips SpindleStaking (no SPDL yet): SPDL, SLASHER and MIN_STAKE_* are then ignored and the
 /// deployment file records staking and spdl as the zero address. Staking can be deployed on its own later, since
@@ -43,15 +43,16 @@ contract Deploy is Script {
         bool stubs = vm.envOr("DEPLOY_DEV_STUBS", false);
         bool isFork = vm.envOr("FORK", uint256(0)) == 1;
         bool noStaking = vm.envOr("NO_STAKING", uint256(0)) == 1;
-        if (stubs && block.chainid == 4663 && !isFork && !_eq(vm.envOr("ALLOW_MAINNET", string("")), "1")) {
-            revert("Deploy: dev stubs refused on chain 4663 (set FORK=1 for the anvil fork)");
+        if (stubs && block.chainid == 99901 && !isFork && !_eq(vm.envOr("ALLOW_MAINNET", string("")), "1")) {
+            revert("Deploy: dev stubs refused on chain 99901 (set FORK=1 for the anvil fork)");
         }
 
         Params memory p;
         p.usdc = vm.envAddress("USDC");
         p.permit2 = vm.envAddress("PERMIT2");
         p.spdl = noStaking ? address(0) : vm.envOr("SPDL", address(0));
-        p.identity = vm.envAddress("ERC8004_IDENTITY");
+        string memory identity = vm.envOr("ERC8004_IDENTITY", string(""));
+        p.identity = bytes(identity).length == 0 ? address(0) : vm.parseAddress(identity);
         p.treasury = vm.envAddress("TREASURY");
         p.keeper = vm.envAddress("KEEPER");
         p.guardian = vm.envAddress("GUARDIAN");

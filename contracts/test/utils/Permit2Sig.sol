@@ -12,7 +12,7 @@ interface IPermit2Domain {
 /// @notice Etches real Permit2 and signs PermitWitnessTransferFrom with the SpindlePayment witness.
 abstract contract Permit2Sig is Test {
     address internal constant PERMIT2_ADDR = 0x000000000022D473030F116dDEE9F6B43aC78BA3;
-    uint256 internal constant RHC_CHAIN_ID = 4663;
+    uint256 internal constant APP_CHAIN_ID = 99901;
 
     bytes32 internal constant TOKEN_PERMISSIONS_TYPEHASH = keccak256("TokenPermissions(address token,uint256 amount)");
     string internal constant WITNESS_STUB =
@@ -23,7 +23,7 @@ abstract contract Permit2Sig is Test {
         keccak256("SpindlePayment(bytes32 paymentId,uint256 surcharge,uint256 validAfter)");
 
     function etchPermit2() internal {
-        vm.chainId(RHC_CHAIN_ID);
+        vm.chainId(APP_CHAIN_ID);
         vm.etch(PERMIT2_ADDR, Permit2Code.RUNTIME);
     }
 

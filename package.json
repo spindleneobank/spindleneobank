@@ -24,7 +24,7 @@
     "typecheck": "tsc --noEmit -p . && bun run --filter '*' --if-present typecheck",
     "lint": "biome check .",
     "contracts:test": "cd contracts && forge test",
-    "contracts:fork": "cd contracts && forge test --match-path 'test/fork/*' --fork-url $RHC_RPC_URL",
+    "contracts:fork": "cd contracts && forge test --match-path 'test/fork/*'",
     "abi:export": "bun run contracts/script/export-abis.ts",
     "node:dist": "bun run scripts/node-dist.ts",
     "db:generate": "drizzle-kit generate"

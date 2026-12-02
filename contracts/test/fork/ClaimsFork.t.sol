@@ -6,11 +6,13 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SpindleClaims} from "../../src/SpindleClaims.sol";
 
 contract ClaimsForkTest is Test {
-    IERC20 constant USDC = IERC20(0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168);
-    address constant POOL = 0x69BfaF19C9f377BB306a89aEd9F6B07e2c1a8d9a;
+    IERC20 constant USDC = IERC20(0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65);
+    /// @dev Holds ~752k USDC at the fork block.
+    address constant HOLDER = 0xf70da97812CB96acDF810712Aa562db8dfA3dbEF;
 
     function test_fork_postWarpClaim() public {
-        vm.createSelectFork(vm.envString("RHC_RPC_URL"), 95_811_000);
+        vm.createSelectFork(vm.envOr("ELYSIUM_RPC_URL", string("https://rpc.elysium.kinetiq.xyz")), 14_400_000);
+        assertEq(block.chainid, 99901);
         address poster = makeAddr("poster");
         address guardian = makeAddr("guardian");
         address alice = makeAddr("alice");
@@ -20,7 +22,7 @@ contract ClaimsForkTest is Test {
         uint256 funded = 1_000e6;
         deal(address(USDC), address(claims), funded);
         if (USDC.balanceOf(address(claims)) != funded) {
-            vm.prank(POOL);
+            vm.prank(HOLDER);
             USDC.transfer(address(claims), funded);
         }
         emit log_named_uint("deal worked (1=yes)", USDC.balanceOf(address(claims)) == funded ? 1 : 0);

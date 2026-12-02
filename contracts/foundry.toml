@@ -9,7 +9,7 @@ libs = ["lib"]
 test = "test"
 script = "script"
 solc = "0.8.28"
-# C1 verifies RHC supports transient storage; if not, use "shanghai" and swap ReentrancyGuardTransient for ReentrancyGuard.
+# Elysium supports Cancun opcodes (TSTORE/TLOAD and PUSH0 checked 2026-12-01), which ReentrancyGuardTransient needs.
 evm_version = "cancun"
 optimizer = true
 optimizer_runs = 10_000
@@ -26,4 +26,4 @@ runs = 200
 depth = 500
 
 [rpc_endpoints]
-rhc = "${RHC_RPC_URL}"
+elysium = "${ELYSIUM_RPC_URL}"

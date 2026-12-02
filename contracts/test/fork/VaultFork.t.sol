@@ -8,11 +8,13 @@ import {BuyerVault} from "../../src/BuyerVault.sol";
 import {IBuyerVault} from "../../src/interfaces/IBuyerVault.sol";
 import {Permit2Sig} from "../utils/Permit2Sig.sol";
 
-/// @notice Real USDC + real Permit2 on RHC. Measures settle gas and prints the JSON for gas/settle-gas.json.
+/// @notice Real USDC + real Permit2 on Elysium. Measures settle gas and prints the JSON for gas/settle-gas.json.
+/// RPC: ELYSIUM_RPC_URL, default the public Elysium RPC (an archive node, so the pinned block stays readable).
 contract VaultForkTest is Test, Permit2Sig {
-    IERC20 constant USDC = IERC20(0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168);
-    address constant POOL = 0x69BfaF19C9f377BB306a89aEd9F6B07e2c1a8d9a;
-    uint256 constant FORK_BLOCK = 95_810_209;
+    IERC20 constant USDC = IERC20(0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65);
+    /// @dev Holds ~752k USDC at FORK_BLOCK.
+    address constant HOLDER = 0xf70da97812CB96acDF810712Aa562db8dfA3dbEF;
+    uint256 constant FORK_BLOCK = 14_400_000;
 
     BuyerVault vault;
     address claims = makeAddr("claims");
@@ -23,10 +25,10 @@ contract VaultForkTest is Test, Permit2Sig {
     uint256 nonceCtr;
 
     function setUp() public {
-        vm.createSelectFork(vm.envString("RHC_RPC_URL"), FORK_BLOCK);
+        vm.createSelectFork(vm.envOr("ELYSIUM_RPC_URL", string("https://rpc.elysium.kinetiq.xyz")), FORK_BLOCK);
         vault = new BuyerVault(USDC, ISignatureTransfer(PERMIT2_ADDR), claims, treasury, settler);
         payer = vm.addr(payerKey);
-        vm.prank(POOL);
+        vm.prank(HOLDER);
         USDC.transfer(payer, 10_000e6);
         vm.prank(payer);
         USDC.approve(PERMIT2_ADDR, type(uint256).max);
@@ -65,7 +67,7 @@ contract VaultForkTest is Test, Permit2Sig {
     }
 
     function test_fork_settleGas() public {
-        assertEq(block.chainid, 4663);
+        assertEq(block.chainid, 99901);
         // Warm the payer/treasury/claims balance slots with a first deposit-free settle so that
         // batch measurements reflect steady state (first-ever recipient writes are SSTORE zero->nonzero).
         uint256 b1 = _measure(1);
@@ -88,7 +90,7 @@ contract VaultForkTest is Test, Permit2Sig {
                 vm.toString(b25),
                 ', "forkBlock": ',
                 vm.toString(FORK_BLOCK),
-                ', "measuredAt": "2026-10-23" }'
+                ', "measuredAt": "2026-12-01" }'
             )
         );
         assertGt(perItem, 0);

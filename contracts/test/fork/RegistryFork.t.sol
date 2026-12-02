@@ -3,27 +3,23 @@ pragma solidity ^0.8.28;
 
 import {Test} from "forge-std/Test.sol";
 import {SpindleRegistry} from "../../src/SpindleRegistry.sol";
-import {ISpindleRegistry} from "../../src/interfaces/ISpindleRegistry.sol";
 import {SpindleStaking} from "../../src/SpindleStaking.sol";
 import {MockERC20} from "../../src/mocks/MockERC20.sol";
 
-interface IRealIdentity {
-    function register() external returns (uint256 agentId);
-    function ownerOf(uint256) external view returns (address);
-}
-
-/// @notice Fork test against the real ERC-8004 IdentityRegistry on RHC (chain 4663).
+/// @notice Fork test on Elysium (chain 99901). No ERC-8004 IdentityRegistry is deployed there, so the registry is
+/// deployed with address(0): registration and staking work, identity linking is off (linkIdentity reverts).
+/// RPC: ELYSIUM_RPC_URL, default the public Elysium RPC.
 contract RegistryForkTest is Test {
-    address constant IDENTITY = 0x8004A169FB4a3325136EB29fA0ceB6D2e539a432;
-    uint256 constant FORK_BLOCK = 95_810_000;
+    uint256 constant FORK_BLOCK = 14_400_000;
 
     function setUp() public {
-        vm.createSelectFork("rhc", FORK_BLOCK);
+        vm.createSelectFork(vm.envOr("ELYSIUM_RPC_URL", string("https://rpc.elysium.kinetiq.xyz")), FORK_BLOCK);
     }
 
-    function test_fork_registerStakeAndLinkRealIdentity() public {
-        assertEq(block.chainid, 4663);
-        SpindleRegistry reg = new SpindleRegistry(IDENTITY);
+    function test_fork_registerStakeWithIdentityOff() public {
+        assertEq(block.chainid, 99901);
+        SpindleRegistry reg = new SpindleRegistry(address(0));
+        assertEq(address(reg.identityRegistry()), address(0));
         MockERC20 spdl = new MockERC20("Spindle", "SPDL", 18);
         SpindleStaking st = new SpindleStaking(spdl, reg, address(0x51), address(0x52), 5e17, 1e18, 2e18, 3e18, 4e18);
 
@@ -45,7 +41,7 @@ contract RegistryForkTest is Test {
         vm.prank(owner);
         uint256 nid = reg.registerNode(key, 2, false, bytes32(0), dl, abi.encodePacked(r, s, v));
 
-        // staking works on RHC (transient-storage reentrancy guard included)
+        // staking works on Elysium (transient-storage reentrancy guard included)
         spdl.mint(owner, 10e18);
         vm.startPrank(owner);
         spdl.approve(address(st), 10e18);
@@ -54,20 +50,10 @@ contract RegistryForkTest is Test {
         (uint256 active,,) = st.stakeOf(nid);
         assertEq(active, 10e18);
 
-        // the real registry's register() is public and takes no args
+        // identity linking is off: the call into address(0) reverts and the node keeps no agent id
         vm.prank(owner);
-        uint256 agentId = IRealIdentity(IDENTITY).register();
-        assertEq(IRealIdentity(IDENTITY).ownerOf(agentId), owner);
-
-        vm.prank(owner);
-        reg.linkIdentity(nid, agentId);
-        assertEq(reg.getNode(nid).agentId, agentId);
-
-        // an identity owned by someone else cannot be linked
-        vm.prank(makeAddr("other"));
-        uint256 otherAgent = IRealIdentity(IDENTITY).register();
-        vm.prank(owner);
-        vm.expectRevert(ISpindleRegistry.IdentityNotOwned.selector);
-        reg.linkIdentity(nid, otherAgent);
+        vm.expectRevert();
+        reg.linkIdentity(nid, 1);
+        assertEq(reg.getNode(nid).agentId, 0);
     }
 }
