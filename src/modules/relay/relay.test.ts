@@ -92,6 +92,7 @@ function relayQuoteBody(amountIn = '10715531') {
 
 beforeAll(async () => {
   kit = await bootCards();
+  cardSettings.relayApiKey = '';
   relayDeps.fetch = (async (url: string, init?: RequestInit) => {
     const path = url.replace(cardSettings.relayApiUrl, '');
     relayCalls.push({ path, body: init?.body ? JSON.parse(String(init.body)) : null });
@@ -113,7 +114,7 @@ afterEach(async () => {
   relayReply = () => ({ status: 200, body: relayQuoteBody() });
   statusReply = 'success';
   Object.assign(chainDeps, realChain);
-  Object.assign(cardSettings, { relayMode: 'live' });
+  Object.assign(cardSettings, { relayMode: 'live', relayApiKey: '' });
   await dbRef.db.update(cardOperations).set({ status: 'failed' }).where(eq(cardOperations.status, 'created'));
 });
 
