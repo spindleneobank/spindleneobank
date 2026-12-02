@@ -30,11 +30,13 @@
 }
 .dev-main {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 72px;
   min-width: 0;
 }
 .dev-section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   scroll-margin-top: calc(var(--sp-header-h) + 24px);
   min-width: 0;
@@ -154,6 +156,7 @@
 }
 .dev-endpoint {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   padding-top: 24px;
   border-top: 1px solid var(--sp-line);
