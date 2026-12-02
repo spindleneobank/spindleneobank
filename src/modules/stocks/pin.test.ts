@@ -4,6 +4,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
+import { ContractFunctionExecutionError, ContractFunctionZeroDataError, HttpRequestError } from 'viem';
 import { setupTestDb, type TestDb } from '../../../test/db-setup';
 import { auditLog, stockTokens } from '../../db/schema';
 import { stocksRead } from './chain';
@@ -152,6 +153,53 @@ describe('re-verify never switches pools', () => {
       stocksRead.client = fakeClient as never;
     }
     expect((await stored())?.enabled).toBe(true);
+  });
+
+  describe('metadata read failures', () => {
+    const withMetaError = (make: () => Error) => ({
+      getCode: fakeClient.getCode,
+      readContract: async (a: { functionName: string; args?: unknown[]; address: string }) => {
+        if (a.functionName === 'symbol') throw make();
+        return fakeClient.readContract(a);
+      },
+    });
+    const abi = [] as never;
+    const rpcDown = () =>
+      new ContractFunctionExecutionError(new HttpRequestError({ url: 'http://rpc.invalid', status: 502 }), {
+        abi,
+        functionName: 'symbol',
+      });
+    const noData = () =>
+      new ContractFunctionExecutionError(new ContractFunctionZeroDataError({ functionName: 'symbol' }), {
+        abi,
+        functionName: 'symbol',
+      });
+
+    test('an RPC error on the metadata read is a chain read failure and never disables the token', async () => {
+      await upsertVerified(TOKEN, true);
+      stocksRead.client = withMetaError(rpcDown) as never;
+      try {
+        const v = await verifyStockToken(TOKEN);
+        expect(!v.ok && v.reason.startsWith('chain read failed')).toBe(true);
+        expect((await reverifyAll()).disabled).toEqual([]);
+      } finally {
+        stocksRead.client = fakeClient as never;
+      }
+      expect((await stored())?.enabled).toBe(true);
+    });
+
+    test('a contract that returns no data is not an ERC-20 and is disabled', async () => {
+      await upsertVerified(TOKEN, true);
+      stocksRead.client = withMetaError(noData) as never;
+      try {
+        const v = await verifyStockToken(TOKEN);
+        expect(!v.ok && v.reason.startsWith('not an ERC-20')).toBe(true);
+        expect((await reverifyAll()).disabled).toEqual([TOKEN]);
+      } finally {
+        stocksRead.client = fakeClient as never;
+      }
+      expect((await stored())?.enabled).toBe(false);
+    });
   });
 
   test('a token nobody has verified gets no pool from the re-verify', async () => {

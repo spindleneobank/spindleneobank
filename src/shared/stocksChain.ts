@@ -45,12 +45,16 @@ export const stocksChain = defineChain({
   contracts: { multicall3: { address: STOCKS_MULTICALL3 } },
 });
 
-/** Read-only client for the stocks chain: the given RPC URLs in order (public RPC when empty), multicall batching on. */
+/**
+ * Read-only client for the stocks chain: the given RPC URLs in order, then the public RPC, so one flaky endpoint
+ * does not fail a read. Each endpoint retries transport errors briefly. Multicall batching on.
+ */
 export function createStocksClient(urls: readonly string[] = []): PublicClient {
-  const list = urls.length ? urls : [STOCKS_RPC_URL];
+  const list = [...new Set([...urls, STOCKS_RPC_URL])];
+  const endpoint = (u: string) => http(u, { retryCount: 2, retryDelay: 200, timeout: 10_000 });
   return createPublicClient({
     chain: stocksChain,
-    transport: list.length === 1 ? http(list[0]) : fallback(list.map((u) => http(u))),
+    transport: list.length === 1 ? endpoint(list[0] as string) : fallback(list.map(endpoint)),
     batch: { multicall: true },
   }) as PublicClient;
 }

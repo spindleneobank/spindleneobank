@@ -1,4 +1,5 @@
 import type { Address } from 'viem';
+import { BaseError } from 'viem';
 import { erc20Abi, FEE_TIERS, factoryAbi, stockAddresses, uniswapV3PoolAbi } from './abi';
 import { stocksRead } from './chain';
 
@@ -41,6 +42,24 @@ export async function poolsFor(token: Address): Promise<PoolInfo[]> {
     .sort((x, y) => (x.liquidity < y.liquidity ? 1 : x.liquidity > y.liquidity ? -1 : 0));
 }
 
+/** viem errors that mean the contract itself answered badly (no data, revert, undecodable), not that the read failed. */
+const DEFINITIVE_READ_ERRORS = new Set([
+  'ContractFunctionZeroDataError',
+  'ContractFunctionRevertedError',
+  'AbiDecodingZeroDataError',
+  'AbiDecodingDataSizeTooSmallError',
+  'AbiDecodingDataSizeInvalidError',
+  'InvalidAbiDecodingTypeError',
+  'BytesSizeMismatchError',
+  'SliceOffsetOutOfBoundsError',
+]);
+
+/** True when a metadata read failed because the contract answered badly; false for RPC/transport failures. */
+export function isDefinitiveReadFailure(err: unknown): boolean {
+  if (!(err instanceof BaseError)) return false;
+  return err.walk((e) => e instanceof Error && DEFINITIVE_READ_ERRORS.has(e.name)) != null;
+}
+
 export async function readTokenMeta(token: Address) {
   const [symbol, name, decimals] = await Promise.all([
     stocksRead.client.readContract({ address: token, abi: erc20Abi, functionName: 'symbol' }),
@@ -78,7 +97,12 @@ export async function verifyStockToken(address: string, opts: { fee?: number } =
   try {
     const code = await stocksRead.client.getCode({ address: token });
     if (!code || code === '0x') return { ok: false, reason: 'no contract code at address' };
-    const meta = await readTokenMeta(token).catch(() => undefined);
+    // An RPC/transport error rethrows into the outer catch ("chain read failed", retried next run); only a
+    // definitive answer from the contract (no data, revert, undecodable) counts as "not an ERC-20".
+    const meta = await readTokenMeta(token).catch((err: unknown) => {
+      if (isDefinitiveReadFailure(err)) return undefined;
+      throw err;
+    });
     if (!meta?.symbol || meta.decimals < 0 || meta.decimals > 36) {
       return { ok: false, reason: 'not an ERC-20 (symbol/name/decimals unreadable)' };
     }
