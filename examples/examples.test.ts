@@ -2,9 +2,10 @@
 import { expect, test } from 'bun:test';
 import { recoverTypedDataAddress } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
+import { APP_CHAIN_ID } from '../src/shared/chain.ts';
 import { buildTree } from '../src/shared/merkle.ts';
 import { receiptToBase64, signReceipt } from '../src/shared/receipt.ts';
-import { spindlePaymentTypedData } from '../src/shared/x402.ts';
+import { networkFor, spindlePaymentTypedData } from '../src/shared/x402.ts';
 import { checkEpochTree, checkReceipt, nodePublicKeyFor, type ReceiptView } from './receipt-lib.ts';
 import {
   type Accept,
@@ -20,7 +21,7 @@ const VAULT = '0x2222222222222222222222222222222222222222';
 const PERMIT2 = '0x000000000022D473030F116dDEE9F6B43aC78BA3';
 const accept: Accept = {
   scheme: 'exact',
-  network: 'eip155:4663',
+  network: networkFor(APP_CHAIN_ID),
   asset: USDC,
   amount: '25000',
   payTo: VAULT,
@@ -50,7 +51,7 @@ test('parses a 402 challenge from the PAYMENT-REQUIRED header and from the body'
 
 test('typed data matches the shared Spindle helper and the signature recovers the payer', async () => {
   const shared = spindlePaymentTypedData({
-    chainId: 4663,
+    chainId: APP_CHAIN_ID,
     token: USDC,
     cap: 25000n,
     spender: VAULT,
@@ -77,7 +78,7 @@ test('typed data matches the shared Spindle helper and the signature recovers th
 
 test('session typed data with decimal strings is revived into bigint fields', () => {
   const td = spindlePaymentTypedData({
-    chainId: 4663,
+    chainId: APP_CHAIN_ID,
     token: USDC,
     cap: 1000000n,
     spender: VAULT,

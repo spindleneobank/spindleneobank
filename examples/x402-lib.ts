@@ -152,10 +152,12 @@ export async function ensurePermit2Allowance(
   needed: bigint,
   chainId: number,
 ): Promise<'approved' | 'already-approved'> {
+  // The chain id comes from the 402 challenge (`eip155:<id>`). viem wants a name and a native currency, but they are
+  // only labels here: nothing below displays or sends the gas token.
   const chain = defineChain({
     id: chainId,
-    name: 'Robinhood Chain',
-    nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+    name: `eip155:${chainId}`,
+    nativeCurrency: { name: 'Native gas token', symbol: 'GAS', decimals: 18 },
     rpcUrls: { default: { http: [RPC_URL] } },
   });
   const publicClient = createPublicClient({ chain, transport: http(RPC_URL) });
