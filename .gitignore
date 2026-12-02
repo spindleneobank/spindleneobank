@@ -8,7 +8,7 @@ dist/
 .tanstack/
 contracts/out/
 contracts/cache/
-contracts/broadcast/*/4663-fork/
+contracts/broadcast/*/31337/
 *.log
 .playwright-cli/
 data/

@@ -20,7 +20,7 @@ const anvilChainId = await fetch(ANVIL, {
   .then(async (r) => (r.ok ? Number(((await r.json()) as { result: string }).result) : 0))
   .catch(() => 0);
 const anvilUp = anvilChainId > 0;
-const rhc = chainFor(anvilChainId || 31337);
+const devChain = chainFor(anvilChainId || 31337);
 const redis = new Redis(REDIS, { maxRetriesPerRequest: 1, lazyConnect: true });
 const redisUp = await redis
   .connect()
@@ -49,9 +49,9 @@ afterAll(() => {
   redis.disconnect();
 });
 
-const client = createPublicClient({ chain: rhc, transport: http(ANVIL) });
+const client = createPublicClient({ chain: devChain, transport: http(ANVIL) });
 const wallet = () =>
-  createWalletClient({ account, chain: rhc, transport: http(ANVIL) }) as unknown as ReturnType<
+  createWalletClient({ account, chain: devChain, transport: http(ANVIL) }) as unknown as ReturnType<
     KeeperDeps['wallet']
   >;
 

@@ -11,6 +11,7 @@ import { eq } from 'drizzle-orm';
 import { createWalletClient, encodeAbiParameters, http, keccak256, pad, parseAbi, toHex } from 'viem';
 import { account } from '../../../dev/lib/accounts';
 import { ANVIL_URL, chain, publicClient, rpc } from '../../../dev/lib/chain';
+import { BACKEND_ENV_DEV } from '../../../dev/lib/paths';
 import { FORK_SKIP_MESSAGE, forkHealthy } from '../../../test/fork';
 import { cardOperations, cards } from '../../db/schema';
 import { KEEPER_LAST_NONCE_KEY } from '../../lib/keeper';
@@ -26,10 +27,7 @@ const healthy = await forkHealthy();
 if (!healthy) console.warn(`[skip] ${import.meta.file}: ${FORK_SKIP_MESSAGE}`);
 
 const USDC = KNOWN.USDC;
-const stubEnv = readFileSync(
-  new URL('../../../../../../docs/deploy/backend.env.dev', import.meta.url),
-  'utf8',
-).match(/^RELAY_STUB_ADDRESS=(0x[0-9a-fA-F]{40})/m);
+const stubEnv = readFileSync(BACKEND_ENV_DEV, 'utf8').match(/^RELAY_STUB_ADDRESS=(0x[0-9a-fA-F]{40})/m);
 if (!stubEnv) throw new Error('RELAY_STUB_ADDRESS missing from backend.env.dev');
 const STUB = stubEnv[1]?.toLowerCase() as `0x${string}`;
 const user = account(3);
