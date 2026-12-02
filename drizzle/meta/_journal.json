@@ -57,6 +57,13 @@
       "when": 1793829570975,
       "tag": "0007_job_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794000000000,
+      "tag": "0008_stablecoin_usdc",
+      "breakpoints": true
     }
   ]
 }
