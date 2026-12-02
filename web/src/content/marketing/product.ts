@@ -50,7 +50,7 @@ export const networkDiagram = {
   ],
   after: [
     { icon: 'cards', label: 'Fund a virtual card' },
-    { icon: 'stock', label: 'Swap to a Stock Token' },
+    { icon: 'stock', label: 'Buy a stock token' },
   ],
 };
 

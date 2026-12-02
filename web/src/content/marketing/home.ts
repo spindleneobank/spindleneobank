@@ -61,7 +61,7 @@ export const claimFlow = {
   ],
   branches: [
     { label: 'Fund a virtual card', note: 'separate step, you sign' },
-    { label: 'Swap to a Stock Token', note: 'quote first, price impact shown' },
+    { label: 'Buy a stock token', note: 'through Relay, price impact shown' },
   ],
 };
 
@@ -342,5 +342,5 @@ export const receiptDemo = {
 
 export const howVisuals = {
   receipt: ['receipt.cose', 'Job proof', 'epoch.root', 'Merkle proof'],
-  payout: ['Claim USDC to wallet', 'Fund a virtual card', 'Swap to a Stock Token'],
+  payout: ['Claim USDC to wallet', 'Fund a virtual card', 'Buy a stock token'],
 };
