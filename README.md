@@ -37,18 +37,18 @@ committed on-chain each epoch, and providers claim their earnings from an owner-
 
 ## Deployed contracts
 
-Elysium (chain ID `99901`, gas in HYPE). Addresses are published after deployment, in
-`contracts/deployments/99901.json` and in this table. Each address links to
-`https://elysium.kinetiq.xyz/address/<address>` (transactions: `/tx/<hash>`).
+Elysium (chain ID `99901`, gas in HYPE), deployed at block `15591778` from commit `5f6a7ca`. The full record,
+including constructor arguments, is in [`contracts/deployments/99901.json`](contracts/deployments/99901.json). Each
+address links to the Elysium explorer, where the contract source is verified.
 
 History: Spindle first ran on Robinhood Chain in Nov 2026. The old deployment record is kept in
 [`contracts/deployments/4663.json`](contracts/deployments/4663.json) and is wound down.
 
-| Contract          | Address                    | Role                                                                                     |
-| ----------------- | -------------------------- | ---------------------------------------------------------------------------------------- |
-| `SpindleRegistry` | published after deployment | Binds each node key to its owner wallet; the node key consents with an EIP-712 signature |
-| `SpindleClaims`   | published after deployment | Cumulative Merkle payouts: epoch roots, guardian veto window, USDC claims                |
-| `BuyerVault`      | published after deployment | Takes buyer deposits and x402 settlements, splits them 80/20 to claims and treasury      |
+| Contract          | Address                                                                                                                        | Role                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `SpindleRegistry` | [`0xED53E157d8d48Fd951381ebD7E664f708070cE90`](https://elysium.kinetiq.xyz/address/0xED53E157d8d48Fd951381ebD7E664f708070cE90) | Binds each node key to its owner wallet; the node key consents with an EIP-712 signature |
+| `SpindleClaims`   | [`0xbb51Cc9A45b9669329356E38a2d81B4436eA798b`](https://elysium.kinetiq.xyz/address/0xbb51Cc9A45b9669329356E38a2d81B4436eA798b) | Cumulative Merkle payouts: epoch roots, guardian veto window, USDC claims                |
+| `BuyerVault`      | [`0x0F2D643BDdD6662ddB01991e6bF97eD2904932b3`](https://elysium.kinetiq.xyz/address/0x0F2D643BDdD6662ddB01991e6bF97eD2904932b3) | Takes buyer deposits and x402 settlements, splits them 80/20 to claims and treasury      |
 
 `SpindleStaking` ($SPDL staking per node) is in this repository but is not deployed yet.
 
