@@ -7,7 +7,11 @@ export const APP_CHAIN_ID = 99901;
 export const LOCAL_FORK_CHAIN_ID = 31337;
 
 export const APP_RPC_URL = 'https://rpc.elysium.kinetiq.xyz';
-export const APP_EXPLORER_URL = 'https://elysium.kinetiq.xyz/explorer';
+/**
+ * Explorer base for links: `${APP_EXPLORER_URL}/tx/<hash>`, `/address/<addr>`, `/block/<n>` (EIP-3091 paths, checked
+ * in a browser 2026-12-01). Its landing page is `/explorer`, and `/explorer/tx/<hash>` redirects to `/tx/<hash>`.
+ */
+export const APP_EXPLORER_URL = 'https://elysium.kinetiq.xyz';
 export const MULTICALL3 = '0xcA11bde05977b3631167028862bE2a173976CA11' as const;
 
 /** Native gas token. The local fork forks Elysium, so it has the same one. */
