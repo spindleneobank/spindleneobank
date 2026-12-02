@@ -99,7 +99,8 @@ export async function verifyDeployment(
     ['staking', 'function registry() view returns (address)', a.registry],
     ['staking', 'function slasher() view returns (address)', args.slasher],
     ['staking', 'function slashRecipient() view returns (address)', args.slashRecipient],
-    ['registry', 'function identityRegistry() view returns (address)', a.erc8004Identity],
+    // Identity linking is off where no ERC-8004 registry exists: deployed with (and recorded as) address(0).
+    ['registry', 'function identityRegistry() view returns (address)', a.erc8004Identity || ZERO],
     ...[0, 1, 2, 3, 4].map(
       (c) =>
         ['staking', 'function minStake(uint8) view returns (uint256)', args[`minStake${c}`], [c]] as [

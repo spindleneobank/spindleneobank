@@ -7,6 +7,7 @@ import {
   maskImmutables,
   verifyDeployment,
 } from '../scripts/verify-deploy';
+import { APP_CHAIN_ID } from '../src/shared/chain';
 
 const addr = (n: number) => `0x${String(n).padStart(40, '0')}`;
 const artifact: Artifact = {
@@ -14,7 +15,7 @@ const artifact: Artifact = {
 };
 const artifacts = Object.fromEntries(Object.values(CONTRACTS).map((n) => [n, artifact]));
 const manifest: Manifest = {
-  chainId: 4663,
+  chainId: APP_CHAIN_ID,
   addresses: {
     usdc: addr(1),
     permit2: addr(2),
@@ -41,7 +42,7 @@ const manifest: Manifest = {
   },
 };
 const honest = (over: Partial<Record<string, unknown>> = {}, code = '0x6001bbbb6002'): Chain => ({
-  chainId: async () => 4663,
+  chainId: async () => APP_CHAIN_ID,
   code: async () => code,
   read: async (address, signature, args) => {
     const fn = signature.split(' ')[1]?.split('(')[0] as string;
@@ -142,4 +143,15 @@ test('a NO_STAKING deploy skips staking and still checks the rest', async () => 
   expect(await verifyDeployment(noStaking, artifacts, honest({ [`${addr(7)}.poster`]: addr(99) }))).toEqual([
     `claims.poster() is ${addr(99)}, manifest says ${addr(10)}`,
   ]);
+});
+
+test('identity linking off: a zero or missing identity registry matches a registry deployed with address(0)', async () => {
+  const zero = '0x0000000000000000000000000000000000000000';
+  const off = { ...manifest, addresses: { ...manifest.addresses, erc8004Identity: zero } };
+  const chain = honest({ [`${addr(5)}.identityRegistry`]: zero });
+  expect(await verifyDeployment(off, artifacts, chain)).toEqual([]);
+  const { erc8004Identity: _, ...withoutIdentity } = manifest.addresses;
+  expect(await verifyDeployment({ ...manifest, addresses: withoutIdentity }, artifacts, chain)).toEqual([]);
+  // a registry wired to some identity contract while the manifest says off is still caught
+  expect((await verifyDeployment(off, artifacts, honest()))[0]).toContain('registry.identityRegistry');
 });

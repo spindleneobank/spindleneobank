@@ -1,14 +1,15 @@
 /**
  * Sets `deployBlock` in a deployment manifest from the broadcast receipts.
  *
- * Robinhood Chain is an Arbitrum chain: `block.number` inside the deploy script is the parent-chain block, not the
+ * Elysium is an Arbitrum Orbit chain: `block.number` inside the deploy script is the parent-chain block, not the
  * chain's own block that the indexer scans. The receipts carry the real block, so run this right after the mainnet
  * broadcast and before copying `deployBlock` into DEPLOY_BLOCK:
  *
- *   bun run scripts/deploy-block.ts [--chain 4663] [--fork]
+ *   bun run scripts/deploy-block.ts [--chain 99901] [--fork]
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { APP_CHAIN_ID } from '../src/shared/chain';
 
 type Receipt = { contractAddress?: string | null; blockNumber: string };
 type Manifest = { deployBlock: number; addresses: Record<string, string> };
@@ -37,7 +38,7 @@ export function deployBlockFromReceipts(manifest: Manifest, receipts: Receipt[])
 function main(): void {
   const argv = process.argv.slice(2);
   const i = argv.indexOf('--chain');
-  const chain = i >= 0 ? argv[i + 1] : '4663';
+  const chain = i >= 0 ? argv[i + 1] : String(APP_CHAIN_ID);
   const fork = argv.includes('--fork');
   const root = new URL('../contracts/', import.meta.url).pathname;
   const manifestPath = join(root, 'deployments', `${chain}${fork ? '-fork' : ''}.json`);
