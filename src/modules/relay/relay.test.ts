@@ -597,7 +597,7 @@ describe('recorded Elysium quotes (USDC -> BSC USDT, 20 USDT out)', () => {
       q.steps[i]?.items[0]?.data as { to: string; value: string; chainId: number };
     expect(() =>
       assertQuoteIsSafe(
-        mutated((q) => (data(q, 1).chainId = 4663)),
+        mutated((q) => (data(q, 1).chainId = 1)),
         ...dest,
       ),
     ).toThrow('invalid quote');
@@ -682,7 +682,7 @@ describe('request tracking', () => {
       inTxHashes: ['0xin'],
       txHashes: ['0xout'],
       originChainId: 99901,
-      destinationChainId: 4663,
+      destinationChainId: 8453,
     });
     expect(await trackRequest(id)).toEqual({
       state: 'success',
@@ -690,7 +690,7 @@ describe('request tracking', () => {
       inTxHashes: ['0xin'],
       txHashes: ['0xout'],
       originChainId: 99901,
-      destinationChainId: 4663,
+      destinationChainId: 8453,
       failReason: undefined,
       refundFailReason: undefined,
     });
