@@ -61,6 +61,8 @@ const env = {
   ...(int ? { DATABASE_URL: testUrl } : {}),
   // never reach the real upstream (Alchemy / fork source) from host tests: only the local anvil
   ALCHEMY_API_KEYS: process.env.ALCHEMY_API_KEYS ?? '',
+  // the indexer suites mine 12 blocks to confirm a log; the default depth (150) is sized for Elysium's block rate
+  INDEXER_CONFIRMATIONS: process.env.INDEXER_CONFIRMATIONS ?? '12',
   RPC_URLS: process.env.RPC_URLS ?? 'http://127.0.0.1:7245',
   PUBLIC_RPC_URL: process.env.PUBLIC_RPC_URL ?? 'http://127.0.0.1:7245',
   IZIPAY_BASE_URL: process.env.IZIPAY_BASE_URL ?? 'http://127.0.0.1:7290/api/v1',

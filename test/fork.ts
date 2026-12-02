@@ -38,8 +38,21 @@ export async function forkHealthy(
   }
 }
 
+/** True when the fork has contract code at `address` (e.g. the stock tokens, which live on another chain). */
+export async function forkHasCode(
+  address: string,
+  url = process.env.ANVIL_URL ?? process.env.RPC_URLS?.split(',')[0] ?? 'http://127.0.0.1:7245',
+): Promise<boolean> {
+  try {
+    const code = (await call(url, 'eth_getCode', [address, 'latest'], 4000)) as string;
+    return !!code && code !== '0x';
+  } catch {
+    return false;
+  }
+}
+
 export const FORK_SKIP_MESSAGE =
-  'anvil fork unhealthy (upstream state not readable); skipping fork-dependent suite';
+  'anvil fork unavailable or missing the contracts this suite needs (upstream state not readable); skipping fork-dependent suite';
 
 /**
  * Align the fork's block time with the wall clock. After evm_revert / evm_increaseTime in other suites the chain can lag
