@@ -351,10 +351,9 @@ export async function apply(
       if (touched > 0n) await tx.unsafe(s.run);
       done.push({ table: s.table, what: s.what, touched: Number(touched) });
     }
-    if (done.some((d) => d.touched > 0)) {
-      await tx`insert into audit_log (actor, action, subject, details)
-        values ('chain-reset', 'chain.reset', ${ARCHIVE_SCHEMA}, ${JSON.stringify(done)}::text::jsonb)`;
-    }
+    // Always written, even when no step touched a row, so a later apply is refused either way.
+    await tx`insert into audit_log (actor, action, subject, details)
+      values ('chain-reset', 'chain.reset', ${ARCHIVE_SCHEMA}, ${JSON.stringify(done)}::text::jsonb)`;
   });
   return done;
 }

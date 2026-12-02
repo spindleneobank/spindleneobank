@@ -113,9 +113,19 @@ describe('chain-reset on a seeded database', () => {
     // with --force-rerun nothing is left to do and nothing is duplicated
     const again = await apply(t.sql, { ...opts, forceRerun: true });
     expect(again.every((d) => d.touched === 0)).toBe(true);
-    expect(await rowCounts(t.sql)).toEqual(after);
+    // only the forced run's own audit row is new
+    expect(await rowCounts(t.sql)).toEqual({ ...after, audit_log: (after.audit_log ?? 0n) + 1n });
     const [a2] = await t.sql.unsafe(`select count(*)::int as n from ${ARCHIVE_SCHEMA}.earning_events`);
     expect(a2?.n).toBe(2);
+  });
+
+  test('an apply that touches nothing still writes the re-run guard', async () => {
+    await t.reset();
+    const done = await apply(t.sql, opts);
+    expect(done.every((d) => d.touched === 0)).toBe(true);
+    const rows = await t.sql`select 1 from audit_log where action = 'chain.reset'`;
+    expect(rows).toHaveLength(1);
+    await expect(apply(t.sql, opts)).rejects.toThrow('already reset');
   });
 
   test('blockers stop the reset', async () => {
