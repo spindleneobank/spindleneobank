@@ -2,6 +2,14 @@
 
 Pre-launch, so entries follow audits rather than releases. Reports are in the separate `docs/` repository under `testing/audit/`.
 
+## Move to Elysium (2026-12)
+
+- Settlement moves from Robinhood Chain to Elysium (chain 99901). Gas is HYPE; the gas surcharge uses a HYPE/USD price from Hyperliquid's public API with a Relay quote as fallback.
+- The stablecoin is USDC on Elysium (`0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65`, 6 decimals); the old USDG naming is gone from code, API fields and env vars (`USDC_ADDRESS`, `CLAIM_MIN_USDC_MICROS`, `VITE_USDC_ADDRESS`).
+- Robinhood stock tokens stay on Robinhood Chain and are bought from Elysium through Relay (`STOCKS_ENABLED` switches the feature off).
+- ERC-8004 identity linking is off on Elysium: the registry is not deployed there.
+- Card funding uses Relay from Elysium USDC. Old Robinhood Chain contracts are wound down.
+
 ## audit-fixes-2 (2026-11-05)
 
 **Security**

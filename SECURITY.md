@@ -19,6 +19,11 @@ Contract roles are immutable and set at deploy. The post-deploy check (`scripts/
 
 Nothing is upgradeable, and the contracts have no owner and no pause. Users can always claim a posted root after its delay.
 
+## Off-chain dependencies
+
+- **HYPE price.** The gas surcharge on x402 payments is priced from an off-chain HYPE/USD quote: Hyperliquid's public API, with a Relay same-chain quote as fallback. It affects only the surcharge amount. No contract reads it, and a stale or wrong price cannot move vault, claims or treasury funds.
+- **Cross-chain stock purchases.** Buying a Robinhood stock token from Elysium goes through Relay: the solver delivers USDG on Robinhood Chain and our own approve and swap calls buy the token for the user's address. This trusts Relay to deliver; the app checks live quotes and target contracts against an allowlist before a user signs.
+
 ## Accepted risks
 
 | Risk                                                                                                                                                                                                                                                                                | Why it's accepted                                                                                                                                                                                                                                  | Limit                                                                                                                                          |

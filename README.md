@@ -1,7 +1,7 @@
 <h1 align="center">Spindle</h1>
 
 <p align="center">
-  <strong>GPU compute, signed receipts and payout choice. Built on Robinhood Chain.</strong>
+  <strong>GPU compute, signed receipts and payout choice. Built on Elysium.</strong>
 </p>
 
 <p align="center">
@@ -37,40 +37,41 @@ committed on-chain each epoch, and providers claim their earnings from an owner-
 
 ## Deployed contracts
 
-Robinhood Chain mainnet (chain ID `4663`), deployed at block `110759179` from commit `fb519c4`. The full record,
-including constructor arguments, is in [`contracts/deployments/4663.json`](contracts/deployments/4663.json).
+Elysium (chain ID `99901`, gas in HYPE). Addresses are published after deployment, in
+`contracts/deployments/99901.json` and in this table. Each address links to
+`https://elysium.kinetiq.xyz/address/<address>` (transactions: `/tx/<hash>`).
 
-| Contract          | Address                                                                                                                                  | Role                                                                                     |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `SpindleRegistry` | [`0xED53E157d8d48Fd951381ebD7E664f708070cE90`](https://robinhoodchain.blockscout.com/address/0xED53E157d8d48Fd951381ebD7E664f708070cE90) | Binds each node key to its owner wallet; the node key consents with an EIP-712 signature |
-| `SpindleClaims`   | [`0xbb51Cc9A45b9669329356e38a2d81B4436eA798b`](https://robinhoodchain.blockscout.com/address/0xbb51Cc9A45b9669329356e38a2d81B4436eA798b) | Cumulative Merkle payouts: epoch roots, guardian veto window, USDC claims                |
-| `BuyerVault`      | [`0x0F2D643BDdD6662ddB01991e6bF97eD2904932b3`](https://robinhoodchain.blockscout.com/address/0x0F2D643BDdD6662ddB01991e6bF97eD2904932b3) | Takes buyer deposits and x402 settlements, splits them 80/20 to claims and treasury      |
+History: Spindle first ran on Robinhood Chain in Nov 2026. The old deployment record is kept in
+[`contracts/deployments/4663.json`](contracts/deployments/4663.json) and is wound down.
+
+| Contract          | Address                      | Role                                                                                     |
+| ----------------- | ---------------------------- | ---------------------------------------------------------------------------------------- |
+| `SpindleRegistry` | published after deployment   | Binds each node key to its owner wallet; the node key consents with an EIP-712 signature |
+| `SpindleClaims`   | published after deployment   | Cumulative Merkle payouts: epoch roots, guardian veto window, USDC claims                |
+| `BuyerVault`      | published after deployment   | Takes buyer deposits and x402 settlements, splits them 80/20 to claims and treasury      |
 
 `SpindleStaking` ($SPDL staking per node) is in this repository but is not deployed yet.
 
 **Parameters**: claim delay 1 hour; maximum increase per epoch root 5,000 USDC.
 
-**Role holders**, fixed at deploy (what each role can and can't do is in [`SECURITY.md`](SECURITY.md#privileged-roles)):
+**Role holders** (guardian, keeper, treasury) are fixed at deploy and listed in the deployment record (what each
+role can and can't do is in [`SECURITY.md`](SECURITY.md#privileged-roles)).
 
-| Role                                  | Address                                                                                                                                  |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Guardian (`SpindleClaims`)            | [`0x0e23B29665D94BDFc8f161B749B7AE05c47643c5`](https://robinhoodchain.blockscout.com/address/0x0e23B29665D94BDFc8f161B749B7AE05c47643c5) |
-| Keeper (root poster and x402 settler) | [`0x7F34c3548447Ad3A548767CeE7877897DE440A8e`](https://robinhoodchain.blockscout.com/address/0x7F34c3548447Ad3A548767CeE7877897DE440A8e) |
-| Treasury                              | [`0x147331906ee6eb2BaA0006CD6CE87fFB3eC37063`](https://robinhoodchain.blockscout.com/address/0x147331906ee6eb2BaA0006CD6CE87fFB3eC37063) |
+**External contracts used** (Elysium):
 
-**External contracts used**:
+| Contract          | Address                                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| USDC              | [`0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65`](https://elysium.kinetiq.xyz/address/0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65) |
+| Permit2           | [`0x000000000022D473030F116dDEE9F6B43aC78BA3`](https://elysium.kinetiq.xyz/address/0x000000000022D473030F116dDEE9F6B43aC78BA3) |
+| ERC-8004 Identity | not deployed on Elysium; identity linking is off (`identityRegistry = address(0)`)                                              |
 
-| Contract          | Address                                                                                                                                  |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| USDC              | [`0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168`](https://robinhoodchain.blockscout.com/address/0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168) |
-| Permit2           | [`0x000000000022D473030F116dDEE9F6B43aC78BA3`](https://robinhoodchain.blockscout.com/address/0x000000000022D473030F116dDEE9F6B43aC78BA3) |
-| ERC-8004 Identity | [`0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`](https://robinhoodchain.blockscout.com/address/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432) |
+Robinhood stock tokens are held on Robinhood Chain and are bought from Elysium through Relay.
 
 To check the deployed bytecode, roles and parameters against this repository:
 
 ```sh
 (cd contracts && forge build)
-bun run scripts/verify-deploy.ts --rpc https://rpc.mainnet.chain.robinhood.com
+bun run scripts/verify-deploy.ts --rpc https://rpc.elysium.kinetiq.xyz
 ```
 
 It exits non-zero on any difference.
@@ -113,12 +114,12 @@ bun run test:host                                    # backend unit tests, again
 (cd node && bun test)
 (cd web && bun run test)
 (cd contracts && forge build && forge test --no-match-path 'test/fork/*')
-RHC_RPC_URL=<archive rpc> bun run contracts:fork     # contract fork tests
+ELYSIUM_RPC_URL=https://rpc.elysium.kinetiq.xyz bun run contracts:fork     # contract fork tests
 bun run test:int                                     # integration tests, needs the Anvil fork
 bun run contracts/script/mutate.ts                   # contract mutation testing, about 15 minutes
 ```
 
-The local stack (Postgres, Redis, an Anvil fork of Robinhood Chain, the API and the worker) runs from Docker
+The local stack (Postgres, Redis, an Anvil fork of Elysium, the API and the worker) runs from Docker
 Compose files kept in the maintainers' operations repository. It binds to 127.0.0.1 only: API 7200, Postgres 7232,
 Redis 7279, Anvil 7245.
 
