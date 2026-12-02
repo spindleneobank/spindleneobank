@@ -12,7 +12,10 @@ export const stockDb: { db: typeof defaultDb } = { db: defaultDb };
 /** NVIDIA's stock token on the stocks chain (the dev seed and tests use it). */
 export const NVDA_ADDRESS = '0xd0601ce157db5bdc3162bbac2a2c8af5320d9eec' as const;
 
-/** Dev bootstrap seed (X1 imports this). Pool fee/address are filled by verification. */
+/**
+ * The curated stock list: the dev bootstrap seeds it (each token is verified against its live pools on the stocks
+ * chain, which fills the pool fee and address) and tests use it. Production rows are managed by admins.
+ */
 export const DEFAULT_STOCKS: readonly { address: string; symbol: string; name: string; decimals: number }[] =
   [
     { address: NVDA_ADDRESS, symbol: 'NVDA', name: 'NVIDIA', decimals: 18 },

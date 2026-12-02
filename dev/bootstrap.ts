@@ -123,8 +123,19 @@ async function main() {
   log(`backend.env.dev: ${backendChanged.length ? `updated ${backendChanged.join(', ')}` : 'unchanged'}`);
   log(`web/.env.development.local: ${webChanged.length ? `updated ${webChanged.join(', ')}` : 'unchanged'}`);
 
-  // DB seed. Stocks are read live from their own chain, so no stock pool or token row is seeded on the fork.
+  // DB seed. Stock pools live on the stocks chain, not on the fork, so the curated token rows are verified
+  // against their live pools (read-only) and upserted; a failed lookup only skips that row.
   const s = await seed({});
+  process.env.DATABASE_URL ??=
+    process.env.BOOTSTRAP_DATABASE_URL ?? 'postgres://spindle:spindle@127.0.0.1:7232/spindle';
+  const { DEFAULT_STOCKS, upsertVerified } = await import('../src/modules/stocks/service');
+  let stocksOk = 0;
+  for (const st of DEFAULT_STOCKS) {
+    const v = await upsertVerified(st.address, true).catch(() => undefined);
+    if (v?.ok) stocksOk++;
+    else log(`stock ${st.symbol} not seeded: ${v && !v.ok ? v.reason : 'error'}`);
+  }
+  log(`stock_tokens: ${stocksOk}/${DEFAULT_STOCKS.length} verified and enabled`);
   log(`db seed: +${s.rateCard} rate_card, +${s.models} models, +${s.admin} admin users`);
 
   summary(a, dep.deployBlock);
@@ -157,7 +168,7 @@ function summary(a: Record<string, Address>, deployBlock: number) {
 }
 
 main()
-  .then(() => process.exit(0)) // the DB seed opens a pooled DB client
+  .then(() => process.exit(0)) // the stock seeding opens a pooled DB client
   .catch((e) => {
     console.error(`[bootstrap] FAILED: ${e instanceof Error ? e.message : e}`);
     process.exit(1);
