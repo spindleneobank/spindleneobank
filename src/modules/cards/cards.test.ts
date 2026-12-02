@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { createHmac } from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { eq, ne } from 'drizzle-orm';
 import { cardOperations, cardProfiles, cards, cardWebhookEvents, sessions, users } from '../../db/schema';
 import { closeQueues } from '../../lib/queue';
 import { closeRedis, getRedis } from '../../lib/redis';
@@ -51,6 +51,12 @@ async function settle() {
 const opRow = async (id: string) =>
   (await dbRef.db.select().from(cardOperations).where(eq(cardOperations.id, id)))[0]!;
 const cardRow = async (id: string) => (await dbRef.db.select().from(cards).where(eq(cards.id, id)))[0]!;
+// syncOneCard() takes the most overdue card in the table; mark every other card as just synced so it reads the card
+// under test whatever other tests left behind.
+async function syncCard(id: string) {
+  await dbRef.db.update(cards).set({ syncedAt: new Date() }).where(ne(cards.id, id));
+  await syncOneCard();
+}
 
 async function issued(addr: `0x${string}` = kit.newUser(), email = 'holder@example.com') {
   const u = await kit.as(addr);
@@ -104,7 +110,7 @@ describe('issue flow', () => {
     await settle();
     expect((await opRow(operation.id)).status).toBe('completed');
     expect((await cardRow(card.id)).status).toBe('issued');
-    await syncOneCard();
+    await syncCard(card.id);
     const list = await body(await u.call('GET', '/v1/app/cards'));
     expect(list[0].last4).toMatch(/^\d{4}$/);
   });
@@ -130,7 +136,7 @@ describe('issue flow', () => {
     // The event only schedules a balance read: the list says so until the next sync lands it.
     const before = await body(await u.call('GET', '/v1/app/cards'));
     expect(before.find((c: { id: string }) => c.id === cardId).balanceRefreshPending).toBe(true);
-    await syncOneCard();
+    await syncCard(cardId);
     const after = await body(await u.call('GET', '/v1/app/cards'));
     const synced = after.find((c: { id: string }) => c.id === cardId);
     expect(synced.balanceRefreshPending).toBe(false);
