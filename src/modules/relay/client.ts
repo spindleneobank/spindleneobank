@@ -59,6 +59,8 @@ export type QuoteParams = {
   topupGasAmount?: string;
   /** Where Relay returns the funds on the ORIGIN chain when the request fails. Without it Relay sends no refund. Default: `user`. */
   refundTo?: string;
+  /** Ask for `protocol.v2` (order id and order data) so the quote can be checked locally (see `order-id.ts`). */
+  includeProtocolData?: boolean;
 };
 
 export const relayDeps = { fetch: (input: string, init?: RequestInit) => fetch(input, init) };
@@ -122,13 +124,15 @@ function quotePaths(): (readonly [string, QuoteEndpoint])[] {
 
 /** Quote (EXACT_OUTPUT unless `tradeType` says otherwise), optionally with destination calls, gas top-up and a refund address. */
 export async function quote(params: QuoteParams): Promise<{ quote: RelayQuote; endpoint: QuoteEndpoint }> {
-  const { txs, txsGasLimit, topupGas, topupGasAmount, refundTo, tradeType, ...base } = params;
+  const { txs, txsGasLimit, topupGas, topupGasAmount, refundTo, tradeType, includeProtocolData, ...base } =
+    params;
   const payload = {
     ...base,
     tradeType: tradeType ?? 'EXACT_OUTPUT',
     refundTo: refundTo ?? params.user,
     ...(txs?.length ? { txs, ...(txsGasLimit ? { txsGasLimit } : {}) } : {}),
     ...(topupGas ? { topupGas: true, ...(topupGasAmount ? { topupGasAmount } : {}) } : {}),
+    ...(includeProtocolData ? { includeProtocolData: true } : {}),
   };
   let lastError: AppError | null = null;
   for (const [path, endpoint] of quotePaths()) {

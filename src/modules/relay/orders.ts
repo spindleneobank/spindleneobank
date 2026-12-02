@@ -52,7 +52,7 @@ function sumUsd(fees: Record<string, { amountUsd?: string }>): string {
 }
 
 /** What the user pays beyond what arrives: USD in minus USD out; v3 has no per-fee `amountUsd`, and v2's fee entries overlap. */
-function feesUsdOf(quote: RelayQuote): string {
+export function feesUsdOf(quote: RelayQuote): string {
   const usdIn = quote.details.currencyIn.amountUsd;
   const usdOut = (quote.details.currencyOut as { amountUsd?: string }).amountUsd;
   if (usdIn && usdOut && /^\d+(\.\d+)?$/.test(usdIn) && /^\d+(\.\d+)?$/.test(usdOut)) {

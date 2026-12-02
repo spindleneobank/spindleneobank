@@ -26,13 +26,26 @@ export function stubAddress(): `0x${string}` {
  * approve(stub, amountIn) on the origin token, then stub.deposit(requestId, token, amountIn).
  */
 export function rewriteForStub(quote: RelayQuote): ServedStep[] {
-  const stub = stubAddress();
-  const amountIn = BigInt(quote.details.currencyIn.amount);
-  const chainId = cardSettings.appChainId;
   const token = (
     (quote.details.currencyIn.currency as { address?: string } | undefined)?.address ??
     cardSettings.usdcAddress
   ).toLowerCase() as `0x${string}`;
+  return stubDepositSteps(
+    quote.requestId as `0x${string}`,
+    token,
+    BigInt(quote.details.currencyIn.amount),
+    cardSettings.appChainId,
+  );
+}
+
+/** approve(stub, amount) on `token`, then stub.deposit(requestId, token, amount), on `chainId`. */
+export function stubDepositSteps(
+  requestId: `0x${string}`,
+  token: `0x${string}`,
+  amount: bigint,
+  chainId: number,
+): ServedStep[] {
+  const stub = stubAddress();
   return [
     {
       id: 'approve',
@@ -40,7 +53,7 @@ export function rewriteForStub(quote: RelayQuote): ServedStep[] {
       items: [
         {
           to: token,
-          data: encodeFunctionData({ abi: erc20Abi, functionName: 'approve', args: [stub, amountIn] }),
+          data: encodeFunctionData({ abi: erc20Abi, functionName: 'approve', args: [stub, amount] }),
           value: '0',
           chainId,
         },
@@ -55,7 +68,7 @@ export function rewriteForStub(quote: RelayQuote): ServedStep[] {
           data: encodeFunctionData({
             abi: stubAbi,
             functionName: 'deposit',
-            args: [quote.requestId as `0x${string}`, token, amountIn],
+            args: [requestId, token, amount],
           }),
           value: '0',
           chainId,
