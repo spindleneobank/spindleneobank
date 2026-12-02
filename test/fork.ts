@@ -1,10 +1,9 @@
 /**
- * Fork health probe for integration tests that read upstream (Robinhood Chain) state through the shared anvil
+ * Fork health probe for integration tests that read upstream (Elysium) state through the shared anvil
  * fork. When the fork's upstream RPC prunes state (public RPC ~10 min) unseeded slots fail with
  * "historical state not available"; those suites skip instead of failing.
  */
-const USDC = '0x5fc5360d0400a0fd4f2af552add042d716f1d168';
-const POOL = '0x69bfaf19c9f377bb306a89aed9f6b07e2c1a8d9a';
+const USDC = '0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65';
 
 async function call(url: string, method: string, params: unknown[], ms: number): Promise<unknown> {
   const res = await fetch(url, {
@@ -24,7 +23,7 @@ export async function forkHealthy(
   timeoutMs = 4000,
 ): Promise<boolean> {
   try {
-    for (const addr of [USDC, POOL]) {
+    for (const addr of [USDC]) {
       const code = (await call(url, 'eth_getCode', [addr, 'latest'], timeoutMs)) as string;
       if (!code || code === '0x') return false;
     }

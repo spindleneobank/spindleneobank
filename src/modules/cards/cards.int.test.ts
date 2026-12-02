@@ -2,13 +2,21 @@
  * Integration: izipay mock + Relay (REAL read-only quotes) + RelayStubDepository on the anvil fork.
  * create card -> invoice -> relay quote -> stub deposit -> webhooks -> issued; top-up -> completed;
  * reveal; apple-pay OTP; fault 500 -> review. Leaves the fork clean via evm_snapshot/evm_revert.
- * Needs: anvil fork on 127.0.0.1:7245, Postgres/Redis (defaults), network access to api.relay.link.
+ * Needs: an Elysium anvil fork (ANVIL_URL; `anvil --hardfork shanghai`, Elysium blocks have no blob fields), Postgres/Redis (defaults), network access to api.relay.link.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { APP_CHAIN_ID, KNOWN } from '@spindle/shared/chain';
 import { eq } from 'drizzle-orm';
-import { createWalletClient, encodeFunctionData, http, parseAbi } from 'viem';
+import {
+  createWalletClient,
+  encodeAbiParameters,
+  http,
+  keccak256,
+  pad,
+  parseAbi,
+  toHex,
+} from 'viem';
 import { account } from '../../../dev/lib/accounts';
 import { ANVIL_URL, chain, publicClient, rpc } from '../../../dev/lib/chain';
 import { FORK_SKIP_MESSAGE, forkHealthy } from '../../../test/fork';
@@ -26,7 +34,6 @@ const healthy = await forkHealthy();
 if (!healthy) console.warn(`[skip] ${import.meta.file}: ${FORK_SKIP_MESSAGE}`);
 
 const USDC = KNOWN.USDC;
-const POOL = '0x69bfaf19c9f377bb306a89aed9f6b07e2c1a8d9a' as const;
 const stubEnv = readFileSync(
   new URL('../../../../../../docs/deploy/backend.env.dev', import.meta.url),
   'utf8',
@@ -36,7 +43,26 @@ const STUB = stubEnv[1]?.toLowerCase() as `0x${string}`;
 const user = account(3);
 const userAddr = user.address.toLowerCase();
 const wallet = createWalletClient({ account: user, chain, transport: http(ANVIL_URL) });
-const erc20 = parseAbi(['function transfer(address,uint256) returns (bool)']);
+
+/** The fork's USDC (an upgradeable proxy, balances mapping at slot 51) is funded by finding that slot, then write the balance directly. */
+async function fundUsdc(who: `0x${string}`, amount: bigint) {
+  const slotKey = (slot: number) =>
+    keccak256(encodeAbiParameters([{ type: 'address' }, { type: 'uint256' }], [who, BigInt(slot)]));
+  const balance = () =>
+    publicClient.readContract({
+      address: USDC,
+      abi: parseAbi(['function balanceOf(address) view returns (uint256)']),
+      functionName: 'balanceOf',
+      args: [who],
+    });
+  for (let slot = 0; slot <= 100; slot++) {
+    const old = await rpc<string>('eth_getStorageAt', [USDC, slotKey(slot), 'latest']);
+    await rpc('anvil_setStorageAt', [USDC, slotKey(slot), pad(toHex(amount), { size: 32 })]);
+    if ((await balance()) === amount) return;
+    await rpc('anvil_setStorageAt', [USDC, slotKey(slot), old]);
+  }
+  throw new Error('USDC balance slot not found');
+}
 
 let kit: Kit;
 let snapshot: string | undefined;
@@ -55,18 +81,7 @@ beforeAll(async () => {
     .stdout.toString()
     .trim();
   await rpc('anvil_setCode', [STUB, code]);
-  // fund the test user with USDC from the pool (bootstrap approach)
-  await rpc('anvil_setBalance', [POOL, '0x56bc75e2d63100000']);
-  await rpc('anvil_impersonateAccount', [POOL]);
-  const hash = await rpc<string>('eth_sendTransaction', [
-    {
-      from: POOL,
-      to: USDC,
-      data: encodeFunctionData({ abi: erc20, functionName: 'transfer', args: [user.address, 500_000_000n] }),
-    },
-  ]);
-  await publicClient.waitForTransactionReceipt({ hash: hash as `0x${string}` });
-  await rpc('anvil_stopImpersonatingAccount', [POOL]);
+  await fundUsdc(user.address, 500_000_000n);
   await rpc('anvil_setBalance', [user.address, '0x8ac7230489e80000']);
 
   // fixed test address: clear this module's per-user rate-limit counters from earlier runs
