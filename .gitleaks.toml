@@ -1,8 +1,13 @@
-# Upstream test vectors in vendored libraries and the documentation placeholder are not secrets.
+# Upstream test vectors in vendored libraries, the documentation placeholder and public EVM addresses are not secrets.
 [extend]
 useDefault = true
 
 [allowlist]
-description = "vendored upstream code and example placeholders"
+description = "vendored upstream code, example placeholders and public addresses"
+regexTarget = "secret"
 paths = ['''^contracts/lib/''']
-regexes = ['''sk-spdl-YOUR''', '''\$\{base\}/chat/completions''']
+regexes = [
+  '''sk-spdl-YOUR''',
+  '''\$\{base\}/chat/completions''',
+  '''^0x[0-9a-fA-F]{40}$''',  # a bare 20-byte EVM address (token, contract) is public; 32-byte keys still match
+]
