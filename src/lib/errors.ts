@@ -13,7 +13,8 @@ export type ErrorCode =
   | 'INSUFFICIENT_LIQUIDITY'
   | 'CHAIN_STATE'
   | 'INTERNAL'
-  | 'LIVE_WRITES_DISABLED';
+  | 'LIVE_WRITES_DISABLED'
+  | 'STOCKS_DISABLED';
 
 export const DEFAULT_STATUS: Record<ErrorCode, number> = {
   VALIDATION: 400,
@@ -31,6 +32,7 @@ export const DEFAULT_STATUS: Record<ErrorCode, number> = {
   CHAIN_STATE: 409,
   INTERNAL: 500,
   LIVE_WRITES_DISABLED: 409,
+  STOCKS_DISABLED: 409,
 };
 
 export class AppError extends Error {

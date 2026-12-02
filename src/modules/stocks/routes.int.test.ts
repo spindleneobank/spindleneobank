@@ -1,27 +1,28 @@
-// Host-run: needs the dev stack (postgres 7232, redis 7279) and the anvil fork:
-//   RPC_URLS=http://127.0.0.1:7245 bun run test:int -- src/modules/stocks
-// (backend.env.dev points RPC_URLS/TEST_DATABASE_URL at docker hostnames; env vars set in the shell win.)
+// Host-run: needs the dev stack (postgres 7232, redis 7279) and read access to the stocks chain (its public RPC, or
+// STOCKS_RPC_URLS): bun run test:int -- src/modules/stocks
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { STOCKS_RPC_URL } from '@spindle/shared/stocksChain';
 import { Hono } from 'hono';
 import { decodeFunctionData } from 'viem';
 import { setupTestDb, type TestDb } from '../../../test/db-setup';
-import { FORK_SKIP_MESSAGE, forkHealthy } from '../../../test/fork';
+import { config } from '../../config';
 import { type Env, jsonError } from '../../lib/http';
 import { closeRedis } from '../../lib/redis';
 import { dbRef, settings } from '../auth/constants';
 import authRoutes from '../auth/routes';
 import { createTestSession } from '../auth/testing';
 import { swapRouter02Abi } from './abi';
+import { stocksChainReachable } from './fork.testkit';
 import stocksRoutes from './routes';
 import { DEFAULT_STOCKS, stockDb, upsertVerified } from './service';
 
-const healthy = await forkHealthy();
-if (!healthy) console.warn(`[skip] ${import.meta.file}: ${FORK_SKIP_MESSAGE}`);
+const healthy = await stocksChainReachable(config.STOCKS_RPC_URLS[0] ?? STOCKS_RPC_URL);
+if (!healthy) console.warn(`[skip] ${import.meta.file}: the stocks chain RPC is not reachable`);
 
 const ORIGIN = 'http://localhost:7000';
 const USER = '0x00000000000000000000000000000000000000a1';
 const NVDA = DEFAULT_STOCKS[0]?.address as string;
-const USDC = '0x5fc5360d0400a0fd4f2af552add042d716f1d168';
+const QUOTE_TOKEN = '0x5fc5360d0400a0fd4f2af552add042d716f1d168';
 
 let t: TestDb;
 const app = new Hono<Env>();
@@ -67,7 +68,7 @@ describe.skipIf(!healthy)('stocks routes', () => {
     expect(list.find((x) => x.symbol === 'NVDA')?.poolFee).toBeGreaterThan(0);
   });
 
-  test('POST quote happy path against the fork', async () => {
+  test('POST quote happy path against the stocks chain', async () => {
     const s = await createTestSession(USER);
     const res = await post('/v1/app/stocks/quote', s.headers, { token: NVDA, amountInMicros: '20000000' });
     expect(res.status).toBe(200);
@@ -87,7 +88,10 @@ describe.skipIf(!healthy)('stocks routes', () => {
 
   test('non-curated token is a 400', async () => {
     const s = await createTestSession(USER);
-    const res = await post('/v1/app/stocks/quote', s.headers, { token: USDC, amountInMicros: '1000000' });
+    const res = await post('/v1/app/stocks/quote', s.headers, {
+      token: QUOTE_TOKEN,
+      amountInMicros: '1000000',
+    });
     expect(res.status).toBe(400);
   });
 

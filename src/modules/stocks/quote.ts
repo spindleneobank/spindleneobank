@@ -1,8 +1,9 @@
-import { type Address, BaseError, ContractFunctionRevertedError, encodeFunctionData } from 'viem';
+import { STOCKS_MULTICALL3 } from '@spindle/shared/stocksChain';
+import { type Address, BaseError, ContractFunctionRevertedError, encodeFunctionData, parseAbi } from 'viem';
 import { config } from '../../config';
 import { AppError } from '../../lib/errors';
-import { publicClient } from '../../lib/viem';
 import { erc20Abi, quoterV2Abi, stockAddresses, swapRouter02Abi, uniswapV3PoolAbi } from './abi';
+import { stocksRead } from './chain';
 
 export const Q96 = 2n ** 96n;
 export const WARN_IMPACT_BPS = 200;
@@ -29,21 +30,21 @@ export function tickDeviationBps(spotTick: number, twapTick: number): number {
 /**
  * Price impact in bps of `amountOut` against the pool mid price (from slot0.sqrtPriceX96),
  * with the LP fee excluded from the comparison (so it measures slippage from trade size only).
- * `usdcIsToken0` is the pool's token ordering. Returns >= 0 (rounding artefacts clamp to 0).
+ * `inIsToken0` says whether the input token is the pool's token0. Returns >= 0 (rounding artefacts clamp to 0).
  */
 export function priceImpactBps(args: {
   amountIn: bigint;
   amountOut: bigint;
   sqrtPriceX96: bigint;
-  usdcIsToken0: boolean;
+  inIsToken0: boolean;
   fee: number;
 }): number {
-  const { amountIn, amountOut, sqrtPriceX96, usdcIsToken0, fee } = args;
+  const { amountIn, amountOut, sqrtPriceX96, inIsToken0, fee } = args;
   if (sqrtPriceX96 <= 0n || amountIn <= 0n) return 0;
   const inAfterFee = (amountIn * BigInt(1_000_000 - fee)) / 1_000_000n;
   const sq = sqrtPriceX96 * sqrtPriceX96;
   // price(token1 raw per token0 raw) = sq / 2^192
-  const expected = usdcIsToken0 ? (inAfterFee * sq) >> 192n : (inAfterFee << 192n) / sq;
+  const expected = inIsToken0 ? (inAfterFee * sq) >> 192n : (inAfterFee << 192n) / sq;
   if (expected <= 0n) return 0;
   const diff = expected - amountOut;
   if (diff <= 0n) return 0;
@@ -75,36 +76,46 @@ export type StockRow = {
 export type QuoteDeps = {
   /** Resolve a curated row by lowercase address; undefined when absent. */
   getStock: (address: string) => Promise<StockRow | undefined>;
-  quoteExactIn: (p: { tokenOut: Address; amountIn: bigint; fee: number }) => Promise<bigint>;
+  quoteExactIn: (p: {
+    tokenIn: Address;
+    tokenOut: Address;
+    amountIn: bigint;
+    fee: number;
+  }) => Promise<bigint>;
   readPool: (pool: Address) => Promise<{ sqrtPriceX96: bigint; tick: number; token0: Address }>;
   /** Average tick over the last `TWAP_WINDOW_SEC`. Rejects if the pool's oracle does not reach back that far. */
   twapTick: (pool: Address) => Promise<number>;
-  allowance: (owner: Address, spender: Address) => Promise<bigint>;
+  /** ERC-20 allowance of `owner` to `spender`; the quote token unless `token` is given. */
+  allowance: (owner: Address, spender: Address, token?: Address) => Promise<bigint>;
+  /** Native balance and (when `token` is given) token balance of `owner`, in one batched read. */
+  balances: (owner: Address, token?: Address) => Promise<{ native: bigint; token: bigint }>;
   now: () => number;
 };
 
+const multicall3Abi = parseAbi(['function getEthBalance(address addr) view returns (uint256 balance)']);
+
+/** Reads on the stocks chain. The client batches same-tick reads into one Multicall3 call. */
 export const chainQuoteDeps = (getStock: QuoteDeps['getStock']): QuoteDeps => ({
   getStock,
   now: () => Date.now(),
-  async quoteExactIn({ tokenOut, amountIn, fee }) {
-    const a = stockAddresses();
-    const { result } = await publicClient.simulateContract({
-      address: a.quoter,
+  async quoteExactIn({ tokenIn, tokenOut, amountIn, fee }) {
+    const { result } = await stocksRead.client.simulateContract({
+      address: stockAddresses().quoter,
       abi: quoterV2Abi,
       functionName: 'quoteExactInputSingle',
-      args: [{ tokenIn: a.usdc, tokenOut, amountIn, fee, sqrtPriceLimitX96: 0n }],
+      args: [{ tokenIn, tokenOut, amountIn, fee, sqrtPriceLimitX96: 0n }],
     });
     return result[0];
   },
   async readPool(pool) {
     const [slot0, token0] = await Promise.all([
-      publicClient.readContract({ address: pool, abi: uniswapV3PoolAbi, functionName: 'slot0' }),
-      publicClient.readContract({ address: pool, abi: uniswapV3PoolAbi, functionName: 'token0' }),
+      stocksRead.client.readContract({ address: pool, abi: uniswapV3PoolAbi, functionName: 'slot0' }),
+      stocksRead.client.readContract({ address: pool, abi: uniswapV3PoolAbi, functionName: 'token0' }),
     ]);
     return { sqrtPriceX96: slot0[0], tick: slot0[1], token0: token0.toLowerCase() as Address };
   },
   async twapTick(pool) {
-    const [cumulatives] = await publicClient.readContract({
+    const [cumulatives] = await stocksRead.client.readContract({
       address: pool,
       abi: uniswapV3PoolAbi,
       functionName: 'observe',
@@ -112,60 +123,93 @@ export const chainQuoteDeps = (getStock: QuoteDeps['getStock']): QuoteDeps => ({
     });
     return twapTickOf(cumulatives as unknown as [bigint, bigint]);
   },
-  allowance: (owner, spender) =>
-    publicClient.readContract({
-      address: stockAddresses().usdc,
+  allowance: (owner, spender, token) =>
+    stocksRead.client.readContract({
+      address: token ?? stockAddresses().quoteToken,
       abi: erc20Abi,
       functionName: 'allowance',
       args: [owner, spender],
     }),
+  async balances(owner, token) {
+    const [native, held] = await Promise.all([
+      stocksRead.client.readContract({
+        address: STOCKS_MULTICALL3,
+        abi: multicall3Abi,
+        functionName: 'getEthBalance',
+        args: [owner],
+      }),
+      token
+        ? stocksRead.client.readContract({
+            address: token,
+            abi: erc20Abi,
+            functionName: 'balanceOf',
+            args: [owner],
+          })
+        : Promise.resolve(0n),
+    ]);
+    return { native, token: held };
+  },
 });
 
-/**
- * Quote USDC -> stock. Only curated, enabled tokens; recipient is always `user`.
- * `amountInMicros` is USDC micros (6 decimals).
- */
-export async function quote(
-  deps: QuoteDeps,
-  input: { token: string; amountInMicros: string; slippageBps?: number; user: string },
-) {
-  const slippageBps = input.slippageBps ?? 50;
+const upstream =
+  (what: string) =>
+  (err: unknown): never => {
+    if (err instanceof AppError) throw err;
+    throw new AppError('UPSTREAM_UNAVAILABLE', `${what} unavailable, try again shortly`);
+  };
+
+export function checkSlippage(slippageBps: number): void {
   if (!Number.isInteger(slippageBps) || slippageBps < 1 || slippageBps > 1000) {
     throw new AppError('VALIDATION', 'slippageBps must be 1..1000');
   }
-  if (!/^\d+$/.test(input.amountInMicros) || BigInt(input.amountInMicros) <= 0n) {
-    throw new AppError('VALIDATION', 'amountInMicros must be a positive integer');
+}
+
+export function positiveAmount(value: string, name: string): bigint {
+  if (!/^\d+$/.test(value) || BigInt(value) <= 0n) {
+    throw new AppError('VALIDATION', `${name} must be a positive integer`);
   }
-  const amountIn = BigInt(input.amountInMicros);
-  const row = await deps.getStock(input.token.toLowerCase());
+  return BigInt(value);
+}
+
+/** The curated, enabled row for `token` with its pinned pool, or a 400. */
+export async function curatedStock(deps: Pick<QuoteDeps, 'getStock'>, token: string) {
+  const row = await deps.getStock(token.toLowerCase());
   if (!row?.enabled || row.poolFee == null || !row.poolAddress) {
     throw new AppError('VALIDATION', 'unknown or disabled stock token');
   }
-  const a = stockAddresses();
-  const tokenOut = row.address as Address;
-  const pool = row.poolAddress as Address;
-  const user = input.user.toLowerCase() as Address;
+  return { row, token: row.address as Address, pool: row.poolAddress as Address, fee: row.poolFee };
+}
 
-  const upstream =
-    (what: string) =>
-    (err: unknown): never => {
-      if (err instanceof AppError) throw err;
-      throw new AppError('UPSTREAM_UNAVAILABLE', `${what} unavailable, try again shortly`);
-    };
-  const [amountOut, poolState, twapTick, allowance] = await Promise.all([
-    deps.quoteExactIn({ tokenOut, amountIn, fee: row.poolFee }).catch((err: unknown) => {
-      // Only a quoter revert means the pool cannot fill this size; anything else is an RPC problem.
-      if (isRevert(err)) {
-        throw new AppError(
-          'INSUFFICIENT_LIQUIDITY',
-          'quote unavailable: not enough pool liquidity for this amount',
-        );
-      }
-      return upstream('quote')(err);
-    }),
-    deps.readPool(pool).catch(upstream('pool state')),
-    deps.twapTick(pool).catch(upstream('price oracle')),
-    deps.allowance(user, a.router).catch(upstream('allowance read')),
+/**
+ * Prices `amountIn` of `tokenIn` into `tokenOut` on the pinned pool: QuoterV2 output, the TWAP guard, price impact
+ * and the slippage floor. Shared by every buy and sell quote.
+ */
+export async function priceSwap(
+  deps: QuoteDeps,
+  p: {
+    tokenIn: Address;
+    tokenOut: Address;
+    pool: Address;
+    fee: number;
+    amountIn: bigint;
+    slippageBps: number;
+  },
+) {
+  const [amountOut, poolState, twapTick] = await Promise.all([
+    deps
+      .quoteExactIn({ tokenIn: p.tokenIn, tokenOut: p.tokenOut, amountIn: p.amountIn, fee: p.fee })
+      .catch((err: unknown) => {
+        // Only a quoter revert means the pool cannot fill this size; anything else is an RPC problem.
+        if (isRevert(err)) {
+          throw new AppError(
+            'INSUFFICIENT_LIQUIDITY',
+            'quote unavailable: not enough pool liquidity for this amount',
+          );
+        }
+        return upstream('quote')(err);
+      }),
+    deps.readPool(p.pool).catch(upstream('pool state')),
+    deps.twapTick(p.pool).catch(upstream('price oracle')),
   ]);
   if (amountOut <= 0n) throw new AppError('INSUFFICIENT_LIQUIDITY', 'quote returned zero output');
   const deviationBps = tickDeviationBps(poolState.tick, twapTick);
@@ -177,28 +221,57 @@ export async function quote(
       { deviationBps },
     );
   }
-
   const impact = priceImpactBps({
-    amountIn,
+    amountIn: p.amountIn,
     amountOut,
     sqrtPriceX96: poolState.sqrtPriceX96,
-    usdcIsToken0: poolState.token0 === a.usdc,
-    fee: row.poolFee,
+    inIsToken0: poolState.token0 === p.tokenIn,
+    fee: p.fee,
   });
-  const minOut = minOutFor(amountOut, slippageBps);
+  return {
+    amountOut,
+    minOut: minOutFor(amountOut, p.slippageBps),
+    priceImpactBps: impact,
+    warnImpact: impact > WARN_IMPACT_BPS,
+    /** Pool LP fee in bps (fee tier / 100); excluded from priceImpactBps. */
+    feeBps: p.fee / 100,
+  };
+}
+
+export { upstream as upstreamError };
+
+/**
+ * Quote quote-token -> stock for a swap signed directly on the stocks chain. Only curated, enabled tokens;
+ * recipient is always `user`. `amountInMicros` is quote-token micros (6 decimals).
+ */
+export async function quote(
+  deps: QuoteDeps,
+  input: { token: string; amountInMicros: string; slippageBps?: number; user: string },
+) {
+  const slippageBps = input.slippageBps ?? 50;
+  checkSlippage(slippageBps);
+  const amountIn = positiveAmount(input.amountInMicros, 'amountInMicros');
+  const { token: tokenOut, pool, fee } = await curatedStock(deps, input.token);
+  const a = stockAddresses();
+  const user = input.user.toLowerCase() as Address;
+
+  const [priced, allowance] = await Promise.all([
+    priceSwap(deps, { tokenIn: a.quoteToken, tokenOut, pool, fee, amountIn, slippageBps }),
+    deps.allowance(user, a.router).catch(upstream('allowance read')),
+  ]);
+  const { amountOut, minOut } = priced;
   const quotedMs = deps.now();
 
   return {
     amountOut: amountOut.toString(),
-    priceImpactBps: impact,
+    priceImpactBps: priced.priceImpactBps,
     minOut: minOut.toString(),
-    warnImpact: impact > WARN_IMPACT_BPS,
-    /** Pool LP fee in bps (fee tier / 100); excluded from priceImpactBps. */
-    feeBps: row.poolFee / 100,
+    warnImpact: priced.warnImpact,
+    feeBps: priced.feeBps,
     ...(allowance < amountIn
       ? {
           approve: {
-            to: a.usdc,
+            to: a.quoteToken,
             functionName: 'approve',
             args: [a.router, amountIn.toString()],
           },
@@ -216,9 +289,9 @@ export async function quote(
             functionName: 'exactInputSingle',
             args: [
               {
-                tokenIn: a.usdc,
+                tokenIn: a.quoteToken,
                 tokenOut,
-                fee: row.poolFee,
+                fee,
                 recipient: user,
                 amountIn,
                 amountOutMinimum: minOut,

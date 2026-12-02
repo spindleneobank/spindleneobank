@@ -1,4 +1,3 @@
-import { STOCKS_CHAIN_TEMP } from '@spindle/shared/chain';
 import { eq } from 'drizzle-orm';
 import { db as defaultDb } from '../../db/client';
 import { auditLog, stockTokens } from '../../db/schema';
@@ -10,10 +9,13 @@ import { type VerifyResult, verifyStockToken } from './verify';
 /** Test seam: tests point this at the throwaway test database. */
 export const stockDb: { db: typeof defaultDb } = { db: defaultDb };
 
+/** NVIDIA's stock token on the stocks chain (the dev seed and tests use it). */
+export const NVDA_ADDRESS = '0xd0601ce157db5bdc3162bbac2a2c8af5320d9eec' as const;
+
 /** Dev bootstrap seed (X1 imports this). Pool fee/address are filled by verification. */
 export const DEFAULT_STOCKS: readonly { address: string; symbol: string; name: string; decimals: number }[] =
   [
-    { address: STOCKS_CHAIN_TEMP.NVDA.toLowerCase(), symbol: 'NVDA', name: 'NVIDIA', decimals: 18 },
+    { address: NVDA_ADDRESS, symbol: 'NVDA', name: 'NVIDIA', decimals: 18 },
     { address: '0x322f0929c4625ed5bad873c95208d54e1c003b2d', symbol: 'TSLA', name: 'Tesla', decimals: 18 },
     { address: '0xaf3d76f1834a1d425780943c99ea8a608f8a93f9', symbol: 'AAPL', name: 'Apple', decimals: 18 },
     {

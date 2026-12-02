@@ -39,22 +39,3 @@ export const KNOWN = {
   PERMIT2: '0x000000000022D473030F116dDEE9F6B43aC78BA3',
   WHYPE: '0xbA876237B0F021A6c6D852d6c26E107997cC5E81',
 } as const;
-
-/**
- * TEMPORARY: Robinhood Chain constants still used by the stocks module and the dev seed.
- * They are not on the app chain. Moving them to `src/shared/stocksChain.ts` (with a client for that chain)
- * removes this export.
- */
-export const STOCKS_CHAIN_TEMP = {
-  CHAIN_ID: 4663,
-  NAME: 'Robinhood Chain',
-  RPC_URL: 'https://rpc.mainnet.chain.robinhood.com',
-  EXPLORER_URL: 'https://explorer.mainnet.chain.robinhood.com',
-  /** USDG, the stock pools' quote token (6 decimals). */
-  QUOTE_TOKEN: '0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168',
-  UNISWAP_V3_FACTORY: '0x1f7d7550B1b028f7571E69A784071F0205FD2EfA',
-  WETH: '0x0bd7d308f8e1639fab988df18a8011f41eacad73',
-  QUOTE_WETH_POOL_500: '0x69bfaf19c9f377bb306a89aed9f6b07e2c1a8d9a',
-  QUOTE_WETH_POOL_3000: '0xa9188730fe85be88ad499d7d52b099e800fb0334',
-  NVDA: '0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC',
-} as const;

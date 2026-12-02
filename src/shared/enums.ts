@@ -119,6 +119,7 @@ export const ErrorCode = [
   'INTERNAL',
   'SESSION_EXHAUSTED',
   'LIVE_WRITES_DISABLED',
+  'STOCKS_DISABLED',
 ] as const;
 export type ErrorCode = (typeof ErrorCode)[number];
 
@@ -139,4 +140,5 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   INTERNAL: 500,
   SESSION_EXHAUSTED: 402,
   LIVE_WRITES_DISABLED: 409,
+  STOCKS_DISABLED: 409,
 };

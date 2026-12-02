@@ -1,20 +1,21 @@
 /**
  * Regression test for audit finding M-3 (PoC chain/zz_poc_stocks): the daily re-verify switched a stock to
- * whichever pool held the most USDC, which an attacker can arrange with out-of-range, recoverable funds.
+ * whichever pool held the most quote tokens, which an attacker can arrange with out-of-range, recoverable funds.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { setupTestDb, type TestDb } from '../../../test/db-setup';
 import { auditLog, stockTokens } from '../../db/schema';
+import { stocksRead } from './chain';
 import { DEFAULT_STOCKS, listEnabled, reverifyAll, stockDb, upsertVerified } from './service';
-import { stockChain, verifyStockToken } from './verify';
+import { verifyStockToken } from './verify';
 
 const LEGIT = '0x1111111111111111111111111111111111111111';
 const EVIL = '0x2222222222222222222222222222222222222222';
 const TOKEN = '0x3333333333333333333333333333333333333333';
-const USDC_1M = 1_000_000_000_000n;
+const QUOTE_1M = 1_000_000_000_000n;
 
-type Pool = { address: string; usdc: bigint; liquidity: bigint };
+type Pool = { address: string; quote: bigint; liquidity: bigint };
 let pools: Record<number, Pool | undefined>;
 
 const fakeClient = {
@@ -31,7 +32,7 @@ const fakeClient = {
       case 'getPool':
         return pools[a.args?.[2] as number]?.address ?? '0x0000000000000000000000000000000000000000';
       case 'balanceOf':
-        return all.find((p) => p?.address === a.args?.[0])?.usdc ?? 0n;
+        return all.find((p) => p?.address === a.args?.[0])?.quote ?? 0n;
       case 'liquidity':
         return all.find((p) => p?.address === a.address)?.liquidity ?? 0n;
       default:
@@ -41,22 +42,22 @@ const fakeClient = {
 };
 
 let t: TestDb;
-const realClient = stockChain.client;
+const realClient = stocksRead.client;
 const realDb = stockDb.db;
 
 beforeAll(async () => {
   t = await setupTestDb();
   stockDb.db = t.db as never;
-  stockChain.client = fakeClient as never;
+  stocksRead.client = fakeClient as never;
 });
 afterAll(async () => {
-  stockChain.client = realClient;
+  stocksRead.client = realClient;
   stockDb.db = realDb;
   await t.close();
 });
 beforeEach(async () => {
   await t.reset();
-  pools = { 3000: { address: LEGIT, usdc: USDC_1M, liquidity: 1000n } };
+  pools = { 3000: { address: LEGIT, quote: QUOTE_1M, liquidity: 1000n } };
 });
 
 const stored = async () => (await t.db.select().from(stockTokens).where(eq(stockTokens.address, TOKEN)))[0];
@@ -67,15 +68,15 @@ describe('pool selection', () => {
     expect(v.ok && v.poolAddress).toBe(LEGIT);
   });
 
-  test('M-3: pools rank by in-range liquidity, so parked out-of-range USDC does not win', async () => {
-    pools[100] = { address: EVIL, usdc: USDC_1M * 10n, liquidity: 0n };
+  test('M-3: pools rank by in-range liquidity, so parked out-of-range quote tokens does not win', async () => {
+    pools[100] = { address: EVIL, quote: QUOTE_1M * 10n, liquidity: 0n };
     const v = await verifyStockToken(TOKEN);
     expect(v.ok && v.poolAddress).toBe(LEGIT);
     expect(v.ok && v.poolFee).toBe(3000);
   });
 
-  test('the minimum USDC still applies to the chosen pool', async () => {
-    pools[3000] = { address: LEGIT, usdc: 1n, liquidity: 1000n };
+  test('the minimum quote-token balance still applies to the chosen pool', async () => {
+    pools[3000] = { address: LEGIT, quote: 1n, liquidity: 1000n };
     const v = await verifyStockToken(TOKEN);
     expect(v.ok).toBe(false);
   });
@@ -86,7 +87,7 @@ describe('re-verify never switches pools', () => {
     await upsertVerified(TOKEN, true);
     expect((await stored())?.poolAddress).toBe(LEGIT);
     // a dust pool with a large liquidity(), which a narrow position gives for very little
-    pools[100] = { address: EVIL, usdc: 1n, liquidity: 5000n };
+    pools[100] = { address: EVIL, quote: 1n, liquidity: 5000n };
 
     const r = await reverifyAll();
 
@@ -103,7 +104,7 @@ describe('re-verify never switches pools', () => {
 
   test('a pin moves only when an admin names another fee tier', async () => {
     await upsertVerified(TOKEN, true);
-    pools[100] = { address: EVIL, usdc: USDC_1M * 2n, liquidity: 5000n };
+    pools[100] = { address: EVIL, quote: QUOTE_1M * 2n, liquidity: 5000n };
     await reverifyAll();
     await upsertVerified(TOKEN, true);
     expect((await stored())?.poolAddress).toBe(LEGIT);
@@ -113,7 +114,7 @@ describe('re-verify never switches pools', () => {
 
   test('ordinary day-to-day movement between pools does not disable a token', async () => {
     await upsertVerified(TOKEN, true);
-    pools[500] = { address: EVIL, usdc: USDC_1M, liquidity: 1500n };
+    pools[500] = { address: EVIL, quote: QUOTE_1M, liquidity: 1500n };
     expect((await reverifyAll()).disabled).toEqual([]);
     expect((await stored())?.enabled).toBe(true);
     expect((await stored())?.poolAddress).toBe(LEGIT);
@@ -130,8 +131,8 @@ describe('re-verify never switches pools', () => {
 
   test('a pinned pool that lost its liquidity is disabled, not replaced', async () => {
     await upsertVerified(TOKEN, true);
-    pools[3000] = { address: LEGIT, usdc: 1n, liquidity: 1n };
-    pools[500] = { address: EVIL, usdc: USDC_1M, liquidity: 1000n };
+    pools[3000] = { address: LEGIT, quote: 1n, liquidity: 1n };
+    pools[500] = { address: EVIL, quote: QUOTE_1M, liquidity: 1000n };
     expect((await reverifyAll()).disabled).toEqual([TOKEN]);
     expect((await stored())?.poolAddress).toBe(LEGIT);
   });
@@ -144,11 +145,11 @@ describe('re-verify never switches pools', () => {
       },
       readContract: fakeClient.readContract,
     };
-    stockChain.client = failing as never;
+    stocksRead.client = failing as never;
     try {
       expect((await reverifyAll()).disabled).toEqual([]);
     } finally {
-      stockChain.client = fakeClient as never;
+      stocksRead.client = fakeClient as never;
     }
     expect((await stored())?.enabled).toBe(true);
   });

@@ -109,6 +109,10 @@ const envSchema = z.object({
   IZIPAY_WEBHOOK_URL: z.string().default(''),
   CARD_DATA_ENC_KEY: optionalHexKey32,
 
+  /** false: every stock surface is off (list empty, quote/buy/sell answer 409 STOCKS_DISABLED, jobs skip). */
+  STOCKS_ENABLED: boolean(true),
+  /** RPC URLs for the stocks chain, tried in order. Empty: its public RPC. */
+  STOCKS_RPC_URLS: csv,
   /** Largest gap between a pool's spot price and its 30-minute TWAP at which a swap is still quoted, in bps. */
   STOCK_MAX_TWAP_DEVIATION_BPS: positiveInt(500),
   /** Believe cf-connecting-ip and x-forwarded-for from loopback or private peers. false: socket address only. */

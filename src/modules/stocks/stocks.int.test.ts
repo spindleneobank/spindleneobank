@@ -1,30 +1,36 @@
 import { describe, expect, test } from 'bun:test';
-import { chainFor, STOCKS_CHAIN_TEMP } from '@spindle/shared/chain';
+import { STOCKS_CHAIN_ID, stocksChain } from '@spindle/shared/stocksChain';
 import { type Address, createTestClient, createWalletClient, http, parseEther, publicActions } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
-import { FORK_SKIP_MESSAGE, forkHealthy } from '../../../test/fork';
 import { config } from '../../config';
 import { erc20Abi, peripheryAbi, stockAddresses, swapRouter02Abi } from './abi';
+import { stocksForkUrl } from './fork.testkit';
 import { chainQuoteDeps, quote } from './quote';
+import { NVDA_ADDRESS } from './service';
 import { verifyStockToken } from './verify';
 
-const appChain = chainFor(config.CHAIN_ID);
-
-const healthy = await forkHealthy();
-if (!healthy) console.warn(`[skip] ${import.meta.file}: ${FORK_SKIP_MESSAGE}`);
-
-// Runs against the anvil RHC fork (RPC_URLS[0], default 127.0.0.1:7245 when not set).
-const rpcUrl = config.RPC_URLS[0] ?? 'http://127.0.0.1:7245';
-const NVDA = STOCKS_CHAIN_TEMP.NVDA.toLowerCase() as Address;
+// Runs against an anvil fork of the stocks chain named in STOCKS_RPC_URLS (the stocks client reads through it too):
+//   anvil --fork-url https://rpc.mainnet.chain.robinhood.com --chain-id 4663 --port <port>
+//   STOCKS_RPC_URLS=http://127.0.0.1:<port> bun run test:int -- src/modules/stocks
+const rpcUrl = await stocksForkUrl(config.STOCKS_RPC_URLS[0]);
+const healthy = rpcUrl !== null;
+if (!healthy)
+  console.warn(
+    `[skip] ${import.meta.file}: STOCKS_RPC_URLS[0] is not an anvil fork of chain ${STOCKS_CHAIN_ID}`,
+  );
+const appChain = stocksChain;
+const NVDA = NVDA_ADDRESS as Address;
 const a = stockAddresses();
 
-const test_ = createTestClient({ chain: appChain, mode: 'anvil', transport: http(rpcUrl) }).extend(
-  publicActions,
-);
+const test_ = createTestClient({
+  chain: appChain,
+  mode: 'anvil',
+  transport: http(rpcUrl ?? undefined),
+}).extend(publicActions);
 const account = privateKeyToAccount('0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80');
-const wallet = createWalletClient({ account, chain: appChain, transport: http(rpcUrl) });
+const wallet = createWalletClient({ account, chain: appChain, transport: http(rpcUrl ?? undefined) });
 
-describe.skipIf(!healthy)('stocks on the RHC fork', () => {
+describe.skipIf(!healthy)('stocks on a fork of the stocks chain', () => {
   test('periphery addresses have code and point at the pinned factory', async () => {
     for (const addr of [a.quoter, a.router]) {
       expect(((await test_.getCode({ address: addr })) ?? '0x').length).toBeGreaterThan(2);
@@ -33,7 +39,7 @@ describe.skipIf(!healthy)('stocks on the RHC fork', () => {
     }
   });
 
-  test('NVDA verifies against the deepest USDC pool', async () => {
+  test('NVDA verifies against the deepest quote-token pool', async () => {
     const v = await verifyStockToken(NVDA);
     expect(v.ok).toBe(true);
     if (v.ok) {
@@ -43,7 +49,7 @@ describe.skipIf(!healthy)('stocks on the RHC fork', () => {
     }
   });
 
-  test('quote 20 USDC -> NVDA, approve + swap executes, NVDA balance > 0', async () => {
+  test('quote 20 quote tokens -> NVDA, approve + swap executes, NVDA balance > 0', async () => {
     const v = await verifyStockToken(NVDA);
     if (!v.ok) throw new Error(v.reason);
     const row = {
@@ -56,17 +62,17 @@ describe.skipIf(!healthy)('stocks on the RHC fork', () => {
       enabled: true,
     };
 
-    // Fund the test account: ETH for gas, 100 USDC moved from the (impersonated) pool.
+    // Fund the test account: native gas, 100 quote tokens moved from the (impersonated) pool.
     await test_.setBalance({ address: account.address, value: parseEther('10') });
     await test_.setBalance({ address: v.poolAddress as Address, value: parseEther('1') });
     await test_.impersonateAccount({ address: v.poolAddress as Address });
     const pool = createWalletClient({
       account: v.poolAddress as Address,
       chain: appChain,
-      transport: http(rpcUrl),
+      transport: http(rpcUrl ?? undefined),
     });
     const fundHash = await pool.writeContract({
-      address: a.usdc,
+      address: a.quoteToken,
       abi: erc20Abi,
       functionName: 'transfer',
       args: [account.address, 100_000_000n],
@@ -94,7 +100,7 @@ describe.skipIf(!healthy)('stocks on the RHC fork', () => {
       args: [account.address],
     });
     const approveHash = await wallet.writeContract({
-      address: a.usdc,
+      address: a.quoteToken,
       abi: erc20Abi,
       functionName: 'approve',
       args: [q.approve?.args[0] as Address, BigInt(q.approve?.args[1] as string)],
@@ -120,11 +126,11 @@ describe.skipIf(!healthy)('stocks on the RHC fork', () => {
     expect(after).toBeGreaterThan(0n);
   }, 60_000);
 
-  test('a non-curated address (USDC itself) is never quoted', async () => {
+  test('a non-curated address (the quote token itself) is never quoted', async () => {
     const err = await quote(
       chainQuoteDeps(async () => undefined),
       {
-        token: a.usdc,
+        token: a.quoteToken,
         amountInMicros: '1000000',
         user: account.address,
       },

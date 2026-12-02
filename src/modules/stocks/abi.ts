@@ -1,4 +1,4 @@
-import { STOCKS_CHAIN_TEMP } from '@spindle/shared/chain';
+import { QUOTE_TOKEN, STOCKS_UNISWAP } from '@spindle/shared/stocksChain';
 import { parseAbi } from 'viem';
 import { config } from '../../config';
 
@@ -14,22 +14,19 @@ export const peripheryAbi = parseAbi(['function factory() view returns (address)
 
 export const FEE_TIERS = [100, 500, 3000, 10000] as const;
 
-/**
- * Official Uniswap v3 periphery on Robinhood Chain (4663), from Uniswap/sdks
- * `sdk-core/src/addresses.ts` ROBINHOOD_ADDRESSES. Both verified on-chain: have code and
- * `factory()` == UNISWAP_V3_FACTORY (see quote.int.test.ts). Env vars override.
- */
+/** Uniswap v3 periphery on the stocks chain, verified on-chain in stocks.int.test.ts. Env vars override. */
 export const PINNED = {
-  QUOTER: '0x33e885ed0ec9bf04ecfb19341582aadcb4c8a9e7',
-  ROUTER: '0xcaf681a66d020601342297493863e78c959e5cb2',
+  QUOTER: STOCKS_UNISWAP.QUOTER_V2,
+  ROUTER: STOCKS_UNISWAP.SWAP_ROUTER_02,
 } as const;
 
 const lower = (a: string) => a.toLowerCase() as `0x${string}`;
 
+/** Addresses on the stocks chain. `quoteToken` is the token every curated pool is quoted in. */
 export function stockAddresses() {
   return {
-    usdc: lower(STOCKS_CHAIN_TEMP.QUOTE_TOKEN),
-    factory: lower(config.UNISWAP_V3_FACTORY ?? STOCKS_CHAIN_TEMP.UNISWAP_V3_FACTORY),
+    quoteToken: lower(QUOTE_TOKEN.address),
+    factory: lower(config.UNISWAP_V3_FACTORY ?? STOCKS_UNISWAP.FACTORY),
     quoter: lower(config.UNISWAP_V3_QUOTER ?? PINNED.QUOTER),
     router: lower(config.UNISWAP_V3_ROUTER ?? PINNED.ROUTER),
   };

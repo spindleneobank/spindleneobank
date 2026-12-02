@@ -6,7 +6,8 @@
 
 import { randomBytes } from 'node:crypto';
 import { type Address, getAddress, parseAbi } from 'viem';
-import { STOCKS_CHAIN_TEMP } from '../src/shared/chain';
+import { NVDA_ADDRESS } from '../src/modules/stocks/service';
+import { QUOTE_TOKEN, STOCKS_UNISWAP } from '../src/shared/stocksChain';
 import { ALL_ACCOUNTS, account, privateKey } from './lib/accounts';
 import {
   ANVIL_URL,
@@ -91,7 +92,7 @@ async function main() {
     USDC_ADDRESS: lc(a.usdc),
     PERMIT2_ADDRESS: lc(a.permit2),
     ERC8004_IDENTITY_ADDRESS: lc(a.erc8004Identity),
-    UNISWAP_V3_FACTORY: lc(STOCKS_CHAIN_TEMP.UNISWAP_V3_FACTORY),
+    UNISWAP_V3_FACTORY: lc(STOCKS_UNISWAP.FACTORY),
     SPDL_ADDRESS: lc(a.spdl),
     REGISTRY_ADDRESS: lc(a.registry),
     STAKING_ADDRESS: lc(a.staking),
@@ -135,16 +136,16 @@ async function main() {
     | undefined;
   try {
     const [symbol, name, decimals, pool] = await Promise.all([
-      publicClient.readContract({ address: STOCKS_CHAIN_TEMP.NVDA, abi: metaAbi, functionName: 'symbol' }),
+      publicClient.readContract({ address: NVDA_ADDRESS, abi: metaAbi, functionName: 'symbol' }),
       publicClient
-        .readContract({ address: STOCKS_CHAIN_TEMP.NVDA, abi: metaAbi, functionName: 'name' })
+        .readContract({ address: NVDA_ADDRESS, abi: metaAbi, functionName: 'name' })
         .catch(() => null),
-      publicClient.readContract({ address: STOCKS_CHAIN_TEMP.NVDA, abi: metaAbi, functionName: 'decimals' }),
+      publicClient.readContract({ address: NVDA_ADDRESS, abi: metaAbi, functionName: 'decimals' }),
       publicClient.readContract({
-        address: STOCKS_CHAIN_TEMP.UNISWAP_V3_FACTORY,
+        address: STOCKS_UNISWAP.FACTORY,
         abi: poolAbi,
         functionName: 'getPool',
-        args: [STOCKS_CHAIN_TEMP.NVDA, STOCKS_CHAIN_TEMP.QUOTE_TOKEN, 500],
+        args: [NVDA_ADDRESS, QUOTE_TOKEN.address, 500],
       }),
     ]);
     stock = {
