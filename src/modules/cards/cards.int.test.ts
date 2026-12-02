@@ -8,15 +8,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { APP_CHAIN_ID, KNOWN } from '@spindle/shared/chain';
 import { eq } from 'drizzle-orm';
-import {
-  createWalletClient,
-  encodeAbiParameters,
-  http,
-  keccak256,
-  pad,
-  parseAbi,
-  toHex,
-} from 'viem';
+import { createWalletClient, encodeAbiParameters, http, keccak256, pad, parseAbi, toHex } from 'viem';
 import { account } from '../../../dev/lib/accounts';
 import { ANVIL_URL, chain, publicClient, rpc } from '../../../dev/lib/chain';
 import { FORK_SKIP_MESSAGE, forkHealthy } from '../../../test/fork';
