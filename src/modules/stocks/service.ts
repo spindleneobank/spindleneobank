@@ -1,4 +1,4 @@
-import { KNOWN } from '@spindle/shared/chain';
+import { STOCKS_CHAIN_TEMP } from '@spindle/shared/chain';
 import { eq } from 'drizzle-orm';
 import { db as defaultDb } from '../../db/client';
 import { auditLog, stockTokens } from '../../db/schema';
@@ -13,7 +13,7 @@ export const stockDb: { db: typeof defaultDb } = { db: defaultDb };
 /** Dev bootstrap seed (X1 imports this). Pool fee/address are filled by verification. */
 export const DEFAULT_STOCKS: readonly { address: string; symbol: string; name: string; decimals: number }[] =
   [
-    { address: KNOWN.NVDA.toLowerCase(), symbol: 'NVDA', name: 'NVIDIA', decimals: 18 },
+    { address: STOCKS_CHAIN_TEMP.NVDA.toLowerCase(), symbol: 'NVDA', name: 'NVIDIA', decimals: 18 },
     { address: '0x322f0929c4625ed5bad873c95208d54e1c003b2d', symbol: 'TSLA', name: 'Tesla', decimals: 18 },
     { address: '0xaf3d76f1834a1d425780943c99ea8a608f8a93f9', symbol: 'AAPL', name: 'Apple', decimals: 18 },
     {

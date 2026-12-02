@@ -6,7 +6,7 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import * as schema from '../src/db/schema';
 import { DEFAULT_CATALOG } from '../src/shared/catalog';
-import { KNOWN } from '../src/shared/chain';
+import { STOCKS_CHAIN_TEMP } from '../src/shared/chain';
 import { Lane, UnitKind } from '../src/shared/enums';
 import { account } from './lib/accounts';
 
@@ -89,7 +89,7 @@ export async function seed(opts: {
       const s = await db
         .insert(schema.stockTokens)
         .values({
-          address: KNOWN.NVDA.toLowerCase(),
+          address: STOCKS_CHAIN_TEMP.NVDA.toLowerCase(),
           symbol: opts.stock.symbol,
           name: opts.stock.name,
           decimals: opts.stock.decimals,

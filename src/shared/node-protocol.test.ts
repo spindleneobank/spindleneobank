@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { APP_CHAIN_ID } from './chain';
 import {
   CLOSE_CODES,
   helloSigningMessage,
@@ -10,7 +11,7 @@ import {
 const addr = '0x00000000000000000000000000000000000000aa';
 const v = PROTOCOL_VERSION;
 const binding = {
-  domain: { name: 'SpindleRegistry', version: '1', chainId: 4663, verifyingContract: addr },
+  domain: { name: 'SpindleRegistry', version: '1', chainId: APP_CHAIN_ID, verifyingContract: addr },
   types: { NodeBinding: [{ name: 'owner', type: 'address' }] },
   message: { owner: addr, nodeKey: addr, gpuClass: 2, ccCapable: false, deadline: 1_900_000_000 },
 };

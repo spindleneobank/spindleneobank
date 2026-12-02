@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { chainFor, KNOWN } from '@spindle/shared/chain';
+import { chainFor, STOCKS_CHAIN_TEMP } from '@spindle/shared/chain';
 import { type Address, createTestClient, createWalletClient, http, parseEther, publicActions } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { FORK_SKIP_MESSAGE, forkHealthy } from '../../../test/fork';
@@ -15,7 +15,7 @@ if (!healthy) console.warn(`[skip] ${import.meta.file}: ${FORK_SKIP_MESSAGE}`);
 
 // Runs against the anvil RHC fork (RPC_URLS[0], default 127.0.0.1:7245 when not set).
 const rpcUrl = config.RPC_URLS[0] ?? 'http://127.0.0.1:7245';
-const NVDA = KNOWN.NVDA.toLowerCase() as Address;
+const NVDA = STOCKS_CHAIN_TEMP.NVDA.toLowerCase() as Address;
 const a = stockAddresses();
 
 const test_ = createTestClient({ chain: appChain, mode: 'anvil', transport: http(rpcUrl) }).extend(

@@ -1,4 +1,4 @@
-import { KNOWN } from '@spindle/shared/chain';
+import { STOCKS_CHAIN_TEMP } from '@spindle/shared/chain';
 import { parseAbi } from 'viem';
 import { config } from '../../config';
 
@@ -28,8 +28,8 @@ const lower = (a: string) => a.toLowerCase() as `0x${string}`;
 
 export function stockAddresses() {
   return {
-    usdc: lower(config.USDC_ADDRESS ?? KNOWN.USDC),
-    factory: lower(config.UNISWAP_V3_FACTORY ?? KNOWN.UNISWAP_V3_FACTORY),
+    usdc: lower(STOCKS_CHAIN_TEMP.QUOTE_TOKEN),
+    factory: lower(config.UNISWAP_V3_FACTORY ?? STOCKS_CHAIN_TEMP.UNISWAP_V3_FACTORY),
     quoter: lower(config.UNISWAP_V3_QUOTER ?? PINNED.QUOTER),
     router: lower(config.UNISWAP_V3_ROUTER ?? PINNED.ROUTER),
   };

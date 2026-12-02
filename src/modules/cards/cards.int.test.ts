@@ -6,6 +6,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
+import { APP_CHAIN_ID, KNOWN } from '@spindle/shared/chain';
 import { eq } from 'drizzle-orm';
 import { createWalletClient, encodeFunctionData, http, parseAbi } from 'viem';
 import { account } from '../../../dev/lib/accounts';
@@ -24,7 +25,7 @@ import { bootCards, type Kit } from './testkit';
 const healthy = await forkHealthy();
 if (!healthy) console.warn(`[skip] ${import.meta.file}: ${FORK_SKIP_MESSAGE}`);
 
-const USDC = '0x5fc5360d0400a0fd4f2af552add042d716f1d168' as const;
+const USDC = KNOWN.USDC;
 const POOL = '0x69bfaf19c9f377bb306a89aed9f6b07e2c1a8d9a' as const;
 const stubEnv = readFileSync(
   new URL('../../../../../../docs/deploy/backend.env.dev', import.meta.url),
@@ -75,7 +76,7 @@ beforeAll(async () => {
     relayMode: 'stub',
     relayStubAddress: STUB,
     usdcAddress: USDC,
-    originChainId: 4663,
+    originChainId: APP_CHAIN_ID,
     relayApiUrl: 'https://api.relay.link',
     relayApiKey: '',
   });

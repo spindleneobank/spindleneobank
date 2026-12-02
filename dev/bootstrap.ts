@@ -1,12 +1,12 @@
 /**
- * `bun run dev:bootstrap`: turns a fresh dev stack (anvil RHC fork + postgres) into a complete local world.
+ * `bun run dev:bootstrap`: turns a fresh dev stack (anvil fork of the app chain + postgres) into a complete local world.
  * Idempotent: every step checks before acting; a second run changes nothing.
  * Flags: --reset-fork  re-fork anvil at a recent upstream block (wipes local chain state) even if deployed.
  */
 
 import { randomBytes } from 'node:crypto';
 import { type Address, getAddress, parseAbi } from 'viem';
-import { KNOWN } from '../src/shared/chain';
+import { STOCKS_CHAIN_TEMP } from '../src/shared/chain';
 import { ALL_ACCOUNTS, account, privateKey } from './lib/accounts';
 import {
   ANVIL_URL,
@@ -44,7 +44,7 @@ async function ensureFork(deployed: boolean): Promise<void> {
   if (fresh && !forceReset) return;
   if (deployed && !forceReset) {
     log(
-      'WARNING: the fork cannot read new upstream state (public RHC RPC is not an archive node; the pinned fork block expired). ' +
+      'WARNING: the fork cannot read new upstream state (the upstream RPC no longer serves the pinned fork block). ' +
         'Already-cached and local state still works. Use --reset-fork to re-fork (wipes local chain state) or set FORK_URL to an archive RPC.',
     );
     return;
@@ -91,7 +91,7 @@ async function main() {
     USDC_ADDRESS: lc(a.usdc),
     PERMIT2_ADDRESS: lc(a.permit2),
     ERC8004_IDENTITY_ADDRESS: lc(a.erc8004Identity),
-    UNISWAP_V3_FACTORY: lc(KNOWN.UNISWAP_V3_FACTORY),
+    UNISWAP_V3_FACTORY: lc(STOCKS_CHAIN_TEMP.UNISWAP_V3_FACTORY),
     SPDL_ADDRESS: lc(a.spdl),
     REGISTRY_ADDRESS: lc(a.registry),
     STAKING_ADDRESS: lc(a.staking),
@@ -99,7 +99,6 @@ async function main() {
     VAULT_ADDRESS: lc(a.vault),
     RELAY_STUB_ADDRESS: lc(a.relayStub),
     CHAIN_ID: String(DEV_CHAIN_ID),
-    RELAY_ORIGIN_CHAIN_ID: '4663',
     TREASURY_ADDRESS: lc(account(2).address),
     HOUSE_OWNER_ADDRESS: lc(account(0).address),
     ADMIN_ADDRESSES: lc(account(0).address),
@@ -136,16 +135,16 @@ async function main() {
     | undefined;
   try {
     const [symbol, name, decimals, pool] = await Promise.all([
-      publicClient.readContract({ address: KNOWN.NVDA, abi: metaAbi, functionName: 'symbol' }),
+      publicClient.readContract({ address: STOCKS_CHAIN_TEMP.NVDA, abi: metaAbi, functionName: 'symbol' }),
       publicClient
-        .readContract({ address: KNOWN.NVDA, abi: metaAbi, functionName: 'name' })
+        .readContract({ address: STOCKS_CHAIN_TEMP.NVDA, abi: metaAbi, functionName: 'name' })
         .catch(() => null),
-      publicClient.readContract({ address: KNOWN.NVDA, abi: metaAbi, functionName: 'decimals' }),
+      publicClient.readContract({ address: STOCKS_CHAIN_TEMP.NVDA, abi: metaAbi, functionName: 'decimals' }),
       publicClient.readContract({
-        address: KNOWN.UNISWAP_V3_FACTORY,
+        address: STOCKS_CHAIN_TEMP.UNISWAP_V3_FACTORY,
         abi: poolAbi,
         functionName: 'getPool',
-        args: [KNOWN.NVDA, KNOWN.USDC, 500],
+        args: [STOCKS_CHAIN_TEMP.NVDA, STOCKS_CHAIN_TEMP.QUOTE_TOKEN, 500],
       }),
     ]);
     stock = {

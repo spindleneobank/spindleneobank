@@ -3,7 +3,7 @@ import { createPublicClient, custom } from 'viem';
 import { config } from '../config';
 import { rpc } from './rpcPool';
 
-/** The chain the app talks to: 4663 in prod, 31337 on the dev fork. */
+/** The chain the app talks to: Elysium (99901) in prod, 31337 on the dev fork. */
 export const appChain = chainFor(config.CHAIN_ID);
 
 function poolTransport(options?: Parameters<typeof rpc>[2]) {

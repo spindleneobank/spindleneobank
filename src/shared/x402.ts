@@ -7,13 +7,13 @@ import {
   toBytes,
 } from 'viem';
 import { z } from 'zod';
-import { KNOWN } from './chain';
+import { APP_CHAIN_ID, KNOWN } from './chain';
 import { MicrosString } from './money';
 
 /** CAIP-2 network id for a chain id. */
 export const networkFor = (chainId: number) => `eip155:${chainId}`;
-/** Production network (4663); the backend and web use `networkFor(<configured chain id>)`. */
-export const NETWORK = networkFor(4663);
+/** Production network (Elysium); the backend and web use `networkFor(<configured chain id>)`. */
+export const NETWORK = networkFor(APP_CHAIN_ID);
 export const X402_VERSION = 2 as const;
 export const MAX_HEADER_BYTES = 32 * 1024;
 

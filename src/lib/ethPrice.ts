@@ -1,5 +1,5 @@
 import { uniswapV3PoolAbi } from '@spindle/shared/abi';
-import { KNOWN } from '@spindle/shared/chain';
+import { STOCKS_CHAIN_TEMP } from '@spindle/shared/chain';
 import type { Address, PublicClient } from 'viem';
 import { AppError } from './errors';
 import { getRedis } from './redis';
@@ -50,13 +50,13 @@ export async function readEthUsdMicros(
     read('token1'),
   ]);
   const pair = [token0, token1].map((t) => t.toLowerCase()).sort();
-  const expected = [KNOWN.USDC, KNOWN.WETH].map((t) => t.toLowerCase()).sort();
+  const expected = [STOCKS_CHAIN_TEMP.QUOTE_TOKEN, STOCKS_CHAIN_TEMP.WETH].map((t) => t.toLowerCase()).sort();
   if (pair[0] !== expected[0] || pair[1] !== expected[1]) {
     throw new AppError('CHAIN_STATE', `pool ${pool} is not a USDC/WETH pool`, 500);
   }
   return ethUsdMicrosFromSqrtPrice({
     sqrtPriceX96: slot0[0],
-    usdcIsToken0: token0.toLowerCase() === KNOWN.USDC.toLowerCase(),
+    usdcIsToken0: token0.toLowerCase() === STOCKS_CHAIN_TEMP.QUOTE_TOKEN.toLowerCase(),
   });
 }
 
@@ -71,9 +71,9 @@ export async function getEthUsdMicros(): Promise<bigint> {
   }
   let value: bigint;
   try {
-    value = await readEthUsdMicros(publicClient, KNOWN.USDC_WETH_POOL_500);
+    value = await readEthUsdMicros(publicClient, STOCKS_CHAIN_TEMP.QUOTE_WETH_POOL_500);
   } catch {
-    value = await readEthUsdMicros(publicClient, KNOWN.USDC_WETH_POOL_3000);
+    value = await readEthUsdMicros(publicClient, STOCKS_CHAIN_TEMP.QUOTE_WETH_POOL_3000);
   }
   try {
     await redis.set(CACHE_KEY, value.toString(), 'EX', CACHE_TTL_S);

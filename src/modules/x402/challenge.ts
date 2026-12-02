@@ -19,14 +19,14 @@ export const VALID_AFTER_SKEW_SEC = 60;
 export const MAX_TIMEOUT_SEC = 300;
 export const challengeKey = (paymentId: string) => `x402:challenge:${paymentId.toLowerCase()}`;
 
-/** Resolved contract addresses (config, falling back to the known RHC deployments). */
+/** Resolved contract addresses (config, falling back to the known Elysium deployments). */
 export type X402Addresses = { usdc: Address; vault: Address; permit2: Address };
 /** Test seam: set to bypass config for the contract addresses. */
 export const addressOverride: { current?: X402Addresses } = {};
 export function x402Addresses(): X402Addresses {
   if (addressOverride.current) return addressOverride.current;
   return {
-    usdc: ((config.USDC_ADDRESS as Address | undefined) ?? KNOWN.USDC).toLowerCase() as Address,
+    usdc: config.USDC_ADDRESS.toLowerCase() as Address,
     vault: requireAddress('vault').toLowerCase() as Address,
     permit2: ((config.PERMIT2_ADDRESS as Address | undefined) ?? KNOWN.PERMIT2).toLowerCase() as Address,
   };

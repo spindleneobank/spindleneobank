@@ -1,5 +1,5 @@
 /**
- * x402 against the anvil RHC fork and the locally deployed BuyerVault (`bun run dev:bootstrap`):
+ * x402 against the anvil fork and the locally deployed BuyerVault (`bun run dev:bootstrap`):
  * challenge -> real Permit2 witness signature -> authorize -> batch settle through the keeper module ->
  * Settled event, 80/20 vault split, surcharge to the treasury, and one revoked-allowance item that
  * only fails itself (SettleFailed, payer barred).
@@ -74,7 +74,7 @@ const fakeCtx = (headers: Record<string, string> = {}) =>
     header: () => {},
   }) as never;
 
-describe.skipIf(!healthy)('x402 on the RHC fork', () => {
+describe.skipIf(!healthy)('x402 on the anvil fork', () => {
   beforeAll(async () => {
     await syncChainTime();
     t = await setupTestDb();

@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { KNOWN } from '@spindle/shared/chain';
 import { eq } from 'drizzle-orm';
 import type { Context } from 'hono';
 import type { Address, Hex } from 'viem';
@@ -35,7 +36,7 @@ beforeAll(async () => {
   t = await setupTestDb();
   dbRef.db = t.db;
   addressOverride.current = {
-    usdc: '0x5fc5360d0400a0fd4f2af552add042d716f1d168',
+    usdc: KNOWN.USDC,
     vault: '0x969aa7de33fdfdab7c11ade6a0288ec79f12fb19',
     permit2: '0x000000000022d473030f116ddee9f6b43ac78ba3',
   };

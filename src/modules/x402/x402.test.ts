@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { buyerVaultAbi } from '@spindle/shared/abi';
+import { KNOWN } from '@spindle/shared/chain';
 import { eq } from 'drizzle-orm';
 import type { Context } from 'hono';
 import {
@@ -42,7 +43,7 @@ import { memKv } from './testing';
 import { BARRED_KEY, chainDeps, resetPayerCache } from './verify';
 
 const A = {
-  usdc: '0x5fc5360d0400a0fd4f2af552add042d716f1d168' as Address,
+  usdc: KNOWN.USDC as Address,
   vault: '0x969aa7de33fdfdab7c11ade6a0288ec79f12fb19' as Address,
   permit2: '0x000000000022d473030f116ddee9f6b43ac78ba3' as Address,
 };

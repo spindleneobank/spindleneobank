@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
+import { APP_CHAIN_ID, KNOWN } from '@spindle/shared/chain';
 import { eq } from 'drizzle-orm';
 import {
   decodeFunctionData,
@@ -22,7 +23,7 @@ import { assertQuoteIsSafe, chainDeps, createRelayQuote, markSubmitted, pollRela
 import { stubAbi } from './stub';
 
 const STUB = '0x11dc91d71c05d82f0232493d814a6af41a229b4c';
-const USDC = '0x5fc5360d0400a0fd4f2af552add042d716f1d168';
+const USDC = KNOWN.USDC;
 let seq = 0;
 let REQ = `0x${'ab'.repeat(32)}`;
 let kit: Kit;
@@ -52,7 +53,7 @@ function relayQuoteBody(amountIn = '10715531') {
       {
         id: 'approve',
         kind: 'transaction',
-        items: [{ data: { to: USDC, data: approveData(amountIn), value: '0', chainId: 4663 } }],
+        items: [{ data: { to: USDC, data: approveData(amountIn), value: '0', chainId: APP_CHAIN_ID } }],
       },
       {
         id: 'deposit',
@@ -63,7 +64,7 @@ function relayQuoteBody(amountIn = '10715531') {
               to: '0x4cD00E387622C35bDDB9b4C962C136462338BC31',
               data: '0xbbbb',
               value: '0',
-              chainId: 4663,
+              chainId: APP_CHAIN_ID,
             },
             check: { endpoint: `/intents/status/v3?requestId=${REQ}` },
           },
@@ -88,7 +89,7 @@ beforeAll(async () => {
     const r = relayReply(path);
     return Response.json(r.body, { status: r.status });
   }) as typeof relayDeps.fetch;
-  Object.assign(cardSettings, { relayStubAddress: STUB, usdcAddress: USDC, originChainId: 4663 });
+  Object.assign(cardSettings, { relayStubAddress: STUB, usdcAddress: USDC, originChainId: APP_CHAIN_ID });
 });
 afterAll(async () => {
   relayDeps.fetch = realFetch;
@@ -130,7 +131,7 @@ describe('relay client', () => {
     const out = await quote({
       user: '0x1',
       recipient: 'x',
-      originChainId: 4663,
+      originChainId: APP_CHAIN_ID,
       originCurrency: USDC,
       destinationChainId: 56,
       destinationCurrency: '0x55',
@@ -146,7 +147,7 @@ describe('relay client', () => {
       quote({
         user: '0x1',
         recipient: 'x',
-        originChainId: 4663,
+        originChainId: APP_CHAIN_ID,
         originCurrency: USDC,
         destinationChainId: 56,
         destinationCurrency: '0x55',
@@ -159,7 +160,7 @@ describe('relay client', () => {
       quote({
         user: '0x1',
         recipient: 'x',
-        originChainId: 4663,
+        originChainId: APP_CHAIN_ID,
         originCurrency: USDC,
         destinationChainId: 56,
         destinationCurrency: '0x55',
@@ -174,7 +175,7 @@ describe('relay client', () => {
       quote({
         user: '0x1',
         recipient: 'x',
-        originChainId: 4663,
+        originChainId: APP_CHAIN_ID,
         originCurrency: USDC,
         destinationChainId: 56,
         destinationCurrency: '0x55',
@@ -186,7 +187,7 @@ describe('relay client', () => {
       quote({
         user: '0x1',
         recipient: 'x',
-        originChainId: 4663,
+        originChainId: APP_CHAIN_ID,
         originCurrency: USDC,
         destinationChainId: 56,
         destinationCurrency: '0x55',

@@ -16,13 +16,14 @@ import {
 import { privateKeyToAccount } from 'viem/accounts';
 import { spindleRegistryAbi } from '../../src/shared/abi/SpindleRegistry';
 import { nodeBindingTypedData } from '../../src/shared/binding';
-import { chainFor, KNOWN, LOCAL_FORK_CHAIN_ID } from '../../src/shared/chain';
+import { APP_RPC_URL, chainFor, KNOWN, LOCAL_FORK_CHAIN_ID } from '../../src/shared/chain';
 import { ALL_ACCOUNTS, account, privateKey } from './accounts';
 import { CONTRACTS_DIR, DEPLOYMENT_FILE } from './paths';
 
 export const ANVIL_URL = process.env.ANVIL_URL ?? 'http://127.0.0.1:7245';
-export const FORK_URL = process.env.FORK_URL ?? 'https://rpc.mainnet.chain.robinhood.com';
+export const FORK_URL = process.env.FORK_URL ?? APP_RPC_URL;
 const POOL = '0x69bfaf19c9f377bb306a89aed9f6b07e2c1a8d9a' as const;
+const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
 
 export const USDC_TARGET = 10_000_000_000n; // 10,000 USDC (6 decimals)
 export const SPDL_TARGET = 100_000n * 10n ** 18n;
@@ -96,7 +97,7 @@ export function readDeployment(): Deployment | null {
   return JSON.parse(readFileSync(DEPLOYMENT_FILE, 'utf8')) as Deployment;
 }
 
-/** True when the fork's pinned upstream block is no longer served (public RPC keeps ~10 minutes of state). */
+/** False when the fork's pinned upstream block is no longer served by the upstream RPC. */
 export async function forkStateAvailable(): Promise<boolean> {
   try {
     await publicClient.readContract({ address: KNOWN.USDC, abi: erc20, functionName: 'decimals' });
@@ -108,8 +109,7 @@ export async function forkStateAvailable(): Promise<boolean> {
 
 /**
  * Re-forks anvil at a recent upstream block. Wipes local chain state (deployments); only call when
- * nothing of ours is deployed. The public RHC RPC is not an archive node, so a fork block older than
- * ~10 minutes cannot serve fresh state reads.
+ * nothing of ours is deployed. Use it when the upstream RPC no longer serves the pinned fork block.
  */
 export async function refork(): Promise<number> {
   const latest = Number(await rpc<string>('eth_blockNumber', [], FORK_URL));
@@ -122,15 +122,7 @@ export async function refork(): Promise<number> {
 export async function warmFork(): Promise<void> {
   const accounts = ALL_ACCOUNTS.map((a) => a.address);
   await Promise.allSettled([
-    ...[
-      KNOWN.USDC,
-      KNOWN.PERMIT2,
-      KNOWN.ERC8004_IDENTITY,
-      KNOWN.UNISWAP_V3_FACTORY,
-      KNOWN.WETH,
-      KNOWN.NVDA,
-      POOL,
-    ].map((address) => publicClient.getCode({ address })),
+    ...[KNOWN.USDC, KNOWN.PERMIT2, KNOWN.WHYPE, POOL].map((address) => publicClient.getCode({ address })),
     ...[POOL, ...accounts].map((a) =>
       publicClient.readContract({ address: KNOWN.USDC, abi: erc20, functionName: 'balanceOf', args: [a] }),
     ),
@@ -147,7 +139,8 @@ export function deployContracts(): void {
     DEPLOY_DEV_STUBS: 'true',
     USDC: KNOWN.USDC,
     PERMIT2: KNOWN.PERMIT2,
-    ERC8004_IDENTITY: KNOWN.ERC8004_IDENTITY,
+    // ERC-8004 identity linking is off unless a registry address is given (it is not deployed on every chain).
+    ERC8004_IDENTITY: process.env.ERC8004_IDENTITY || ZERO_ADDRESS,
     TREASURY: gs,
     KEEPER: keeper,
     GUARDIAN: gs,

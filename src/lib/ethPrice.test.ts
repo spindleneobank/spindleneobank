@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { uniswapV3PoolAbi } from '@spindle/shared/abi';
-import { KNOWN } from '@spindle/shared/chain';
+import { STOCKS_CHAIN_TEMP } from '@spindle/shared/chain';
 import { createPublicClient, http } from 'viem';
 import { ethUsdMicrosFromSqrtPrice, readEthUsdMicros } from './ethPrice';
 
@@ -58,7 +58,7 @@ if (!anvilUp) console.warn(`SKIP: anvil unreachable at ${ANVIL}; fork price test
 
 describe.skipIf(!anvilUp)('ethPrice on anvil fork', () => {
   const client = createPublicClient({ transport: http(ANVIL) });
-  for (const pool of [KNOWN.USDC_WETH_POOL_500, KNOWN.USDC_WETH_POOL_3000]) {
+  for (const pool of [STOCKS_CHAIN_TEMP.QUOTE_WETH_POOL_500, STOCKS_CHAIN_TEMP.QUOTE_WETH_POOL_3000]) {
     test(`pool ${pool} within bounds`, async () => {
       const t0 = await client.readContract({ address: pool, abi: uniswapV3PoolAbi, functionName: 'token0' });
       const micros = await readEthUsdMicros(client, pool);

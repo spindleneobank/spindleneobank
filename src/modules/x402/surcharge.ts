@@ -88,7 +88,7 @@ export const defaultSurchargeDeps: SurchargeDeps = {
       to: requireAddress('vault'),
       data: sampleSettleCalldata(
         n,
-        (config.USDC_ADDRESS ?? '0x5fc5360d0400a0fd4f2af552add042d716f1d168') as Address,
+        config.USDC_ADDRESS as Address,
         '0x00000000000000000000000000000000000000a1',
       ),
     }),

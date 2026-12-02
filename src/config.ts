@@ -1,3 +1,4 @@
+import { APP_CHAIN_ID, APP_RPC_URL, KNOWN } from '@spindle/shared/chain';
 import { z } from 'zod';
 
 const csv = z
@@ -22,6 +23,12 @@ const address = z
   .regex(/^0x[0-9a-f]{40}$/, 'lowercase 0x address')
   .optional()
   .or(z.literal('').transform(() => undefined));
+/** Like `address`, but empty or unset falls back to a known default. */
+const addressOr = (fallback: string) =>
+  z
+    .union([z.string().regex(/^0x[0-9a-f]{40}$/, 'lowercase 0x address'), z.literal('')])
+    .default('')
+    .transform((value) => value || fallback.toLowerCase());
 const addressList = csv.pipe(z.array(z.string().regex(/^0x[0-9a-f]{40}$/)));
 const hexKey32 = z.string().regex(/^(0x)?[0-9a-fA-F]{64}$/);
 const optionalHexKey32 = z.union([hexKey32, z.literal('')]).default('');
@@ -42,20 +49,26 @@ const envSchema = z.object({
   COOKIE_SECURE: boolean(false),
   SIWE_ALLOWED_DOMAINS: csv,
 
-  /** Chain the app talks to: 4663 in prod, 31337 on the local anvil fork. */
-  CHAIN_ID: z.coerce.number().int().positive().default(4663),
-  /** Real chain used for Relay quotes; stays 4663 even when CHAIN_ID is the dev fork. */
-  RELAY_ORIGIN_CHAIN_ID: z.coerce.number().int().positive().default(4663),
+  /** Chain the app talks to: Elysium (99901) in prod, 31337 on the local anvil fork. */
+  CHAIN_ID: z.coerce.number().int().positive().default(APP_CHAIN_ID),
+  /** Real chain used for Relay quotes; stays 99901 even when CHAIN_ID is the dev fork. */
+  RELAY_ORIGIN_CHAIN_ID: z.coerce.number().int().positive().default(APP_CHAIN_ID),
   RPC_URLS: csv,
   ALCHEMY_API_KEYS: csv,
-  PUBLIC_RPC_URL: z.string().default('https://rpc.mainnet.chain.robinhood.com'),
-  USDC_ADDRESS: address,
+  /** Alchemy network slug for ALCHEMY_API_KEYS: https://<network>.g.alchemy.com/v2/<key>. */
+  ALCHEMY_NETWORK: z
+    .string()
+    .regex(/^[a-z0-9-]+$/)
+    .default('elysium-mainnet'),
+  PUBLIC_RPC_URL: z.string().default(APP_RPC_URL),
+  USDC_ADDRESS: addressOr(KNOWN.USDC),
   PERMIT2_ADDRESS: address,
   SPDL_ADDRESS: address,
   REGISTRY_ADDRESS: address,
   STAKING_ADDRESS: address,
   CLAIMS_ADDRESS: address,
   VAULT_ADDRESS: address,
+  /** ERC-8004 identity registry. Empty: identity linking is off (the registry is not deployed on every chain). */
   ERC8004_IDENTITY_ADDRESS: address,
   UNISWAP_V3_FACTORY: address,
   UNISWAP_V3_QUOTER: address,
@@ -64,6 +77,12 @@ const envSchema = z.object({
   HOUSE_OWNER_ADDRESS: address,
   KEEPER_PRIVATE_KEY: optionalHexKey32,
   DEPLOY_BLOCK: nonnegativeInt(0),
+  /**
+   * Blocks the indexer stays behind the head. Elysium makes ~10 blocks/s, so 150 is ~15 s (about one indexer
+   * poll). See CONFIRMATIONS in the indexer for why this is enough.
+   */
+  INDEXER_CONFIRMATIONS: nonnegativeInt(150),
+  /** Blocks per eth_getLogs request (~8 min of Elysium blocks); halved automatically on range or result limits. */
   LOG_CHUNK: positiveInt(5000),
 
   RELAY_API_URL: z.string().default('https://api.relay.link'),
@@ -72,7 +91,7 @@ const envSchema = z.object({
   RELAY_STUB_ADDRESS: address,
   /**
    * Contracts a live Relay quote may have the user call or approve, besides USDC. Anything else is refused.
-   * Default: chain 4663's depository, ERC-20 routers and approval proxies from api.relay.link/chains (2026-11-04).
+   * Default: chain 99901's depository, ERC-20 routers and approval proxies from api.relay.link/chains (2026-12-01).
    */
   RELAY_ALLOWED_TARGETS: z
     .string()

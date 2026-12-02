@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { APP_CHAIN_ID } from '@spindle/shared/chain';
 import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { type Hex, recoverMessageAddress } from 'viem';
@@ -33,7 +34,7 @@ beforeAll(async () => {
   Object.assign(settings, {
     corsOrigins: [ORIGIN],
     allowedDomains: ['localhost:7000'],
-    chainId: 4663,
+    chainId: APP_CHAIN_ID,
     adminAddresses: [],
   });
   // Local ecrecover instead of an RPC call; the live path uses viem's verifySiweMessage.
@@ -82,7 +83,7 @@ async function signed(
 ) {
   const message = createSiweMessage({
     address: account.address,
-    chainId: 4663,
+    chainId: APP_CHAIN_ID,
     domain: 'localhost:7000',
     nonce: await nonce(),
     uri: ORIGIN,
@@ -101,7 +102,7 @@ describe('nonce', () => {
     expect(await getRedis().ttl(`siwe:nonce:${n}`)).toBeGreaterThan(0);
     const message = createSiweMessage({
       address: account.address,
-      chainId: 4663,
+      chainId: APP_CHAIN_ID,
       domain: 'localhost:7000',
       nonce: n,
       uri: ORIGIN,
@@ -157,7 +158,11 @@ describe('verify', () => {
     expect(rows[0]?.tokenHash).not.toBe(token);
     expect(rows[0]?.freshUntil && rows[0].freshUntil.getTime() > Date.now()).toBe(true);
     const sess = await app.request('/v1/auth/session', { headers: { cookie: `${SESSION_COOKIE}=${token}` } });
-    expect(await sess.json()).toEqual({ address: account.address.toLowerCase(), chainId: 4663, fresh: true });
+    expect(await sess.json()).toEqual({
+      address: account.address.toLowerCase(),
+      chainId: APP_CHAIN_ID,
+      fresh: true,
+    });
   });
 
   test('cookie domain and secure come from settings', async () => {
@@ -196,7 +201,7 @@ describe('reauth / fresh auth', () => {
     const stranger = privateKeyToAccount(generatePrivateKey());
     const m = createSiweMessage({
       address: stranger.address,
-      chainId: 4663,
+      chainId: APP_CHAIN_ID,
       domain: 'localhost:7000',
       nonce: await nonce(),
       uri: ORIGIN,

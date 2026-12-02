@@ -3,6 +3,7 @@ import { verifyTypedData } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import * as api from './api';
 import { nodeBindingTypedData } from './binding';
+import { APP_CHAIN_ID } from './chain';
 import { ErrorCode } from './enums';
 
 test('api schemas', () => {
@@ -26,8 +27,8 @@ test('node binding typed data (both call styles)', async () => {
     ccCapable: false,
     deadline: 1_900_000_000,
   };
-  const a = nodeBindingTypedData({ registry, chainId: 4663, ...m });
-  const b = nodeBindingTypedData({ registry, chainId: 4663 }, m);
+  const a = nodeBindingTypedData({ registry, chainId: APP_CHAIN_ID, ...m });
+  const b = nodeBindingTypedData({ registry, chainId: APP_CHAIN_ID }, m);
   expect(b).toEqual(a);
   const signature = await acct.signTypedData(a);
   expect(await verifyTypedData({ ...a, address: acct.address, signature })).toBe(true);

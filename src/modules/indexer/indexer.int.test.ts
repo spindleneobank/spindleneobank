@@ -1,4 +1,4 @@
-// Integration: real contracts on the anvil RHC fork (dev compose + bootstrap). Restores chain state afterwards.
+// Integration: real contracts on the anvil fork (dev compose + bootstrap). Restores chain state afterwards.
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { buyerVaultAbi, erc20Abi, spindleRegistryAbi, spindleStakingAbi } from '@spindle/shared/abi';
 import { nodeBindingTypedData } from '@spindle/shared/binding';

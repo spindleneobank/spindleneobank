@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { keccak256, toBytes, verifyTypedData } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
-import { KNOWN } from './chain';
+import { APP_CHAIN_ID, KNOWN } from './chain';
 import {
   decodeHeader,
   encodeHeader,
@@ -21,7 +21,7 @@ describe('x402', () => {
   test('typed data signs and recovers', async () => {
     const acct = privateKeyToAccount(generatePrivateKey());
     const td = spindlePaymentTypedData({
-      chainId: 4663,
+      chainId: APP_CHAIN_ID,
       token: KNOWN.USDC,
       cap: 1_000_000n,
       spender: vault,
