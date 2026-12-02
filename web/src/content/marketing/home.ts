@@ -16,7 +16,7 @@ export const hero = {
   eyebrow: 'Compute meets payout choice',
   title: 'A neobank for GPU work.',
   subtitle: 'Earn in USDC. Choose how you get paid.',
-  image: '/assets/graphics/dashboard-overview-v9.png',
+  image: '/assets/graphics/dashboard-overview-v10.png',
   imageAlt: 'Illustrative Spindle dashboard with sample data: USDC balance, virtual card, recent activity',
   lead: 'Register a node, serve AI jobs, and claim verified earnings to your own wallet. From there, fund a virtual card or buy a Robinhood stock token through Relay.',
   ctas: [CTA_DASHBOARD, CTA_NODE],

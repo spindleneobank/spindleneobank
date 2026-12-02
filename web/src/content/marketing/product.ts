@@ -55,7 +55,7 @@ export const networkDiagram = {
 };
 
 export const heroBand = {
-  image: '/assets/graphics/dashboard-overview-v9.png',
+  image: '/assets/graphics/dashboard-overview-v10.png',
   alt: 'Illustrative Spindle dashboard with sample data',
   bg: '/assets/stock/diagonal-monochrome-web-v10.webp',
 };
