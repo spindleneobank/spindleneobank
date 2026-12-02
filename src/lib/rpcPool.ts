@@ -71,6 +71,18 @@ function isLogRangeLimit(endpoint: Endpoint, method: string, error: unknown): bo
   );
 }
 
+/**
+ * A getLogs answer too large for the endpoint (Elysium's public RPC: -32005 "logs count limit exceeded (10000)").
+ * The endpoint is healthy and the filter valid: the caller must split the block range, so this is neither a rate
+ * limit (no cool-down) nor worth retrying elsewhere with the same range.
+ */
+function isLogCountLimit(method: string, error: Record<string, unknown>): boolean {
+  if (method !== 'eth_getLogs' || typeof error.message !== 'string') return false;
+  return /logs? count limit|query returned more than \d+ results|too many (logs|results)/i.test(
+    error.message,
+  );
+}
+
 function retryAfterMs(failures: number): number {
   return Math.min(60_000, 2 ** failures * 2_000);
 }
@@ -201,6 +213,8 @@ export function createRpcPool({ rpcUrls = [], alchemyUrls = [], publicUrl = '', 
         }
         const lowerMessage = rpcError.message.toLowerCase();
         if (isLogRangeLimit(endpoint, method, rpcError)) throw new RetryableFailure('rpc_log_range_limit');
+        if (isLogCountLimit(method, rpcError))
+          throw new RpcError(rpcError.code, rpcError.message, rpcError.data);
         if (
           rpcError.code === -32005 ||
           (rpcError.code === -32603 && lowerMessage.includes('rate')) ||
@@ -249,8 +263,9 @@ export function createRpcPool({ rpcUrls = [], alchemyUrls = [], publicUrl = '', 
         publicEndpoint &&
         !attempted.has(publicEndpoint) &&
         publicEndpoint.coolUntil <= Date.now();
-      // Robinhood's public RPC supports the indexer's log ranges. Free Alchemy
-      // keys are limited to ten blocks, even when multiple keys are rotated.
+      // Elysium's public RPC has no block-range cap for eth_getLogs; it refuses answers above 10,000 logs
+      // (-32005, surfaced as RpcError so the indexer halves the range). Free Alchemy keys on elysium-mainnet
+      // are limited to ten blocks (-32600, HTTP 400), even when multiple keys are rotated. Measured 2026-12-01.
       let endpoint = method === 'eth_getLogs' && publicAvailable ? publicEndpoint : pickPrimary(attempted);
       if (!endpoint && publicAvailable) {
         endpoint = publicEndpoint;
@@ -350,10 +365,12 @@ export function createRpcPool({ rpcUrls = [], alchemyUrls = [], publicUrl = '', 
   return { rpc, poolStatus, checkEndpoints, diagnoseEndpoints };
 }
 
+export const alchemyUrl = (network: string, key: string) => `https://${network}.g.alchemy.com/v2/${key}`;
+
 function defaultPoolConfig(): RpcPoolConfig {
   return {
     rpcUrls: config.RPC_URLS,
-    alchemyUrls: secrets.ALCHEMY_API_KEYS.map((key) => `https://robinhood-mainnet.g.alchemy.com/v2/${key}`),
+    alchemyUrls: secrets.ALCHEMY_API_KEYS.map((key) => alchemyUrl(config.ALCHEMY_NETWORK, key)),
     publicUrl: config.PUBLIC_RPC_URL,
   };
 }

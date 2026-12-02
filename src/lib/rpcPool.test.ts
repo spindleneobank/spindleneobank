@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { createRpcPool, RpcError } from './rpcPool';
+import { alchemyUrl, createRpcPool, RpcError } from './rpcPool';
 
 type Call = { url: string; method: string };
 
@@ -103,6 +103,38 @@ describe('rpcPool', () => {
     await expect(pool2.rpc('eth_getLogs', [{}])).rejects.toThrow();
     expect(calls2.map((c) => c.url)).toEqual(['https://public.test', 'https://alchemy.test/k']);
     expect(pool2.poolStatus().every((s) => s.failures === 1)).toBe(true);
+  });
+
+  test('getLogs over the result cap (-32005 logs count limit) surfaces as RpcError, no cool-down', async () => {
+    const { impl, calls } = mockFetch(
+      () =>
+        new Response(
+          JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            error: {
+              code: -32005,
+              message: 'logs count limit exceeded (10000) consider refine/narrow down your query',
+            },
+          }),
+        ),
+    );
+    const pool = createRpcPool({
+      alchemyUrls: ['https://alchemy.test/k'],
+      publicUrl: 'https://public.test',
+      fetchImpl: impl,
+    });
+    const err = await pool.rpc('eth_getLogs', [{}]).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(RpcError);
+    expect((err as RpcError).code).toBe(-32005);
+    expect((err as RpcError).message).toContain('logs count limit');
+    // the caller splits the range; the healthy public endpoint is not cooled and Alchemy is not tried
+    expect(calls.map((c) => c.url)).toEqual(['https://public.test']);
+    expect(pool.poolStatus().every((s) => s.failures === 0 && s.coolingForMs === 0)).toBe(true);
+  });
+
+  test('alchemy URLs use the configured network', () => {
+    expect(alchemyUrl('elysium-mainnet', 'k1')).toBe('https://elysium-mainnet.g.alchemy.com/v2/k1');
   });
 
   test('getLogs prefers public endpoint', async () => {
