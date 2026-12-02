@@ -12,7 +12,7 @@ async function loadMe(address: string) {
   const [user] = await db.select({ prefs: users.prefs }).from(users).where(eq(users.address, address));
   if (!user) throw new AppError('UNAUTHENTICATED', 'Please sign in with your wallet.');
   const [buyer] = await db
-    .select({ id: buyers.id, balance: buyerBalances.balanceUsdgMicros })
+    .select({ id: buyers.id, balance: buyerBalances.balanceUsdcMicros })
     .from(buyers)
     .leftJoin(buyerBalances, eq(buyerBalances.buyerId, buyers.id))
     .where(eq(buyers.address, address));

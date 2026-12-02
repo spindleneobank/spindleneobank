@@ -15,7 +15,7 @@ export interface AuthorizeCtx {
   model: string;
   kind: JobKind;
   lane: Lane;
-  /** Upper bound the gateway will reserve (USDG micros). */
+  /** Upper bound the gateway will reserve (USDC micros). */
   maxChargeMicros: bigint;
   /** Result of `identify`, when the gateway ran it before the capacity check. */
   identity?: PayerIdentity;

@@ -83,7 +83,7 @@ export interface FloorChain {
 export const defaultFloorChain: FloorChain = {
   poolBalance: () =>
     publicClient.readContract({
-      address: requireAddress('usdg'),
+      address: requireAddress('usdc'),
       abi: erc20Abi,
       functionName: 'balanceOf',
       args: [requireAddress('claims')],
@@ -103,18 +103,18 @@ export const defaultFloorChain: FloorChain = {
 export async function committedEarned(): Promise<bigint> {
   const db = dbRef.db;
   const [top] = await db
-    .select({ t: epochs.totalEarnedUsdgMicros })
+    .select({ t: epochs.totalEarnedUsdcMicros })
     .from(epochs)
     .where(ne(epochs.status, 'vetoed'))
     .orderBy(desc(epochs.epoch))
     .limit(1);
   const vetoed = db.select({ e: epochs.epoch }).from(epochs).where(eq(epochs.status, 'vetoed'));
   const [pending] = await db
-    .select({ s: sql<string>`coalesce(sum(${earningEvents.usdgMicros}), 0)` })
+    .select({ s: sql<string>`coalesce(sum(${earningEvents.usdcMicros}), 0)` })
     .from(earningEvents)
     .where(
       and(
-        sql`${earningEvents.usdgMicros} > 0`,
+        sql`${earningEvents.usdcMicros} > 0`,
         or(isNull(earningEvents.epoch), inArray(earningEvents.epoch, vetoed)),
       ),
     );
@@ -219,7 +219,7 @@ export async function eligibleNodes(epoch: bigint, minutes: FloorDeps['minutes']
   for (const r of await db
     .selectDistinct({ id: jobs.nodeId })
     .from(jobs)
-    .where(and(gt(jobs.buyerUsdgMicros, 0n), gte(jobs.createdAt, since), lt(jobs.createdAt, end)))) {
+    .where(and(gt(jobs.buyerUsdcMicros, 0n), gte(jobs.createdAt, since), lt(jobs.createdAt, end)))) {
     if (r.id) proven.add(r.id);
   }
   const verifiedAttest = new Map(
@@ -260,7 +260,7 @@ export type FloorResult =
   | { kind: 'skipped'; epoch: bigint; reason: 'disabled' | 'zero-budget' | 'no-eligible' | 'already-applied' }
   | { kind: 'insolvent'; epoch: bigint; neededMicros: bigint; shortfallMicros: bigint };
 
-const fmtUsdg = (m: bigint) => `${m / 1_000_000n}.${(m % 1_000_000n).toString().padStart(6, '0')}`;
+const fmtUsdc = (m: bigint) => `${m / 1_000_000n}.${(m % 1_000_000n).toString().padStart(6, '0')}`;
 
 export async function raiseFloorAlert(epoch: bigint, neededMicros: bigint, shortfallMicros: bigint) {
   const details = {
@@ -268,7 +268,7 @@ export async function raiseFloorAlert(epoch: bigint, neededMicros: bigint, short
     reason: 'insolvent',
     neededMicros: neededMicros.toString(),
     shortfallMicros: shortfallMicros.toString(),
-    message: `treasury top-up needed: ${fmtUsdg(shortfallMicros)} USDG`,
+    message: `treasury top-up needed: ${fmtUsdc(shortfallMicros)} USDC`,
   };
   logger.error(details, 'floor skipped: claims pool would be insolvent');
   await sendAlert(`floor:${details.epoch}`, 'critical', details.message, details);
@@ -320,7 +320,7 @@ export async function applyFloor(epoch: bigint, deps: FloorDeps = defaultFloorDe
   const inserted = await db.transaction(async (tx) => {
     const rows = await tx
       .insert(floorPayments)
-      .values(eligible.map((n) => ({ epoch, nodeId: n.id, usdgMicros: per })))
+      .values(eligible.map((n) => ({ epoch, nodeId: n.id, usdcMicros: per })))
       .onConflictDoNothing()
       .returning({ nodeId: floorPayments.nodeId });
     const ok = new Set(rows.map((r) => r.nodeId));
@@ -328,7 +328,7 @@ export async function applyFloor(epoch: bigint, deps: FloorDeps = defaultFloorDe
     if (evs.length > 0)
       await tx
         .insert(earningEvents)
-        .values(evs.map((n) => ({ ts, nodeId: n.id, owner: n.owner, kind: 'floor', usdgMicros: per })));
+        .values(evs.map((n) => ({ ts, nodeId: n.id, owner: n.owner, kind: 'floor', usdcMicros: per })));
     return evs.length;
   });
   await db.delete(kv).where(eq(kv.key, ALERT_KEY));
@@ -355,7 +355,7 @@ export async function floorStatus(now = new Date(), perEpochLimit = 48) {
   const rows = await dbRef.db
     .select({
       epoch: floorPayments.epoch,
-      paid: sql<string>`sum(${floorPayments.usdgMicros})`,
+      paid: sql<string>`sum(${floorPayments.usdcMicros})`,
       nodes: sql<number>`count(*)::int`,
     })
     .from(floorPayments)

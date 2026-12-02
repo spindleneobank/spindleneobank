@@ -3,7 +3,7 @@
  * fork. When the fork's upstream RPC prunes state (public RPC ~10 min) unseeded slots fail with
  * "historical state not available"; those suites skip instead of failing.
  */
-const USDG = '0x5fc5360d0400a0fd4f2af552add042d716f1d168';
+const USDC = '0x5fc5360d0400a0fd4f2af552add042d716f1d168';
 const POOL = '0x69bfaf19c9f377bb306a89aed9f6b07e2c1a8d9a';
 
 async function call(url: string, method: string, params: unknown[], ms: number): Promise<unknown> {
@@ -24,12 +24,12 @@ export async function forkHealthy(
   timeoutMs = 4000,
 ): Promise<boolean> {
   try {
-    for (const addr of [USDG, POOL]) {
+    for (const addr of [USDC, POOL]) {
       const code = (await call(url, 'eth_getCode', [addr, 'latest'], timeoutMs)) as string;
       if (!code || code === '0x') return false;
     }
     const rnd = `${'0'.repeat(24)}${crypto.randomUUID().replaceAll('-', '').padEnd(40, '0').slice(0, 40)}`;
-    await call(url, 'eth_call', [{ to: USDG, data: `0x70a08231${rnd}` }, 'latest'], timeoutMs);
+    await call(url, 'eth_call', [{ to: USDC, data: `0x70a08231${rnd}` }, 'latest'], timeoutMs);
     return true;
   } catch {
     return false;

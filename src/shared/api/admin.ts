@@ -31,10 +31,10 @@ const Counts = z.object({
 export const GetAdminOverviewRes = z.object({
   generatedAt: IsoTime.optional(),
   balances: z.object({
-    treasuryUsdgMicros: MicrosString.nullable(),
+    treasuryUsdcMicros: MicrosString.nullable(),
     keeperEthWei: z.string().nullable(),
-    keeperUsdgMicros: MicrosString.nullable(),
-    claimsPoolUsdgMicros: MicrosString.nullable(),
+    keeperUsdcMicros: MicrosString.nullable(),
+    claimsPoolUsdcMicros: MicrosString.nullable(),
     claimsOwedMicros: MicrosString.nullable(),
   }),
   solvency: z

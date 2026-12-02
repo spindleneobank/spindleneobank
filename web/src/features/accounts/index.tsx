@@ -76,7 +76,7 @@ export function SeriesChart({ buckets }: { buckets: Bucket[] }) {
                 type="button"
                 key={x.b.ts}
                 className="sd-bar"
-                aria-label={`${day(x.b.ts)}: ${formatMicrosText(x.total)} USDG`}
+                aria-label={`${day(x.b.ts)}: ${formatMicrosText(x.total)} USDC`}
                 onMouseEnter={() => setHover(i)}
                 onMouseLeave={() => setHover(null)}
                 onFocus={() => setHover(i)}

@@ -1,5 +1,5 @@
 // x402 session: sign ONE cap ($1), make many calls with X-Spindle-Session, close, wait for settlement.
-// Spindle settles actual usage up to your signed cap. Needs PRIVATE_KEY (USDG holder).
+// Spindle settles actual usage up to your signed cap. Needs PRIVATE_KEY (USDC holder).
 //   PRIVATE_KEY=0x... bun x402-session.ts      WAIT_SETTLED=1 polls until the keeper settles (default: 0)
 import { privateKeyToAccount } from 'viem/accounts';
 import { API, chatBody, ensurePermit2Allowance, firstChatModel, reviveTypedData } from './x402-lib.ts';

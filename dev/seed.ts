@@ -13,9 +13,9 @@ import { account } from './lib/accounts';
 const DATABASE_URL =
   process.env.BOOTSTRAP_DATABASE_URL ?? 'postgres://spindle:spindle@127.0.0.1:7232/spindle';
 
-/** Provider price in USDG micros per unit for class 0; buyer price = provider / 0.8. Placeholders. */
+/** Provider price in USDC micros per unit for class 0; buyer price = provider / 0.8. Placeholders. */
 const BASE_PROVIDER: Record<(typeof UnitKind)[number], bigint> = {
-  tokens_1m: 50_000n, // 0.05 USDG per 1M tokens
+  tokens_1m: 50_000n, // 0.05 USDC per 1M tokens
   image: 20_000n,
   job: 10_000n,
   gpu_hour: 300_000n,
@@ -33,8 +33,8 @@ export function rateRows(day: string) {
           gpuClass,
           lane,
           unitKind,
-          providerUsdgMicrosPerUnit: provider,
-          buyerUsdgMicrosPerUnit: (provider * 10n) / 8n,
+          providerUsdcMicrosPerUnit: provider,
+          buyerUsdcMicrosPerUnit: (provider * 10n) / 8n,
         });
       }
     }

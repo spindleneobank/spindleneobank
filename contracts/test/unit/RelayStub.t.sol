@@ -13,7 +13,7 @@ contract RelayStubTest is Test {
     address user = makeAddr("user");
 
     function setUp() public {
-        token = new MockERC20("USDG", "USDG", 6);
+        token = new MockERC20("USDC", "USDC", 6);
         stub = new RelayStubDepository();
         token.mint(user, 100e6);
     }

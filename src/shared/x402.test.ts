@@ -22,7 +22,7 @@ describe('x402', () => {
     const acct = privateKeyToAccount(generatePrivateKey());
     const td = spindlePaymentTypedData({
       chainId: 4663,
-      token: KNOWN.USDG,
+      token: KNOWN.USDC,
       cap: 1_000_000n,
       spender: vault,
       nonce: 12345n,
@@ -52,7 +52,7 @@ describe('x402', () => {
     expect(() => decodeHeader('%%%')).toThrow();
   });
   test('schemas', () => {
-    const usdg = KNOWN.USDG;
+    const usdc = KNOWN.USDC;
     const c = {
       x402Version: 2,
       resource: { url: 'https://api/x', description: 'd', mimeType: 'application/json' },
@@ -60,7 +60,7 @@ describe('x402', () => {
         {
           scheme: 'exact',
           network: NETWORK,
-          asset: usdg,
+          asset: usdc,
           amount: '1005000',
           payTo: vault,
           maxTimeoutSeconds: 300,
@@ -87,7 +87,7 @@ describe('x402', () => {
       payload: {
         payer: vault,
         paymentId,
-        permit: { permitted: { token: usdg, amount: '1005000' }, nonce: '1', deadline: '2000000000' },
+        permit: { permitted: { token: usdc, amount: '1005000' }, nonce: '1', deadline: '2000000000' },
         witness: { paymentId, surcharge: '5000', validAfter: '0' },
         signature: '0x12',
       },

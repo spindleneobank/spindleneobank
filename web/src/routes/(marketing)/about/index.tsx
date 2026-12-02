@@ -6,7 +6,7 @@ export const Route = createFileRoute('/(marketing)/about/')({
   head: () =>
     pageHead(
       'About Spindle',
-      'Spindle connects GPU supply to AI demand, records verified work and pays providers in USDG.',
+      'Spindle connects GPU supply to AI demand, records verified work and pays providers in USDC.',
       '/about',
     ),
   component: AboutPage,

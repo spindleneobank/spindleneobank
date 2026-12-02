@@ -1,6 +1,6 @@
 /**
  * Regression test for audit finding M-3 (PoC chain/zz_poc_stocks): the daily re-verify switched a stock to
- * whichever pool held the most USDG, which an attacker can arrange with out-of-range, recoverable funds.
+ * whichever pool held the most USDC, which an attacker can arrange with out-of-range, recoverable funds.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
@@ -12,9 +12,9 @@ import { stockChain, verifyStockToken } from './verify';
 const LEGIT = '0x1111111111111111111111111111111111111111';
 const EVIL = '0x2222222222222222222222222222222222222222';
 const TOKEN = '0x3333333333333333333333333333333333333333';
-const USDG_1M = 1_000_000_000_000n;
+const USDC_1M = 1_000_000_000_000n;
 
-type Pool = { address: string; usdg: bigint; liquidity: bigint };
+type Pool = { address: string; usdc: bigint; liquidity: bigint };
 let pools: Record<number, Pool | undefined>;
 
 const fakeClient = {
@@ -31,7 +31,7 @@ const fakeClient = {
       case 'getPool':
         return pools[a.args?.[2] as number]?.address ?? '0x0000000000000000000000000000000000000000';
       case 'balanceOf':
-        return all.find((p) => p?.address === a.args?.[0])?.usdg ?? 0n;
+        return all.find((p) => p?.address === a.args?.[0])?.usdc ?? 0n;
       case 'liquidity':
         return all.find((p) => p?.address === a.address)?.liquidity ?? 0n;
       default:
@@ -56,7 +56,7 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   await t.reset();
-  pools = { 3000: { address: LEGIT, usdg: USDG_1M, liquidity: 1000n } };
+  pools = { 3000: { address: LEGIT, usdc: USDC_1M, liquidity: 1000n } };
 });
 
 const stored = async () => (await t.db.select().from(stockTokens).where(eq(stockTokens.address, TOKEN)))[0];
@@ -67,15 +67,15 @@ describe('pool selection', () => {
     expect(v.ok && v.poolAddress).toBe(LEGIT);
   });
 
-  test('M-3: pools rank by in-range liquidity, so parked out-of-range USDG does not win', async () => {
-    pools[100] = { address: EVIL, usdg: USDG_1M * 10n, liquidity: 0n };
+  test('M-3: pools rank by in-range liquidity, so parked out-of-range USDC does not win', async () => {
+    pools[100] = { address: EVIL, usdc: USDC_1M * 10n, liquidity: 0n };
     const v = await verifyStockToken(TOKEN);
     expect(v.ok && v.poolAddress).toBe(LEGIT);
     expect(v.ok && v.poolFee).toBe(3000);
   });
 
-  test('the minimum USDG still applies to the chosen pool', async () => {
-    pools[3000] = { address: LEGIT, usdg: 1n, liquidity: 1000n };
+  test('the minimum USDC still applies to the chosen pool', async () => {
+    pools[3000] = { address: LEGIT, usdc: 1n, liquidity: 1000n };
     const v = await verifyStockToken(TOKEN);
     expect(v.ok).toBe(false);
   });
@@ -86,7 +86,7 @@ describe('re-verify never switches pools', () => {
     await upsertVerified(TOKEN, true);
     expect((await stored())?.poolAddress).toBe(LEGIT);
     // a dust pool with a large liquidity(), which a narrow position gives for very little
-    pools[100] = { address: EVIL, usdg: 1n, liquidity: 5000n };
+    pools[100] = { address: EVIL, usdc: 1n, liquidity: 5000n };
 
     const r = await reverifyAll();
 
@@ -103,7 +103,7 @@ describe('re-verify never switches pools', () => {
 
   test('a pin moves only when an admin names another fee tier', async () => {
     await upsertVerified(TOKEN, true);
-    pools[100] = { address: EVIL, usdg: USDG_1M * 2n, liquidity: 5000n };
+    pools[100] = { address: EVIL, usdc: USDC_1M * 2n, liquidity: 5000n };
     await reverifyAll();
     await upsertVerified(TOKEN, true);
     expect((await stored())?.poolAddress).toBe(LEGIT);
@@ -113,7 +113,7 @@ describe('re-verify never switches pools', () => {
 
   test('ordinary day-to-day movement between pools does not disable a token', async () => {
     await upsertVerified(TOKEN, true);
-    pools[500] = { address: EVIL, usdg: USDG_1M, liquidity: 1500n };
+    pools[500] = { address: EVIL, usdc: USDC_1M, liquidity: 1500n };
     expect((await reverifyAll()).disabled).toEqual([]);
     expect((await stored())?.enabled).toBe(true);
     expect((await stored())?.poolAddress).toBe(LEGIT);
@@ -130,8 +130,8 @@ describe('re-verify never switches pools', () => {
 
   test('a pinned pool that lost its liquidity is disabled, not replaced', async () => {
     await upsertVerified(TOKEN, true);
-    pools[3000] = { address: LEGIT, usdg: 1n, liquidity: 1n };
-    pools[500] = { address: EVIL, usdg: USDG_1M, liquidity: 1000n };
+    pools[3000] = { address: LEGIT, usdc: 1n, liquidity: 1n };
+    pools[500] = { address: EVIL, usdc: USDC_1M, liquidity: 1000n };
     expect((await reverifyAll()).disabled).toEqual([TOKEN]);
     expect((await stored())?.poolAddress).toBe(LEGIT);
   });

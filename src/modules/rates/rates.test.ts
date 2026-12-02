@@ -40,7 +40,7 @@ describe('rollover', () => {
     await ensureRateCard(TODAY);
     await t.db
       .update(rateCard)
-      .set({ providerUsdgMicrosPerUnit: 77n, buyerUsdgMicrosPerUnit: 99n })
+      .set({ providerUsdcMicrosPerUnit: 77n, buyerUsdcMicrosPerUnit: 99n })
       .where(eq(rateCard.day, TODAY));
     expect((await rolloverRateCard()).tomorrow).toBeGreaterThan(0);
     expect((await rateCardFor(TOMORROW))[0]?.buyerMicrosPerUnit).toBe(99n);
@@ -77,7 +77,7 @@ describe('freeze', () => {
 
   test('ensureRateCard never overwrites existing rows', async () => {
     await ensureRateCard(TODAY);
-    await t.db.update(rateCard).set({ buyerUsdgMicrosPerUnit: 123n }).where(eq(rateCard.day, TODAY));
+    await t.db.update(rateCard).set({ buyerUsdcMicrosPerUnit: 123n }).where(eq(rateCard.day, TODAY));
     expect(await ensureRateCard(TODAY)).toBe(0);
     expect((await rateCardFor(TODAY)).every((r) => r.buyerMicrosPerUnit === 123n)).toBe(true);
   });

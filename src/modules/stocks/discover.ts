@@ -2,7 +2,7 @@
 import type { Address } from 'viem';
 import { logsClient, publicClient } from '../../lib/viem';
 import { erc20Abi, factoryAbi, stockAddresses } from './abi';
-import { minPoolUsdgMicros, type PoolInfo, readTokenMeta } from './verify';
+import { minPoolUsdcMicros, type PoolInfo, readTokenMeta } from './verify';
 
 const CHUNK = 9_000_000n;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -19,13 +19,13 @@ async function withBackoff<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-type UsdgPool = { token: Address; fee: number; pool: Address };
+type UsdcPool = { token: Address; fee: number; pool: Address };
 
-/** Every USDG pool from factory `PoolCreated` events (scans in <=9M-block chunks). */
-export async function scanUsdgPools(): Promise<UsdgPool[]> {
+/** Every USDC pool from factory `PoolCreated` events (scans in <=9M-block chunks). */
+export async function scanUsdcPools(): Promise<UsdcPool[]> {
   const a = stockAddresses();
   const head = await publicClient.getBlockNumber();
-  const found = new Map<Address, UsdgPool>();
+  const found = new Map<Address, UsdcPool>();
   for (let from = 0n; from <= head; from += CHUNK) {
     let to = from + CHUNK - 1n;
     if (to > head) to = head;
@@ -34,7 +34,7 @@ export async function scanUsdgPools(): Promise<UsdgPool[]> {
         logsClient.getLogs({
           address: a.factory,
           event: factoryAbi[1],
-          args: { [side]: a.usdg } as never,
+          args: { [side]: a.usdc } as never,
           fromBlock: from,
           toBlock: to,
         }),
@@ -50,20 +50,20 @@ export async function scanUsdgPools(): Promise<UsdgPool[]> {
   return [...found.values()];
 }
 
-/** USDG balance of each pool via multicall (batched), keeping pools at or above `minMicros`. */
+/** USDC balance of each pool via multicall (batched), keeping pools at or above `minMicros`. */
 export async function liquidPools(
-  pools: UsdgPool[],
+  pools: UsdcPool[],
   minMicros: bigint,
-): Promise<(UsdgPool & { usdgMicros: bigint })[]> {
+): Promise<(UsdcPool & { usdcMicros: bigint })[]> {
   const a = stockAddresses();
-  const out: (UsdgPool & { usdgMicros: bigint })[] = [];
+  const out: (UsdcPool & { usdcMicros: bigint })[] = [];
   for (let i = 0; i < pools.length; i += 300) {
     const batch = pools.slice(i, i + 300);
     const res = await withBackoff(() =>
       publicClient.multicall({
         allowFailure: true,
         contracts: batch.map((p) => ({
-          address: a.usdg,
+          address: a.usdc,
           abi: erc20Abi,
           functionName: 'balanceOf' as const,
           args: [p.pool] as const,
@@ -72,18 +72,18 @@ export async function liquidPools(
     );
     batch.forEach((p, j) => {
       const r = res[j];
-      if (r?.status === 'success' && r.result >= minMicros) out.push({ ...p, usdgMicros: r.result });
+      if (r?.status === 'success' && r.result >= minMicros) out.push({ ...p, usdcMicros: r.result });
     });
   }
   return out;
 }
 
-export async function propose(pools: (UsdgPool & { usdgMicros: bigint })[]) {
+export async function propose(pools: (UsdcPool & { usdcMicros: bigint })[]) {
   const best = new Map<Address, Omit<PoolInfo, 'liquidity'>>();
   for (const p of pools) {
     const cur = best.get(p.token);
-    if (!cur || p.usdgMicros > cur.usdgMicros)
-      best.set(p.token, { fee: p.fee, pool: p.pool, usdgMicros: p.usdgMicros });
+    if (!cur || p.usdcMicros > cur.usdcMicros)
+      best.set(p.token, { fee: p.fee, pool: p.pool, usdcMicros: p.usdcMicros });
   }
   const rows: Record<string, unknown>[] = [];
   for (const [token, b] of best) {
@@ -96,21 +96,21 @@ export async function propose(pools: (UsdgPool & { usdgMicros: bigint })[]) {
         decimals: meta.decimals,
         poolFee: b.fee,
         poolAddress: b.pool,
-        usdgLiquidity: Number(b.usdgMicros) / 1e6,
+        usdcLiquidity: Number(b.usdcMicros) / 1e6,
       });
     } catch {
       // not an ERC-20 / unreadable: skip
     }
   }
-  return rows.sort((x, y) => Number(y.usdgLiquidity) - Number(x.usdgLiquidity));
+  return rows.sort((x, y) => Number(y.usdcLiquidity) - Number(x.usdcLiquidity));
 }
 
 if (import.meta.main) {
-  const min = minPoolUsdgMicros();
-  const all = await scanUsdgPools();
-  console.error(`USDG pools: ${all.length}`);
+  const min = minPoolUsdcMicros();
+  const all = await scanUsdcPools();
+  console.error(`USDC pools: ${all.length}`);
   const liquid = await liquidPools(all, min);
-  console.error(`pools >= ${min / 1_000_000n} USDG: ${liquid.length}`);
+  console.error(`pools >= ${min / 1_000_000n} USDC: ${liquid.length}`);
   console.log(JSON.stringify(await propose(liquid), null, 2));
   process.exit(0);
 }

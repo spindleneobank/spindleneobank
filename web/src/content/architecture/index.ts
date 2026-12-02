@@ -43,7 +43,7 @@ export const COMPONENTS: Component[] = [
     records: 'Spec preview',
     flow: 'Specification',
     dataFlow:
-      'The API supports chat completions, embeddings and images. Builders select the compute lane and pay from a USDG API balance in the BuyerVault, or per call with x402, which adds a small surcharge that covers settlement gas.',
+      'The API supports chat completions, embeddings and images. Builders select the compute lane and pay from a USDC API balance in the BuyerVault, or per call with x402, which adds a small surcharge that covers settlement gas.',
     boundary:
       'Sealed requests use the eligible confidential stack and are in testing. Open-lane prompts are not private from the operator.',
     fits: 'Select the compute lane with the X-Spindle-Lane header. The gateway then routes the request to scheduling. Of each buyer charge, 80% goes to the provider pool and 20% to the treasury.',
@@ -54,12 +54,12 @@ export const COMPONENTS: Component[] = [
     oldSlug: 'airtable',
     icon: 'ledger',
     title: 'Receipt ledger',
-    lead: 'Verified work is recorded as USDG earning events before an hourly root is built.',
+    lead: 'Verified work is recorded as USDC earning events before an hourly root is built.',
     category: 'Work ledger',
     records: 'Spec preview',
     flow: 'Specification',
     dataFlow:
-      'Signed receipts feed metering, which applies the rate card to verified work. The provider share is 80% of the buyer charge. The resulting USDG earning events link an owner, node and job to the cumulative entitlement used for claims.',
+      'Signed receipts feed metering, which applies the rate card to verified work. The provider share is 80% of the buyer charge. The resulting USDC earning events link an owner, node and job to the cumulative entitlement used for claims.',
     boundary:
       'Receipts evidence work execution and metering; they do not prove that an AI output was correct. The ledger is a component of the design, not a live balance on this website.',
     fits: 'A verified receipt enters metering. The epoch builder gathers cumulative earnings and publishes the hourly Merkle root.',
@@ -107,7 +107,7 @@ export const COMPONENTS: Component[] = [
     records: 'Spec preview',
     flow: 'Specification',
     dataFlow:
-      'The epoch builder gathers cumulative USDG earnings by owner, builds the Merkle tree and a fixed poster address publishes its root on Robinhood Chain. The proof supports the provider’s next claim.',
+      'The epoch builder gathers cumulative USDC earnings by owner, builds the Merkle tree and a fixed poster address publishes its root on Robinhood Chain. The proof supports the provider’s next claim.',
     boundary:
       'The claims contract has no owner. Its poster and slasher addresses are immutable, and a guardian can only veto a pending root during its delay window. It cannot move funds. The contract checks funding before accepting a root.',
     fits: 'Verified work enters the ledger. Hourly epochs turn that cumulative record into a root and a retrievable proof.',
@@ -138,7 +138,7 @@ export const COMPONENTS: Component[] = [
     records: 'Spec preview',
     flow: 'Specification',
     dataFlow:
-      'Funding a card starts from USDG already in the owner wallet. An izipay invoice and a Relay quote set the route, and the owner approves and deposits from the wallet. Funds arrive as USDT on BSC or TRON and are credited to the card. An idempotent operation ID ties each request to its status.',
+      'Funding a card starts from USDC already in the owner wallet. An izipay invoice and a Relay quote set the route, and the owner approves and deposits from the wallet. Funds arrive as USDT on BSC or TRON and are credited to the card. An idempotent operation ID ties each request to its status.',
     boundary:
       'Card regions, limits and any verification requirements belong to the card program. Production availability is not implied by this website.',
     fits: 'The owner chooses Fund card in the dashboard, signs the wallet transactions and follows the in-app status of the operation.',
@@ -170,7 +170,7 @@ export const COMPONENTS: Component[] = [
     records: 'Spec preview',
     flow: 'Specification',
     dataFlow:
-      'The receipt verifier checks the COSE signature and the job-to-billing match. Measured token counts are compared with the gateway before metering records USDG earnings.',
+      'The receipt verifier checks the COSE signature and the job-to-billing match. Measured token counts are compared with the gateway before metering records USDC earnings.',
     boundary:
       'A valid work receipt does not guarantee that an AI answer is correct. Canary jobs add a separate check.',
     fits: 'A completed node job emits a receipt. The verifier checks it before the record reaches metering and epoch building.',
@@ -186,7 +186,7 @@ export const COMPONENTS: Component[] = [
     records: 'Spec preview',
     flow: 'Specification',
     dataFlow:
-      'After a claim, the owner can swap USDG from their wallet for a token on the curated stock list. The quote presents price and impact, and the swap carries a minimum-output value. The owner approves and signs the swap in the wallet.',
+      'After a claim, the owner can swap USDC from their wallet for a token on the curated stock list. The quote presents price and impact, and the swap carries a minimum-output value. The owner approves and signs the swap in the wallet.',
     boundary:
       'Stock tokens have issuer-defined eligibility and no shareholder rights. Available liquidity can limit a swap or suggest a smaller amount. Only listed tokens are offered.',
     fits: 'Choose a listed stock token, review the quote and impact, then sign only if the proposed swap is suitable.',
@@ -197,7 +197,7 @@ export const COMPONENTS: Component[] = [
     oldSlug: 'salesforce',
     icon: 'claim',
     title: 'Claim service',
-    lead: 'The claim service builds the proof that lets an owner claim USDG to their wallet.',
+    lead: 'The claim service builds the proof that lets an owner claim USDC to their wallet.',
     category: 'Claims',
     records: 'Spec preview',
     flow: 'Specification',

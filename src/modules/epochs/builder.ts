@@ -68,10 +68,10 @@ export async function buildEpoch(epoch: bigint, opts: BuildOpts = {}): Promise<B
     const prev = new Map<string, bigint>();
     if (base) {
       const rows = await tx.select().from(epochBalances).where(eq(epochBalances.epoch, base.epoch));
-      for (const r of rows) prev.set(r.owner, r.cumulativeUsdgMicros);
+      for (const r of rows) prev.set(r.owner, r.cumulativeUsdcMicros);
     }
     const sums = await tx
-      .select({ owner: earningEvents.owner, s: sql<string>`sum(${earningEvents.usdgMicros})` })
+      .select({ owner: earningEvents.owner, s: sql<string>`sum(${earningEvents.usdcMicros})` })
       .from(earningEvents)
       .where(isNotNull(earningEvents.epoch))
       .groupBy(earningEvents.owner);
@@ -113,14 +113,14 @@ export async function buildEpoch(epoch: bigint, opts: BuildOpts = {}): Promise<B
     const balanceRows = entries.map((e) => ({
       epoch,
       owner: e.owner,
-      cumulativeUsdgMicros: e.cumulative,
+      cumulativeUsdcMicros: e.cumulative,
     }));
     for (let i = 0; i < balanceRows.length; i += 1000)
       await tx.insert(epochBalances).values(balanceRows.slice(i, i + 1000));
     await tx.insert(epochs).values({
       epoch,
       root: tree.root,
-      totalEarnedUsdgMicros: total,
+      totalEarnedUsdcMicros: total,
       owners: entries.length,
       treePath: name,
       status: 'built',

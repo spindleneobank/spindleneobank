@@ -100,8 +100,8 @@ beforeEach(async () => {
         gpuClass,
         lane: 'open',
         unitKind,
-        buyerUsdgMicrosPerUnit: b,
-        providerUsdgMicrosPerUnit: p,
+        buyerUsdcMicrosPerUnit: b,
+        providerUsdcMicrosPerUnit: p,
       })),
     ),
   );
@@ -166,7 +166,7 @@ const done = (jobId: string, p: ReceiptPayload = payload(jobId)) =>
 
 const balance = async () => {
   const [b] = await t.db.select().from(buyerBalances).where(eq(buyerBalances.buyerId, buyerId));
-  return { balance: b?.balanceUsdgMicros ?? 0n, reserved: b?.reservedUsdgMicros ?? 0n };
+  return { balance: b?.balanceUsdcMicros ?? 0n, reserved: b?.reservedUsdcMicros ?? 0n };
 };
 const charges = () => t.db.select().from(buyerLedger).where(eq(buyerLedger.kind, 'charge'));
 const rep = async () => (await t.db.select().from(nodes).where(eq(nodes.id, nodeId)))[0]?.reputation;
@@ -179,27 +179,27 @@ describe('onJobFinished: verified', () => {
     expect(await balance()).toEqual({ balance: 1_000_000n - 107n, reserved: 0n });
     const [job] = await t.db.select().from(jobs).where(eq(jobs.id, id));
     expect(job).toMatchObject({
-      buyerUsdgMicros: 107n,
-      providerUsdgMicros: 85n,
+      buyerUsdcMicros: 107n,
+      providerUsdcMicros: 85n,
       promptTokens: 7,
       completionTokens: 100,
     });
     expect(Number(job?.units)).toBe(107);
     const ev = await t.db.select().from(earningEvents);
     expect(ev).toHaveLength(1);
-    expect(ev[0]).toMatchObject({ owner: OWNER, nodeId, jobId: id, kind: 'job', usdgMicros: 85n });
+    expect(ev[0]).toMatchObject({ owner: OWNER, nodeId, jobId: id, kind: 'job', usdcMicros: 85n });
     const [r] = await t.db.select().from(receipts).where(eq(receipts.jobId, id));
     expect(r).toMatchObject({ verified: true, reason: null, recountTokens: 100, nodeId });
     expect(await rep()).toBe(1001);
   });
 
   test('M-5: an unstaked node claiming a higher class is charged and earns at the class-0 rate', async () => {
-    await t.db.update(rateCard).set({ buyerUsdgMicrosPerUnit: 500_000n }).where(eq(rateCard.gpuClass, 0));
+    await t.db.update(rateCard).set({ buyerUsdcMicrosPerUnit: 500_000n }).where(eq(rateCard.gpuClass, 0));
     const id = await newJob();
     await onJobFinished(id, done(id), view());
     const [j] = await t.db.select().from(jobs).where(eq(jobs.id, id));
-    expect(j?.buyerUsdgMicros).toBe(53n); // floor(107 * 0.5), not the class-2 price of 107
-    expect(j?.providerUsdgMicros).toBe(42n);
+    expect(j?.buyerUsdcMicros).toBe(53n); // floor(107 * 0.5), not the class-2 price of 107
+    expect(j?.providerUsdcMicros).toBe(42n);
   });
 
   test('L-10: if the receipt cannot be recorded, the charge is taken back', async () => {
@@ -231,7 +231,7 @@ describe('onJobFinished: verified', () => {
       view({ recount: { promptTokens: 7, completionTokens: 50_000_000 } }),
     );
     expect(await balance()).toEqual({ balance: 1_000_000n - RESERVE, reserved: 0n });
-    expect((await t.db.select().from(earningEvents))[0]?.usdgMicros).toBe(8000n);
+    expect((await t.db.select().from(earningEvents))[0]?.usdcMicros).toBe(8000n);
   });
 
   test('is idempotent, also under concurrent calls', async () => {
@@ -254,7 +254,7 @@ describe('onJobFinished: verified', () => {
       view({ recountEstimated: true, recount: { promptTokens: 9, completionTokens: 60 } }),
     );
     expect((await t.db.select().from(receipts))[0]?.verified).toBe(true);
-    expect((await t.db.select().from(jobs))[0]?.buyerUsdgMicros).toBe(67n); // 7 + 60
+    expect((await t.db.select().from(jobs))[0]?.buyerUsdcMicros).toBe(67n); // 7 + 60
   });
 
   test('images are billed per image', async () => {
@@ -268,8 +268,8 @@ describe('onJobFinished: verified', () => {
     });
     await onJobFinished(id, done(id, p), view({ outputText: undefined, recount: undefined, images: imgs }));
     expect((await t.db.select().from(jobs))[0]).toMatchObject({
-      buyerUsdgMicros: 80_000n,
-      providerUsdgMicros: 64_000n,
+      buyerUsdcMicros: 80_000n,
+      providerUsdcMicros: 64_000n,
     });
   });
 });
@@ -283,8 +283,8 @@ describe('onJobFinished: failures', () => {
     expect(r).toMatchObject({ verified: false, reason: 'INPUT_DIGEST' });
     expect(await t.db.select().from(earningEvents)).toHaveLength(0);
     expect((await t.db.select().from(jobs))[0]).toMatchObject({
-      buyerUsdgMicros: 0n,
-      providerUsdgMicros: 0n,
+      buyerUsdcMicros: 0n,
+      providerUsdcMicros: 0n,
     });
     expect(await balance()).toEqual({ balance: 1_000_000n, reserved: 0n });
     expect(await charges()).toHaveLength(0);
@@ -303,8 +303,8 @@ describe('onJobFinished: failures', () => {
     expect(await t.db.select().from(earningEvents)).toHaveLength(0);
     expect(await balance()).toEqual({ balance: 1_000_000n, reserved: 0n });
     expect((await t.db.select().from(jobs))[0]).toMatchObject({
-      buyerUsdgMicros: 0n,
-      providerUsdgMicros: 0n,
+      buyerUsdcMicros: 0n,
+      providerUsdcMicros: 0n,
     });
   });
 
@@ -317,7 +317,7 @@ describe('onJobFinished: failures', () => {
     await onJobFinished(id, done(id, p), v);
     expect(await balance()).toEqual({ balance: 1_000_000n, reserved: 0n });
     const ledger = await t.db.select().from(buyerLedger).where(eq(buyerLedger.jobId, id));
-    expect(ledger.map((l) => [l.kind, l.usdgMicros])).toEqual([
+    expect(ledger.map((l) => [l.kind, l.usdcMicros])).toEqual([
       ['charge', -500n],
       ['refund', 500n],
     ]);
@@ -487,10 +487,10 @@ describe('already settled by the reaper', () => {
   test('keeps the provisional charge instead of overwriting it with 0', async () => {
     const { settleJob } = await import('../gateway/service');
     const id = await newJob();
-    await t.db.update(jobs).set({ buyerUsdgMicros: 107n }).where(eq(jobs.id, id));
+    await t.db.update(jobs).set({ buyerUsdcMicros: 107n }).where(eq(jobs.id, id));
     await settleJob(id, 107n); // reaper path settled first
     await onJobFinished(id, done(id), view());
-    expect((await t.db.select().from(jobs))[0]?.buyerUsdgMicros).toBe(107n);
+    expect((await t.db.select().from(jobs))[0]?.buyerUsdcMicros).toBe(107n);
     expect(await charges()).toHaveLength(1);
   });
 });

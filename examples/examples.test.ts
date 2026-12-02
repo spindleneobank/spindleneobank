@@ -15,13 +15,13 @@ import {
   reviveTypedData,
 } from './x402-lib.ts';
 
-const USDG = '0x1111111111111111111111111111111111111111';
+const USDC = '0x1111111111111111111111111111111111111111';
 const VAULT = '0x2222222222222222222222222222222222222222';
 const PERMIT2 = '0x000000000022D473030F116dDEE9F6B43aC78BA3';
 const accept: Accept = {
   scheme: 'exact',
   network: 'eip155:4663',
-  asset: USDG,
+  asset: USDC,
   amount: '25000',
   payTo: VAULT,
   extra: {
@@ -51,7 +51,7 @@ test('parses a 402 challenge from the PAYMENT-REQUIRED header and from the body'
 test('typed data matches the shared Spindle helper and the signature recovers the payer', async () => {
   const shared = spindlePaymentTypedData({
     chainId: 4663,
-    token: USDG,
+    token: USDC,
     cap: 25000n,
     spender: VAULT,
     nonce: 123456789n,
@@ -78,7 +78,7 @@ test('typed data matches the shared Spindle helper and the signature recovers th
 test('session typed data with decimal strings is revived into bigint fields', () => {
   const td = spindlePaymentTypedData({
     chainId: 4663,
-    token: USDG,
+    token: USDC,
     cap: 1000000n,
     spender: VAULT,
     nonce: 7n,

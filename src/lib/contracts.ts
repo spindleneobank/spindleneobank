@@ -16,7 +16,7 @@ const ENV_NAMES = {
   staking: 'STAKING_ADDRESS',
   claims: 'CLAIMS_ADDRESS',
   vault: 'VAULT_ADDRESS',
-  usdg: 'USDG_ADDRESS',
+  usdc: 'USDC_ADDRESS',
   spdl: 'SPDL_ADDRESS',
   permit2: 'PERMIT2_ADDRESS',
 } as const;
@@ -60,7 +60,7 @@ export function contracts() {
     staking: getContract({ address: requireAddress('staking'), abi: spindleStakingAbi, client }),
     claims: getContract({ address: requireAddress('claims'), abi: spindleClaimsAbi, client }),
     vault: getContract({ address: requireAddress('vault'), abi: buyerVaultAbi, client }),
-    usdg: getContract({ address: requireAddress('usdg'), abi: erc20Abi, client }),
+    usdc: getContract({ address: requireAddress('usdc'), abi: erc20Abi, client }),
     spdl: getContract({ address: requireAddress('spdl'), abi: erc20Abi, client }),
     permit2: getContract({ address: requireAddress('permit2'), abi: permit2Abi, client }),
   };

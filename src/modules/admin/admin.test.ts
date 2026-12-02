@@ -44,7 +44,7 @@ let refreshed = 0;
 const balances: Record<string, bigint> = {};
 const enqueued: { queue: string; name: string }[] = [];
 const deps: AdminDeps = {
-  usdgBalance: async (a) => balances[a.toLowerCase()] ?? 0n,
+  usdcBalance: async (a) => balances[a.toLowerCase()] ?? 0n,
   totalClaimed: async () => 300_000n,
   keeper: async () => ({
     address: KEEPER,
@@ -285,13 +285,13 @@ describe('metrics', () => {
       .returning();
     const [b] = await t.db.insert(buyers).values({ userId: u?.id, address: USER }).returning();
     await t.db.insert(buyerLedger).values([
-      { buyerId: b?.id as string, kind: 'charge', usdgMicros: -3_000_000n },
-      { buyerId: b?.id as string, kind: 'refund', usdgMicros: 500_000n },
-      { buyerId: b?.id as string, kind: 'deposit', usdgMicros: 99_000_000n },
+      { buyerId: b?.id as string, kind: 'charge', usdcMicros: -3_000_000n },
+      { buyerId: b?.id as string, kind: 'refund', usdcMicros: 500_000n },
+      { buyerId: b?.id as string, kind: 'deposit', usdcMicros: 99_000_000n },
       {
         buyerId: b?.id as string,
         kind: 'charge',
-        usdgMicros: -7_000_000n,
+        usdcMicros: -7_000_000n,
         createdAt: new Date(now.getTime() - 40 * 86_400_000),
       },
     ]);
@@ -308,9 +308,9 @@ describe('metrics', () => {
     ]);
     const nid = crypto.randomUUID();
     await t.db.insert(earningEvents).values([
-      { ts: ago(3), nodeId: nid, owner: USER, kind: 'job', usdgMicros: 900_000n },
-      { ts: ago(3), nodeId: nid, owner: USER, kind: 'floor', usdgMicros: 100_000n },
-      { ts: ago(3), nodeId: nid, owner: USER, kind: 'slash', usdgMicros: -50_000n },
+      { ts: ago(3), nodeId: nid, owner: USER, kind: 'job', usdcMicros: 900_000n },
+      { ts: ago(3), nodeId: nid, owner: USER, kind: 'floor', usdcMicros: 100_000n },
+      { ts: ago(3), nodeId: nid, owner: USER, kind: 'slash', usdcMicros: -50_000n },
     ]);
     const m = await computeKillMetrics(now);
     expect(m).toMatchObject({
@@ -350,7 +350,7 @@ describe('overview', () => {
     await t.db.insert(epochs).values({
       epoch: 7n,
       root: `0x${'1'.repeat(64)}`,
-      totalEarnedUsdgMicros: 1_000_000n,
+      totalEarnedUsdcMicros: 1_000_000n,
       owners: 1,
       treePath: '7.json',
       status: 'posted',
@@ -361,7 +361,7 @@ describe('overview', () => {
       nodeId: crypto.randomUUID(),
       owner: USER,
       kind: 'floor',
-      usdgMicros: 600_000n,
+      usdcMicros: 600_000n,
     });
     await t.db.insert(kv).values({ key: 'epoch:alert', value: { reason: 'x' } });
     const [u] = await t.db
@@ -384,10 +384,10 @@ describe('overview', () => {
     const o = await json(res);
     expect(o.errors).toEqual([]);
     expect(o.balances).toEqual({
-      treasuryUsdgMicros: '9000000',
+      treasuryUsdcMicros: '9000000',
       keeperEthWei: '5000000000000000',
-      keeperUsdgMicros: '42',
-      claimsPoolUsdgMicros: '1000000',
+      keeperUsdcMicros: '42',
+      claimsPoolUsdcMicros: '1000000',
       claimsOwedMicros: '700000',
     });
     expect(o.solvency).toMatchObject({

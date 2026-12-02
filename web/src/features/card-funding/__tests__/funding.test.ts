@@ -40,7 +40,7 @@ describe('describeFunding (card-flows status table)', () => {
   });
   it('handles refund, review, expired and failed', () => {
     expect(describeFunding(op('awaiting_payment'), { status: 'refund' }).text).toBe(
-      'Bridge refunded USDG to your wallet',
+      'Bridge refunded USDC to your wallet',
     );
     expect(describeFunding(op('review'), null).text).toContain('no action needed');
     expect(describeFunding(op('expired'), null).text).toContain('Invoice expired');

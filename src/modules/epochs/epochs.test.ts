@@ -39,8 +39,8 @@ const S = 3600;
 const NOW = new Date((101 * S + 600) * 1000);
 const inHour = (h: number, min = 10) => new Date((h * S + min * 60) * 1000);
 
-const ev = (owner: string, ts: Date, usdgMicros: bigint, kind = 'job') =>
-  ({ ts, nodeId: NODE, owner, kind, usdgMicros }) as typeof earningEvents.$inferInsert;
+const ev = (owner: string, ts: Date, usdcMicros: bigint, kind = 'job') =>
+  ({ ts, nodeId: NODE, owner, kind, usdcMicros }) as typeof earningEvents.$inferInsert;
 
 beforeAll(async () => {
   t = await setupTestDb();
@@ -59,7 +59,7 @@ const bal = async (epoch: bigint) =>
   Object.fromEntries(
     (await t.db.select().from(epochBalances).where(eq(epochBalances.epoch, epoch))).map((r) => [
       r.owner,
-      r.cumulativeUsdgMicros,
+      r.cumulativeUsdcMicros,
     ]),
   );
 
@@ -77,7 +77,7 @@ describe('builder', () => {
     expect(await bal(100n)).toEqual({ [A]: 1000n, [B]: 50n });
     const [row] = await t.db.select().from(epochs);
     expect(row?.status).toBe('built');
-    expect(row?.totalEarnedUsdgMicros).toBe(1050n);
+    expect(row?.totalEarnedUsdcMicros).toBe(1050n);
     expect(row?.owners).toBe(2);
     expect(readdirSync(epochSettings.treesDir)).toEqual(['100.json']); // no tmp leftovers
     const tree = treeFromJson(JSON.parse(readFileSync(join(epochSettings.treesDir, '100.json'), 'utf8')));
@@ -342,7 +342,7 @@ describe('poster', () => {
     // root appears on chain
     roots.set(100n, {
       root: row?.root as Hex,
-      totalEarned: row?.totalEarnedUsdgMicros ?? 0n,
+      totalEarned: row?.totalEarnedUsdcMicros ?? 0n,
       postedAt: 1_700_000_000n,
     });
     expect((await postEpoch(100n, again.deps)).kind).toBe('posted');
@@ -398,7 +398,7 @@ describe('poster', () => {
     await t.db.insert(epochs).values({
       epoch: 105n,
       root: ROOT(1),
-      totalEarnedUsdgMicros: 1n,
+      totalEarnedUsdcMicros: 1n,
       owners: 1,
       treePath: '105.json',
       status: 'posted',

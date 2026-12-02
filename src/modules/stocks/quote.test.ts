@@ -15,39 +15,39 @@ import {
   twapTickOf,
 } from './quote';
 
-const USDG = '0x5fc5360d0400a0fd4f2af552add042d716f1d168';
+const USDC = '0x5fc5360d0400a0fd4f2af552add042d716f1d168';
 const NVDA = '0xd0601ce157db5bdc3162bbac2a2c8af5320d9eec';
 const POOL = '0xd4eb21209c4d6093f80b5b84f5c45cc093ea14a3';
 const USER = '0x00000000000000000000000000000000000000aa';
 
-// 1 USDG (1e6 raw, 6 dec) = 0.01 NVDA (1e16 raw, 18 dec): raw token1/token0 price = 1e10.
-const SQRT_USDG_TOKEN0 = 100_000n * Q96; // sqrt(1e10) = 1e5
-const SQRT_USDG_TOKEN1 = Q96 / 100_000n; // sqrt(1e-10) = 1e-5
+// 1 USDC (1e6 raw, 6 dec) = 0.01 NVDA (1e16 raw, 18 dec): raw token1/token0 price = 1e10.
+const SQRT_USDC_TOKEN0 = 100_000n * Q96; // sqrt(1e10) = 1e5
+const SQRT_USDC_TOKEN1 = Q96 / 100_000n; // sqrt(1e-10) = 1e-5
 
 describe('priceImpactBps', () => {
   const amountIn = 1_000n * 10n ** 6n;
   const midOut = amountIn * 10n ** 10n; // fee-free expected output
 
-  test('USDG is token0', () => {
+  test('USDC is token0', () => {
     const out = (midOut * 99n) / 100n;
     expect(
       priceImpactBps({
         amountIn,
         amountOut: out,
-        sqrtPriceX96: SQRT_USDG_TOKEN0,
-        usdgIsToken0: true,
+        sqrtPriceX96: SQRT_USDC_TOKEN0,
+        usdcIsToken0: true,
         fee: 0,
       }),
     ).toBe(100);
   });
 
-  test('USDG is token1 (inverted price)', () => {
+  test('USDC is token1 (inverted price)', () => {
     const out = (midOut * 99n) / 100n;
     const bps = priceImpactBps({
       amountIn,
       amountOut: out,
-      sqrtPriceX96: SQRT_USDG_TOKEN1,
-      usdgIsToken0: false,
+      sqrtPriceX96: SQRT_USDC_TOKEN1,
+      usdcIsToken0: false,
       fee: 0,
     });
     expect(bps).toBeGreaterThanOrEqual(99);
@@ -59,15 +59,15 @@ describe('priceImpactBps', () => {
     const a = priceImpactBps({
       amountIn,
       amountOut: out,
-      sqrtPriceX96: SQRT_USDG_TOKEN0,
-      usdgIsToken0: true,
+      sqrtPriceX96: SQRT_USDC_TOKEN0,
+      usdcIsToken0: true,
       fee: 500,
     });
     const b = priceImpactBps({
       amountIn,
       amountOut: out,
-      sqrtPriceX96: SQRT_USDG_TOKEN1,
-      usdgIsToken0: false,
+      sqrtPriceX96: SQRT_USDC_TOKEN1,
+      usdcIsToken0: false,
       fee: 500,
     });
     expect(Math.abs(a - b)).toBeLessThanOrEqual(1);
@@ -79,8 +79,8 @@ describe('priceImpactBps', () => {
       priceImpactBps({
         amountIn,
         amountOut: out,
-        sqrtPriceX96: SQRT_USDG_TOKEN0,
-        usdgIsToken0: true,
+        sqrtPriceX96: SQRT_USDC_TOKEN0,
+        usdcIsToken0: true,
         fee: 500,
       }),
     ).toBe(0);
@@ -91,8 +91,8 @@ describe('priceImpactBps', () => {
       priceImpactBps({
         amountIn,
         amountOut: midOut * 2n,
-        sqrtPriceX96: SQRT_USDG_TOKEN0,
-        usdgIsToken0: true,
+        sqrtPriceX96: SQRT_USDC_TOKEN0,
+        usdcIsToken0: true,
         fee: 0,
       }),
     ).toBe(0);
@@ -119,7 +119,7 @@ function deps(over: Partial<QuoteDeps> = {}, stock: StockRow | null = row()): Qu
   return {
     getStock: async (a) => (stock && a === stock.address ? stock : undefined),
     quoteExactIn: async ({ amountIn }) => (amountIn * 10n ** 10n * 99n) / 100n,
-    readPool: async () => ({ sqrtPriceX96: SQRT_USDG_TOKEN0, tick: 230000, token0: USDG as `0x${string}` }),
+    readPool: async () => ({ sqrtPriceX96: SQRT_USDC_TOKEN0, tick: 230000, token0: USDC as `0x${string}` }),
     twapTick: async () => 230000,
     allowance: async () => 0n,
     now: () => Date.UTC(2026, 0, 1),
@@ -174,10 +174,10 @@ describe('quote', () => {
       amountOutMinimum: bigint;
     };
     expect(p.recipient.toLowerCase()).toBe(USER.toLowerCase());
-    expect(p.tokenIn.toLowerCase()).toBe(USDG.toLowerCase());
+    expect(p.tokenIn.toLowerCase()).toBe(USDC.toLowerCase());
     expect(p.tokenOut.toLowerCase()).toBe(NVDA.toLowerCase());
     expect(p.amountOutMinimum.toString()).toBe(q.minOut);
-    expect(q.approve?.to).toBe(USDG);
+    expect(q.approve?.to).toBe(USDC);
     expect(q.approve?.args).toEqual([PINNED.ROUTER, '1000000000']);
     expect(Date.parse(q.expiresAt) - Date.parse(q.quotedAt)).toBe(60_000);
     expect(q.priceImpactBps).toBe(95); // 100 bps shortfall minus the 5 bps pool fee
@@ -215,7 +215,7 @@ describe('quote', () => {
     expect(((inner.args as readonly unknown[])[0] as { tokenOut: string }).tokenOut.toLowerCase()).toBe(
       NVDA.toLowerCase(),
     );
-    const err = await quote(deps(), { ...req, token: USDG }).catch((e) => e);
+    const err = await quote(deps(), { ...req, token: USDC }).catch((e) => e);
     expect(err.status).toBe(400);
   });
 

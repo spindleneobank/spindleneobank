@@ -11,10 +11,10 @@ export const fk = {
   pricing: ['app', 'cards', 'pricing'] as const,
 };
 
-export function useUsdgBalance() {
+export function useUsdcBalance() {
   const { address } = useAccount();
   const q = useReadContract({
-    address: env.addresses.usdg,
+    address: env.addresses.usdc,
     abi: erc20Abi,
     functionName: 'balanceOf',
     args: address ? [address] : undefined,

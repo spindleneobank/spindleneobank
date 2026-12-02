@@ -71,7 +71,7 @@ export const x402Fixtures: MockFixtures = {
     });
     const td = spindlePaymentTypedData({
       chainId: env.chainId,
-      token: env.addresses.usdg,
+      token: env.addresses.usdc,
       cap,
       // ?td=bad makes the "server" ask for a different spender so the client refusal can be shown
       spender: flag('td') === 'bad' ? '0x000000000000000000000000000000000000dead' : env.addresses.vault,

@@ -636,7 +636,7 @@ export async function recordCanaryResult(r: CanaryRecord): Promise<{ withheld: b
       .where(eq(nodes.id, r.nodeId));
     const [sum] = await tx
       .select({
-        n: sql<string>`coalesce(sum(${earningEvents.usdgMicros}), 0)::text`,
+        n: sql<string>`coalesce(sum(${earningEvents.usdcMicros}), 0)::text`,
         first: sql<string | null>`min(${earningEvents.ts})`,
       })
       .from(earningEvents)
@@ -656,7 +656,7 @@ export async function recordCanaryResult(r: CanaryRecord): Promise<{ withheld: b
         owner: row.owner,
         jobId: r.jobId,
         kind: 'canary_withhold',
-        usdgMicros: withheld,
+        usdcMicros: withheld,
       });
     }
   });

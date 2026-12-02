@@ -306,14 +306,14 @@ export async function applyLog(tx: Tx, log: IndexedLog, ctx: HandlerCtx): Promis
       const set = {
         owner: lower(a.owner as string),
         epoch: big(a.epoch),
-        amountUsdgMicros: big(a.amount),
+        amountUsdcMicros: big(a.amount),
         blockNumber: log.blockNumber,
         status: 'confirmed',
       };
-      if (set.amountUsdgMicros >= BigInt(config.ALERT_LARGE_CLAIM_MICROS)) {
+      if (set.amountUsdcMicros >= BigInt(config.ALERT_LARGE_CLAIM_MICROS)) {
         void sendAlert(`large-claim:${txHash}`, 'warning', 'Large claim from SpindleClaims', {
           owner: set.owner,
-          amountMicros: set.amountUsdgMicros.toString(),
+          amountMicros: set.amountUsdcMicros.toString(),
           txHash,
         });
       }
@@ -365,12 +365,12 @@ export async function reverseDeposit(tx: Tx, txHash: string, logIndex: number): 
         eq(buyerLedger.kind, 'deposit'),
       ),
     )
-    .returning({ buyerId: buyerLedger.buyerId, micros: buyerLedger.usdgMicros });
+    .returning({ buyerId: buyerLedger.buyerId, micros: buyerLedger.usdcMicros });
   for (const r of rows) {
     await tx
       .update(buyerBalances)
       .set({
-        balanceUsdgMicros: sql`${buyerBalances.balanceUsdgMicros} - ${r.micros}`,
+        balanceUsdcMicros: sql`${buyerBalances.balanceUsdcMicros} - ${r.micros}`,
         updatedAt: sql`now()`,
       })
       .where(eq(buyerBalances.buyerId, r.buyerId));

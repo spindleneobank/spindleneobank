@@ -27,7 +27,7 @@ library TwoLeaf {
 }
 
 contract ClaimsTest is Test {
-    MockERC20 usdg;
+    MockERC20 usdc;
     SpindleClaims claims;
 
     address poster = makeAddr("poster");
@@ -39,9 +39,9 @@ contract ClaimsTest is Test {
     uint64 constant DELAY = 3600;
 
     function setUp() public {
-        usdg = new MockERC20("USDG", "USDG", 6);
-        claims = new SpindleClaims(usdg, poster, guardian, CAP, DELAY);
-        usdg.mint(address(claims), 100_000e6);
+        usdc = new MockERC20("USDC", "USDC", 6);
+        claims = new SpindleClaims(usdc, poster, guardian, CAP, DELAY);
+        usdc.mint(address(claims), 100_000e6);
         vm.warp(1_000_000);
     }
 
@@ -104,8 +104,8 @@ contract ClaimsTest is Test {
     }
 
     function test_postRoot_insolventReverts() public {
-        SpindleClaims c = new SpindleClaims(usdg, poster, guardian, 1_000_000e6, DELAY);
-        usdg.mint(address(c), 1000e6);
+        SpindleClaims c = new SpindleClaims(usdc, poster, guardian, 1_000_000e6, DELAY);
+        usdc.mint(address(c), 1000e6);
         vm.startPrank(poster);
         vm.expectRevert(ISpindleClaims.Insolvent.selector);
         c.postRoot(1, bytes32(uint256(1)), 1000e6 + 1);
@@ -118,7 +118,7 @@ contract ClaimsTest is Test {
         _post(1, 100e6, 50e6);
         vm.warp(block.timestamp + DELAY);
         _claimAlice(1, 100e6, 50e6, 100e6);
-        deal(address(usdg), address(claims), 60e6); // the unclaimed 50 of the 150 root, plus a top-up of 10
+        deal(address(usdc), address(claims), 60e6); // the unclaimed 50 of the 150 root, plus a top-up of 10
         uint256 covered = 60e6 + claims.totalClaimed();
         vm.startPrank(poster);
         vm.expectRevert(ISpindleClaims.Insolvent.selector);
@@ -133,7 +133,7 @@ contract ClaimsTest is Test {
         _post(1, 100e6, 50e6);
         vm.warp(block.timestamp + DELAY);
         _claimAlice(1, 100e6, 50e6, 100e6);
-        assertEq(usdg.balanceOf(alice), 100e6);
+        assertEq(usdc.balanceOf(alice), 100e6);
         assertEq(claims.claimed(alice), 100e6);
         assertEq(claims.totalClaimed(), 100e6);
         assertEq(claims.latestClaimableEpoch(), 1);
@@ -166,7 +166,7 @@ contract ClaimsTest is Test {
         assertEq(claims.claimable(alice, 100e6), 70e6);
         _claimAlice(1, 100e6, 50e6, 70e6);
         assertEq(claims.claimable(alice, 100e6), 0);
-        assertEq(usdg.balanceOf(alice), 100e6);
+        assertEq(usdc.balanceOf(alice), 100e6);
     }
 
     function test_claim_exceedsCumulativeReverts() public {
@@ -211,7 +211,7 @@ contract ClaimsTest is Test {
         vm.prank(alice);
         vm.expectRevert(ISpindleClaims.ExceedsCumulative.selector);
         claims.claim(1, 100e6, TwoLeaf.proofA(bob, 50e6), 1);
-        assertEq(usdg.balanceOf(alice), 300e6);
+        assertEq(usdc.balanceOf(alice), 300e6);
         assertEq(claims.latestClaimableEpoch(), 2);
     }
 
@@ -245,8 +245,8 @@ contract ClaimsTest is Test {
         vm.expectRevert(ISpindleClaims.RootIsVetoed.selector);
         claims.vetoRoot(2);
         // veto of the only root rolls back to 0
-        SpindleClaims c = new SpindleClaims(usdg, poster, guardian, CAP, DELAY);
-        usdg.mint(address(c), 10e6);
+        SpindleClaims c = new SpindleClaims(usdc, poster, guardian, CAP, DELAY);
+        usdc.mint(address(c), 10e6);
         vm.prank(poster);
         c.postRoot(1, bytes32(uint256(1)), 10e6);
         vm.prank(guardian);
@@ -286,8 +286,8 @@ contract ClaimsTest is Test {
         string memory json = vm.readFile("test/fixtures/merkle-vector.json");
         bytes32 root = vm.parseJsonBytes32(json, ".root");
         uint256 total = vm.parseJsonUint(json, ".totalEarned");
-        SpindleClaims c = new SpindleClaims(usdg, poster, guardian, total, DELAY);
-        usdg.mint(address(c), total);
+        SpindleClaims c = new SpindleClaims(usdc, poster, guardian, total, DELAY);
+        usdc.mint(address(c), total);
         vm.prank(poster);
         c.postRoot(1, root, total);
         vm.warp(block.timestamp + DELAY);
@@ -302,7 +302,7 @@ contract ClaimsTest is Test {
             assertTrue(MerkleProof.verify(proof, root, jsLeaf), "proof");
             vm.prank(owner);
             c.claim(1, cum, proof, cum);
-            assertEq(usdg.balanceOf(owner), cum);
+            assertEq(usdc.balanceOf(owner), cum);
         }
         assertEq(c.totalClaimed(), total);
     }

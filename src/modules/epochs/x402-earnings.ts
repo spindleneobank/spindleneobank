@@ -20,8 +20,8 @@ type Db = Pick<typeof dbRef.db, 'execute'>;
  */
 export async function reverseUnpaidEarnings(db: Db): Promise<number> {
   const rows = await db.execute(sql`
-    insert into earning_events (ts, node_id, owner, job_id, kind, usdg_micros)
-    select e.ts, e.node_id, e.owner, e.job_id, 'x402_reversal', -e.usdg_micros
+    insert into earning_events (ts, node_id, owner, job_id, kind, usdc_micros)
+    select e.ts, e.node_id, e.owner, e.job_id, 'x402_reversal', -e.usdc_micros
     from earning_events e
     join jobs j on j.id = e.job_id
     join x402_payments p on p.id = j.x402_payment_id

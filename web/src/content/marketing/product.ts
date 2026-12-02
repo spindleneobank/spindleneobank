@@ -4,14 +4,14 @@ import { CTA_API, CTA_DASHBOARD } from './home';
 export const productMeta: PageMeta = {
   title: 'Product: compute, receipts, claims | Spindle',
   description:
-    'One network for compute, receipts and payout choice. Jobs leave signed receipts, verified earnings accrue in USDG, and you claim to your wallet before funding a card or swapping.',
+    'One network for compute, receipts and payout choice. Jobs leave signed receipts, verified earnings accrue in USDC, and you claim to your wallet before funding a card or swapping.',
   path: '/product',
 };
 
 export const productHero = {
   eyebrow: 'Product',
   title: 'One network for compute, receipts and payout choice',
-  lead: 'Spindle connects GPU providers with AI workloads. Jobs leave signed receipts, verified earnings accrue in USDG, and providers claim to their own wallet, then choose what to do next.',
+  lead: 'Spindle connects GPU providers with AI workloads. Jobs leave signed receipts, verified earnings accrue in USDC, and providers claim to their own wallet, then choose what to do next.',
   ctas: [CTA_DASHBOARD, CTA_API] as Cta[],
 };
 
@@ -46,7 +46,7 @@ export const networkDiagram = {
     { id: 'node', icon: 'nodes', label: 'Registered node', note: 'Docker agent, GPU' },
     { id: 'receipt', icon: 'receipts', label: 'Signed receipt', note: 'COSE per job' },
     { id: 'epoch', icon: 'merkle', label: 'Hourly root', note: 'on Robinhood Chain' },
-    { id: 'claim', icon: 'wallet', label: 'Wallet claim', note: 'USDG, after 1h delay' },
+    { id: 'claim', icon: 'wallet', label: 'Wallet claim', note: 'USDC, after 1h delay' },
   ],
   after: [
     { icon: 'cards', label: 'Fund a virtual card' },
@@ -68,7 +68,7 @@ export const capabilities = {
       icon: 'receipts',
       title: 'Work recorded in signed receipts',
       panel: 'receipt' as const,
-      body: 'The node signs a COSE receipt for each job. Verification checks its signature, job billing and measured units before the work enters the USDG earnings ledger.',
+      body: 'The node signs a COSE receipt for each job. Verification checks its signature, job billing and measured units before the work enters the USDC earnings ledger.',
     },
     {
       icon: 'overview',
@@ -93,7 +93,7 @@ export const flow = {
     { title: 'Compute', body: 'A registered node serves a job.', icon: 'gpu' },
     { title: 'Receipt', body: 'The node signs a COSE receipt; metering is verified.', icon: 'receipts' },
     { title: 'Epoch root', body: 'Verified work enters the next hourly Merkle root.', icon: 'merkle' },
-    { title: 'Claim', body: 'Claim USDG to your wallet. You pay gas.', icon: 'wallet' },
+    { title: 'Claim', body: 'Claim USDC to your wallet. You pay gas.', icon: 'wallet' },
     {
       title: 'Card or stock',
       body: 'Fund a virtual card in one flow, or swap into a curated Stock Token with a quote first.',
@@ -116,7 +116,7 @@ export const onboarding = {
     },
     {
       title: 'Claim, then choose',
-      body: 'Claim USDG to your wallet, then fund a virtual card or quote a Stock Token swap.',
+      body: 'Claim USDC to your wallet, then fund a virtual card or quote a Stock Token swap.',
     },
   ] satisfies Step[],
 };

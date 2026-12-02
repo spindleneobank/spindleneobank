@@ -60,13 +60,13 @@ const API_STAGES = [
     name: 'Work recorded',
     status: '03 / RECEIPT',
     detail: 'The node signs a COSE receipt for the job.',
-    output: 'receipt.cose → verification → USDG ledger',
+    output: 'receipt.cose → verification → USDC ledger',
   },
   {
     name: 'Epoch recorded',
     status: '04 / CLAIM',
     detail: 'Verified work enters the hourly Merkle root.',
-    output: 'USDG · Stock Tokens · Virtual Card',
+    output: 'USDC · Stock Tokens · Virtual Card',
   },
 ];
 

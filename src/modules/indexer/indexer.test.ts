@@ -164,7 +164,7 @@ async function balance() {
   const [b] = await t.db.select().from(buyers).where(eq(buyers.address, BUYER.toLowerCase()));
   if (!b) return null;
   const [r] = await t.db.select().from(buyerBalances).where(eq(buyerBalances.buyerId, b.id));
-  return r?.balanceUsdgMicros ?? null;
+  return r?.balanceUsdcMicros ?? null;
 }
 
 describe('indexer', () => {
@@ -260,7 +260,7 @@ describe('indexer', () => {
     await t.db.insert(epochs).values({
       epoch: 7n,
       root: '0x01',
-      totalEarnedUsdgMicros: 10n,
+      totalEarnedUsdcMicros: 10n,
       owners: 1,
       treePath: 'x',
       status: 'posting',
@@ -276,7 +276,7 @@ describe('indexer', () => {
     await t.db.insert(claims).values({
       owner: owner.toLowerCase(),
       epoch: 7n,
-      amountUsdgMicros: 42n,
+      amountUsdcMicros: 42n,
       txHash: hash(112, 7),
       status: 'submitted',
     });
@@ -493,7 +493,7 @@ describe('indexer', () => {
     await t.db.insert(claims).values({
       owner: owner.toLowerCase(),
       epoch: 7n,
-      amountUsdgMicros: 42n,
+      amountUsdcMicros: 42n,
       txHash: hash(113, 7),
       status: 'submitted',
     });

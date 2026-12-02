@@ -66,12 +66,12 @@ describe.skipIf(!healthy)('indexer on anvil', () => {
   const nodeKey = privateKeyToAccount(generatePrivateKey());
 
   test('deposit credited only once 12 blocks deep', async () => {
-    const usdg = requireAddress('usdg');
+    const usdc = requireAddress('usdc');
     const vault = requireAddress('vault');
     const w = wallet(5);
     await send(
       await w.writeContract({
-        address: usdg,
+        address: usdc,
         abi: erc20Abi,
         functionName: 'approve',
         args: [vault, 2_000_000n],
@@ -93,11 +93,11 @@ describe.skipIf(!healthy)('indexer on anvil', () => {
     await runIndexOnce(deps);
     const [b] = await t.db.select().from(buyers).where(eq(buyers.address, lc));
     const [bal] = await t.db.select().from(buyerBalances).where(eq(buyerBalances.buyerId, b!.id));
-    expect(bal?.balanceUsdgMicros).toBe(2_000_000n);
+    expect(bal?.balanceUsdcMicros).toBe(2_000_000n);
     const h0 = Number(await pub.getBlockNumber({ cacheTime: 0 }));
     await runIndexOnce(deps);
     const [again] = await t.db.select().from(buyerBalances).where(eq(buyerBalances.buyerId, b!.id));
-    expect(again?.balanceUsdgMicros).toBe(2_000_000n);
+    expect(again?.balanceUsdcMicros).toBe(2_000_000n);
     // anvil keeps mining (--block-time 2): the safe block is head-12 for some head seen during the last run
     const h1 = Number(await pub.getBlockNumber({ cacheTime: 0 }));
     const safe = (await readCursor(t.db, deps.deployBlock)).lastSafeBlock;

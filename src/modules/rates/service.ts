@@ -15,8 +15,8 @@ const toDbRow = (day: string, r: RateRow) => ({
   gpuClass: r.gpuClass,
   lane: r.lane,
   unitKind: r.unitKind,
-  providerUsdgMicrosPerUnit: r.providerMicrosPerUnit,
-  buyerUsdgMicrosPerUnit: r.buyerMicrosPerUnit,
+  providerUsdcMicrosPerUnit: r.providerMicrosPerUnit,
+  buyerUsdcMicrosPerUnit: r.buyerMicrosPerUnit,
 });
 
 export async function rateCardFor(day: string = utcDay()): Promise<RateRow[]> {
@@ -26,8 +26,8 @@ export async function rateCardFor(day: string = utcDay()): Promise<RateRow[]> {
       gpuClass: r.gpuClass,
       lane: r.lane as RateRow['lane'],
       unitKind: r.unitKind as RateRow['unitKind'],
-      providerMicrosPerUnit: r.providerUsdgMicrosPerUnit,
-      buyerMicrosPerUnit: r.buyerUsdgMicrosPerUnit,
+      providerMicrosPerUnit: r.providerUsdcMicrosPerUnit,
+      buyerMicrosPerUnit: r.buyerUsdcMicrosPerUnit,
     }))
     .sort(
       (a, b) =>

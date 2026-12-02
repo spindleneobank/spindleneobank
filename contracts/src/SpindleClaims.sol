@@ -9,12 +9,12 @@ import {ISpindleClaims} from "./interfaces/ISpindleClaims.sol";
 
 /// @title SpindleClaims
 /// @notice Owner-less cumulative-Merkle payout contract. An immutable poster posts roots, an immutable
-///         guardian may veto a root during its delay, and owners claim USDG with a proof.
+///         guardian may veto a root during its delay, and owners claim USDC with a proof.
 ///         Leaf = keccak256(bytes.concat(keccak256(abi.encode(owner, cumulative)))) (OZ StandardMerkleTree).
 contract SpindleClaims is ISpindleClaims, ReentrancyGuardTransient {
     using SafeERC20 for IERC20;
 
-    IERC20 public immutable usdg;
+    IERC20 public immutable usdc;
     address public immutable poster;
     address public immutable guardian;
     uint256 public immutable maxEpochIncrease;
@@ -31,8 +31,8 @@ contract SpindleClaims is ISpindleClaims, ReentrancyGuardTransient {
     /// @dev All epochs ever posted, ascending (vetoed ones remain; they are skipped on walks).
     uint64[] public postedEpochs;
 
-    constructor(IERC20 usdg_, address poster_, address guardian_, uint256 maxEpochIncrease_, uint64 claimDelay_) {
-        usdg = usdg_;
+    constructor(IERC20 usdc_, address poster_, address guardian_, uint256 maxEpochIncrease_, uint64 claimDelay_) {
+        usdc = usdc_;
         poster = poster_;
         guardian = guardian_;
         maxEpochIncrease = maxEpochIncrease_;
@@ -51,7 +51,7 @@ contract SpindleClaims is ISpindleClaims, ReentrancyGuardTransient {
         uint256 prevTotal = lastEpoch == 0 ? 0 : roots[lastEpoch].totalEarned;
         if (totalEarned < prevTotal) revert TotalDecreased();
         if (totalEarned - prevTotal > maxEpochIncrease) revert IncreaseTooLarge();
-        if (usdg.balanceOf(address(this)) + totalClaimed < totalEarned) revert Insolvent();
+        if (usdc.balanceOf(address(this)) + totalClaimed < totalEarned) revert Insolvent();
 
         roots[epoch] = Root(root, totalEarned, uint64(block.timestamp), false);
         postedEpochs.push(epoch);
@@ -87,7 +87,7 @@ contract SpindleClaims is ISpindleClaims, ReentrancyGuardTransient {
         emit RootVetoed(epoch);
     }
 
-    /// @notice Claim USDG against a root. Pays msg.sender.
+    /// @notice Claim USDC against a root. Pays msg.sender.
     /// @param epoch Root to prove against (must be non-vetoed and past its delay).
     /// @param cumulative msg.sender's cumulative earnings in that root.
     /// @param proof Merkle proof.
@@ -108,7 +108,7 @@ contract SpindleClaims is ISpindleClaims, ReentrancyGuardTransient {
         claimed[msg.sender] = newClaimed;
         totalClaimed += amount;
         emit Claimed(msg.sender, epoch, amount, newClaimed);
-        usdg.safeTransfer(msg.sender, amount);
+        usdc.safeTransfer(msg.sender, amount);
     }
 
     /// @notice Remaining claimable for `owner` given a proven `cumulative`.

@@ -12,10 +12,10 @@ import { type RawTx, TxStepButton } from './TxStepButton';
 import { type RelayQuote, useCardFunding } from './useCardFunding';
 import './funding.css';
 
-const STEP_LABEL: Record<string, string> = { approve: 'Approve USDG', deposit: 'Send deposit' };
+const STEP_LABEL: Record<string, string> = { approve: 'Approve USDC', deposit: 'Send deposit' };
 const STEP_HINT: Record<string, string> = {
-  approve: 'Lets the Relay depository pull the exact USDG amount. You pay the gas.',
-  deposit: 'Sends USDG to Relay, which pays the izipay invoice for you. You pay the gas.',
+  approve: 'Lets the Relay depository pull the exact USDC amount. You pay the gas.',
+  deposit: 'Sends USDC to Relay, which pays the izipay invoice for you. You pay the gas.',
 };
 
 function StepRunner({
@@ -67,7 +67,7 @@ export function FundingSteps({
   onCompleted,
 }: {
   operationId: string;
-  /** Wallet USDG balance in micros; undefined while unknown. */
+  /** Wallet USDC balance in micros; undefined while unknown. */
   balanceMicros: bigint | undefined;
   walletConnected: boolean;
   onCompleted?: () => void;
@@ -143,14 +143,14 @@ export function FundingSteps({
 
       {payable && !quoted ? (
         <div className="sd-fund-pay">
-          {!walletConnected ? <p className="sd-warn">Connect your wallet to pay with USDG.</p> : null}
+          {!walletConnected ? <p className="sd-warn">Connect your wallet to pay with USDC.</p> : null}
           {f.quoteError ? (
             <p className="sd-warn" role="alert" data-kind={f.quoteError.kind}>
               {f.quoteError.message}
             </p>
           ) : null}
           <CTA icon="" disabled={f.quoting || !walletConnected} onClick={f.quote}>
-            {f.quoting ? 'Getting quote…' : f.quoteError ? 'Try again' : 'Pay with USDG'}
+            {f.quoting ? 'Getting quote…' : f.quoteError ? 'Try again' : 'Pay with USDC'}
           </CTA>
         </div>
       ) : null}
@@ -160,7 +160,7 @@ export function FundingSteps({
           <dl className="sd-kv">
             <div>
               <dt>You pay</dt>
-              <dd>{formatMicros(quoted.originAmountMicros)} USDG</dd>
+              <dd>{formatMicros(quoted.originAmountMicros)} USDC</dd>
             </div>
             <div>
               <dt>Relay fee (included)</dt>
@@ -171,13 +171,13 @@ export function FundingSteps({
               <dd>~{quoted.timeEstimateSec}s</dd>
             </div>
             <div>
-              <dt>Your USDG</dt>
-              <dd>{balanceMicros === undefined ? '—' : `${formatMicros(balanceMicros)} USDG`}</dd>
+              <dt>Your USDC</dt>
+              <dd>{balanceMicros === undefined ? '—' : `${formatMicros(balanceMicros)} USDC`}</dd>
             </div>
           </dl>
           {short ? (
             <p className="sd-warn" role="alert">
-              Not enough USDG in your wallet for this payment. Claim or receive more first.
+              Not enough USDC in your wallet for this payment. Claim or receive more first.
             </p>
           ) : null}
           {quoteStale ? (

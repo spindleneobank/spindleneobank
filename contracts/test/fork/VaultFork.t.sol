@@ -8,9 +8,9 @@ import {BuyerVault} from "../../src/BuyerVault.sol";
 import {IBuyerVault} from "../../src/interfaces/IBuyerVault.sol";
 import {Permit2Sig} from "../utils/Permit2Sig.sol";
 
-/// @notice Real USDG + real Permit2 on RHC. Measures settle gas and prints the JSON for gas/settle-gas.json.
+/// @notice Real USDC + real Permit2 on RHC. Measures settle gas and prints the JSON for gas/settle-gas.json.
 contract VaultForkTest is Test, Permit2Sig {
-    IERC20 constant USDG = IERC20(0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168);
+    IERC20 constant USDC = IERC20(0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168);
     address constant POOL = 0x69BfaF19C9f377BB306a89aEd9F6B07e2c1a8d9a;
     uint256 constant FORK_BLOCK = 95_810_209;
 
@@ -24,12 +24,12 @@ contract VaultForkTest is Test, Permit2Sig {
 
     function setUp() public {
         vm.createSelectFork(vm.envString("RHC_RPC_URL"), FORK_BLOCK);
-        vault = new BuyerVault(USDG, ISignatureTransfer(PERMIT2_ADDR), claims, treasury, settler);
+        vault = new BuyerVault(USDC, ISignatureTransfer(PERMIT2_ADDR), claims, treasury, settler);
         payer = vm.addr(payerKey);
         vm.prank(POOL);
-        USDG.transfer(payer, 10_000e6);
+        USDC.transfer(payer, 10_000e6);
         vm.prank(payer);
-        USDG.approve(PERMIT2_ADDR, type(uint256).max);
+        USDC.approve(PERMIT2_ADDR, type(uint256).max);
     }
 
     function _items(uint256 n) internal returns (IBuyerVault.Settlement[] memory a) {
@@ -37,7 +37,7 @@ contract VaultForkTest is Test, Permit2Sig {
         for (uint256 i; i < n; ++i) {
             bytes32 id = keccak256(abi.encode("pay", ++nonceCtr));
             ISignatureTransfer.PermitTransferFrom memory p = ISignatureTransfer.PermitTransferFrom({
-                permitted: ISignatureTransfer.TokenPermissions({token: address(USDG), amount: 1_050_000}),
+                permitted: ISignatureTransfer.TokenPermissions({token: address(USDC), amount: 1_050_000}),
                 nonce: nonceCtr,
                 deadline: block.timestamp + 1 hours
             });
@@ -55,13 +55,13 @@ contract VaultForkTest is Test, Permit2Sig {
 
     function _measure(uint256 n) internal returns (uint256 g) {
         IBuyerVault.Settlement[] memory a = _items(n);
-        uint256 c0 = USDG.balanceOf(claims);
+        uint256 c0 = USDC.balanceOf(claims);
         vm.prank(settler);
         uint256 before = gasleft();
         vault.settle(a);
         g = before - gasleft();
-        assertEq(USDG.balanceOf(claims) - c0, n * 800_000);
-        assertEq(USDG.balanceOf(address(vault)), 0);
+        assertEq(USDC.balanceOf(claims) - c0, n * 800_000);
+        assertEq(USDC.balanceOf(address(vault)), 0);
     }
 
     function test_fork_settleGas() public {

@@ -21,7 +21,7 @@ if (!healthy) console.warn(`[skip] ${import.meta.file}: ${FORK_SKIP_MESSAGE}`);
 const ORIGIN = 'http://localhost:7000';
 const USER = '0x00000000000000000000000000000000000000a1';
 const NVDA = DEFAULT_STOCKS[0]?.address as string;
-const USDG = '0x5fc5360d0400a0fd4f2af552add042d716f1d168';
+const USDC = '0x5fc5360d0400a0fd4f2af552add042d716f1d168';
 
 let t: TestDb;
 const app = new Hono<Env>();
@@ -87,7 +87,7 @@ describe.skipIf(!healthy)('stocks routes', () => {
 
   test('non-curated token is a 400', async () => {
     const s = await createTestSession(USER);
-    const res = await post('/v1/app/stocks/quote', s.headers, { token: USDG, amountInMicros: '1000000' });
+    const res = await post('/v1/app/stocks/quote', s.headers, { token: USDC, amountInMicros: '1000000' });
     expect(res.status).toBe(400);
   });
 

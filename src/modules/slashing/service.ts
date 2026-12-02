@@ -336,7 +336,7 @@ export async function banNode(nodeId: string, reason: string, actor: string) {
     const touched = await tx.execute<{ epoch: string; status: string; posted_at: Date | null }>(sql`
       select distinct e.epoch, e.status, e.posted_at from epochs e
       join earning_events ev on ev.epoch = e.epoch
-      where ev.node_id = ${nodeId} and ev.usdg_micros > 0`);
+      where ev.node_id = ${nodeId} and ev.usdc_micros > 0`);
     const has = (...statuses: string[]) => touched.some((e) => statuses.includes(e.status));
     // later unposted roots carry the same cumulatives forward, so all of them go
     const retired = has('built', 'failed')
@@ -349,7 +349,7 @@ export async function banNode(nodeId: string, reason: string, actor: string) {
 
     // what can still be stopped: not in any root, or in a root that will not be paid
     const [sum] = await tx.execute<{ net: string; first: Date | null }>(sql`
-      select coalesce(sum(usdg_micros), 0)::text as net, min(ts) as first from earning_events
+      select coalesce(sum(usdc_micros), 0)::text as net, min(ts) as first from earning_events
       where node_id = ${nodeId} and kind <> 'slash'
         and (epoch is null or epoch in (select epoch from epochs where status = 'vetoed'))`);
     const net = BigInt(sum?.net ?? '0');
@@ -361,7 +361,7 @@ export async function banNode(nodeId: string, reason: string, actor: string) {
         nodeId,
         owner: node.owner,
         kind: 'ban_withhold',
-        usdgMicros: -withheld,
+        usdcMicros: -withheld,
       });
     }
 

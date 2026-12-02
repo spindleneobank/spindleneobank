@@ -49,7 +49,7 @@ const envSchema = z.object({
   RPC_URLS: csv,
   ALCHEMY_API_KEYS: csv,
   PUBLIC_RPC_URL: z.string().default('https://rpc.mainnet.chain.robinhood.com'),
-  USDG_ADDRESS: address,
+  USDC_ADDRESS: address,
   PERMIT2_ADDRESS: address,
   SPDL_ADDRESS: address,
   REGISTRY_ADDRESS: address,
@@ -71,7 +71,7 @@ const envSchema = z.object({
   RELAY_MODE: z.enum(['live', 'stub']).default('live'),
   RELAY_STUB_ADDRESS: address,
   /**
-   * Contracts a live Relay quote may have the user call or approve, besides USDG. Anything else is refused.
+   * Contracts a live Relay quote may have the user call or approve, besides USDC. Anything else is refused.
    * Default: chain 4663's depository, ERC-20 routers and approval proxies from api.relay.link/chains (2026-11-04).
    */
   RELAY_ALLOWED_TARGETS: z
@@ -96,10 +96,10 @@ const envSchema = z.object({
   TRUST_PROXY: boolean(true),
   /** Webhook for push alerts (Slack or Discord style). Empty: alerts only go to the logs and admin overview. */
   ALERT_WEBHOOK_URL: z.string().default(''),
-  /** A single claim above this raises an alert, in USDG micros. */
+  /** A single claim above this raises an alert, in USDC micros. */
   ALERT_LARGE_CLAIM_MICROS: intString('1000000000'),
   EPOCH_SECONDS: positiveInt(3600),
-  CLAIM_MIN_USDG_MICROS: intString('10000000'),
+  CLAIM_MIN_USDC_MICROS: intString('10000000'),
   X402_ENABLED: boolean(true),
   X402_MIN_SURCHARGE_MICROS: intString('5000'),
   X402_MAX_UNSETTLED_MICROS: intString('20000000'),
@@ -139,9 +139,9 @@ const envSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional()
     .or(z.literal('').transform(() => undefined)),
-  /** Total floor budget per epoch at day 0, USDG micros (placeholder, owner approval needed). */
+  /** Total floor budget per epoch at day 0, USDC micros (placeholder, owner approval needed). */
   FLOOR_EPOCH_BUDGET_MICROS: intString('2000000'),
-  /** Max floor payment per node per epoch, USDG micros. */
+  /** Max floor payment per node per epoch, USDC micros. */
   FLOOR_NODE_CAP_MICROS: intString('20000'),
   FLOOR_DAYS: positiveInt(90),
 });

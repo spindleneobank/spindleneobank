@@ -30,9 +30,9 @@ export const RELEASES: Release[] = [
       filter: 'ember',
     },
     heading: 'Payout routing',
-    summary: 'Compare USDG, Stock Tokens and a virtual card.',
+    summary: 'Compare USDC, Stock Tokens and a virtual card.',
     items: [
-      'USDG wallet claim route',
+      'USDC wallet claim route',
       'Canonical Stock Token quote flow',
       'Price and impact displayed before claim',
       'Virtual card adapter and delivery design',
@@ -53,7 +53,7 @@ export const RELEASES: Release[] = [
     items: [
       'Signed COSE receipt per completed job',
       'Signature and billing-match verification',
-      'USDG metering for verified work',
+      'USDC metering for verified work',
       'Hourly cumulative Merkle roots',
       'Receipt proof retrievable by job ID',
     ],

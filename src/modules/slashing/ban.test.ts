@@ -52,11 +52,11 @@ describe('banning a node', () => {
   const earn = (n: { id: string; owner: string }, micros: bigint, h = 100) =>
     t.db
       .insert(earningEvents)
-      .values({ ts: at(h), nodeId: n.id, owner: n.owner, kind: 'job', usdgMicros: micros });
+      .values({ ts: at(h), nodeId: n.id, owner: n.owner, kind: 'job', usdcMicros: micros });
   const balanceOf = async (owner: string, epoch: bigint) =>
     (await t.db.select().from(epochBalances).where(eq(epochBalances.epoch, epoch))).find(
       (b) => b.owner === owner,
-    )?.cumulativeUsdgMicros;
+    )?.cumulativeUsdcMicros;
 
   test('suspends, closes the connection, withholds and audits', async () => {
     const n = await makeNode();

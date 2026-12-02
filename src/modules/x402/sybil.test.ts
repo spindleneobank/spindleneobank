@@ -35,7 +35,7 @@ beforeAll(async () => {
   t = await setupTestDb();
   dbRef.db = t.db;
   addressOverride.current = {
-    usdg: '0x5fc5360d0400a0fd4f2af552add042d716f1d168',
+    usdc: '0x5fc5360d0400a0fd4f2af552add042d716f1d168',
     vault: '0x969aa7de33fdfdab7c11ade6a0288ec79f12fb19',
     permit2: '0x000000000022d473030f116ddee9f6b43ac78ba3',
   };
@@ -90,7 +90,7 @@ async function earned(paymentId: string, payer: string, micros: bigint, at: Date
   });
   await t.db
     .insert(earningEvents)
-    .values({ ts: at, nodeId: NODE, owner: OWNER, jobId, kind: 'job', usdgMicros: micros });
+    .values({ ts: at, nodeId: NODE, owner: OWNER, jobId, kind: 'job', usdcMicros: micros });
   return jobId;
 }
 const setStatus = (id: string, status: string) =>
@@ -117,7 +117,7 @@ test('H-2: N payers sharing one balance whose settles all fail earn 0 in the nex
   expect(await t.db.select().from(epochBalances)).toHaveLength(0);
   const events = await t.db.select().from(earningEvents);
   expect(events.filter((e) => e.kind === 'x402_reversal')).toHaveLength(N);
-  expect(events.reduce((a, e) => a + e.usdgMicros, 0n)).toBe(0n);
+  expect(events.reduce((a, e) => a + e.usdcMicros, 0n)).toBe(0n);
 });
 
 test('H-2: opens are refused past the global cap, however many addresses are used', async () => {
@@ -173,7 +173,7 @@ test('a reversal keeps its earning timestamp, so the pair lands in one epoch and
 test('earnings from balance-paid jobs are unaffected', async () => {
   await t.db
     .insert(earningEvents)
-    .values({ ts: hourAt(100), nodeId: NODE, owner: OWNER, kind: 'job', usdgMicros: 900_000n });
+    .values({ ts: hourAt(100), nodeId: NODE, owner: OWNER, kind: 'job', usdcMicros: 900_000n });
   const r = await buildEpoch(100n, { now: hourAt(101) });
   expect(r.kind === 'built' && r.totalEarned).toBe(900_000n);
 });

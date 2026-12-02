@@ -16,7 +16,7 @@ const artifacts = Object.fromEntries(Object.values(CONTRACTS).map((n) => [n, art
 const manifest: Manifest = {
   chainId: 4663,
   addresses: {
-    usdg: addr(1),
+    usdc: addr(1),
     permit2: addr(2),
     spdl: addr(3),
     erc8004Identity: addr(4),
@@ -50,7 +50,7 @@ const honest = (over: Partial<Record<string, unknown>> = {}, code = '0x6001bbbb6
     const a = manifest.args;
     const m = manifest.addresses;
     const table: Record<string, unknown> = {
-      usdg: m.usdg,
+      usdc: m.usdc,
       poster: a.keeper,
       guardian: a.guardian,
       maxEpochIncrease: 5000000000n,

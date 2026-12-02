@@ -4,7 +4,7 @@ import { CTA } from '../../components/CTA';
 import { EmptyState } from '../../components/EmptyState';
 import { formatCents, formatMicros } from '../../components/Money';
 import { Skeleton } from '../../components/Skeleton';
-import { useCardPricing, useCreateTopup, useUsdgBalance } from '../card-funding/api';
+import { useCardPricing, useCreateTopup, useUsdcBalance } from '../card-funding/api';
 import { FundingSteps } from '../card-funding/FundingSteps';
 import { parseAmount } from '../card-funding/lib';
 import { useCards } from '../shell/queries';
@@ -30,7 +30,7 @@ export function FundForm({
 }) {
   const cards = useCards();
   const pricing = useCardPricing();
-  const bal = useUsdgBalance();
+  const bal = useUsdcBalance();
   const create = useCreateTopup();
   const [cardId, setCardId] = useState(initialCardId ?? '');
   const [text, setText] = useState(initialAmount ?? '');
@@ -51,7 +51,7 @@ export function FundForm({
                 </CTA>
               }
             >
-              Create a virtual card first, then come back to top it up with USDG.
+              Create a virtual card first, then come back to top it up with USDC.
             </EmptyState>
           );
         }
@@ -68,13 +68,13 @@ export function FundForm({
         return (
           <>
             <p className="sd-sub">
-              Wallet USDG:{' '}
+              Wallet USDC:{' '}
               <strong>
                 {!bal.connected
                   ? 'connect your wallet'
                   : bal.data === undefined
                     ? '…'
-                    : `${formatMicros(bal.data)} USDG`}
+                    : `${formatMicros(bal.data)} USDC`}
               </strong>
             </p>
             {opId ? (
@@ -155,7 +155,7 @@ export function FundForm({
                     </CTA>
                     <p className="sd-sub">
                       An invoice is created once and shown with izipay's exact amounts. You then pay it with
-                      USDG through Relay.
+                      USDC through Relay.
                     </p>
                   </>
                 )}

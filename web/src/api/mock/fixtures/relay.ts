@@ -29,7 +29,7 @@ export const relayFixtures: MockFixtures = {
               kind: 'transaction' as const,
               items: [
                 {
-                  to: env.addresses.usdg,
+                  to: env.addresses.usdc,
                   data: encodeFunctionData({
                     abi: erc20Abi,
                     functionName: 'approve',

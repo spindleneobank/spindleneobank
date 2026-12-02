@@ -21,26 +21,26 @@ contract BuyerVault is IBuyerVault, ReentrancyGuardTransient {
     string public constant WITNESS_TYPE_STRING =
         "SpindlePayment witness)SpindlePayment(bytes32 paymentId,uint256 surcharge,uint256 validAfter)TokenPermissions(address token,uint256 amount)";
 
-    IERC20 public immutable usdg;
+    IERC20 public immutable usdc;
     ISignatureTransfer public immutable permit2;
     address public immutable claims;
     address public immutable treasury;
     address public immutable settler;
 
-    constructor(IERC20 usdg_, ISignatureTransfer permit2_, address claims_, address treasury_, address settler_) {
-        usdg = usdg_;
+    constructor(IERC20 usdc_, ISignatureTransfer permit2_, address claims_, address treasury_, address settler_) {
+        usdc = usdc_;
         permit2 = permit2_;
         claims = claims_;
         treasury = treasury_;
         settler = settler_;
     }
 
-    /// @notice Deposit USDG credited to msg.sender; split 80/20 to claims/treasury.
+    /// @notice Deposit USDC credited to msg.sender; split 80/20 to claims/treasury.
     function deposit(uint256 amount) external nonReentrant {
         _deposit(msg.sender, amount);
     }
 
-    /// @notice Deposit USDG paid by msg.sender and credited to `buyer`.
+    /// @notice Deposit USDC paid by msg.sender and credited to `buyer`.
     function depositFor(address buyer, uint256 amount) external nonReentrant {
         _deposit(buyer, amount);
     }
@@ -56,11 +56,11 @@ contract BuyerVault is IBuyerVault, ReentrancyGuardTransient {
 
     function _deposit(address buyer, uint256 amount) internal {
         if (amount == 0) revert ZeroAmount();
-        usdg.safeTransferFrom(msg.sender, address(this), amount);
+        usdc.safeTransferFrom(msg.sender, address(this), amount);
         uint256 toClaims = amount * PROVIDER_BPS / BPS;
         uint256 toTreasury = amount - toClaims;
-        usdg.safeTransfer(claims, toClaims);
-        if (toTreasury != 0) usdg.safeTransfer(treasury, toTreasury);
+        usdc.safeTransfer(claims, toClaims);
+        if (toTreasury != 0) usdc.safeTransfer(treasury, toTreasury);
         emit Deposited(buyer, msg.sender, amount, toClaims, toTreasury);
     }
 
@@ -81,9 +81,9 @@ contract BuyerVault is IBuyerVault, ReentrancyGuardTransient {
             it.signature
         ) {
             uint256 toClaims = it.used * PROVIDER_BPS / BPS;
-            if (toClaims != 0) usdg.safeTransfer(claims, toClaims);
+            if (toClaims != 0) usdc.safeTransfer(claims, toClaims);
             uint256 toTreasury = it.used - toClaims + it.surcharge;
-            if (toTreasury != 0) usdg.safeTransfer(treasury, toTreasury);
+            if (toTreasury != 0) usdc.safeTransfer(treasury, toTreasury);
             emit Settled(it.paymentId, it.payer, it.used, it.surcharge);
         } catch (bytes memory reason) {
             bytes4 sel;
@@ -97,7 +97,7 @@ contract BuyerVault is IBuyerVault, ReentrancyGuardTransient {
     }
 
     function _precheck(Settlement calldata it) internal view returns (bytes4) {
-        if (it.permit.permitted.token != address(usdg)) return WrongToken.selector;
+        if (it.permit.permitted.token != address(usdc)) return WrongToken.selector;
         uint256 cap = it.permit.permitted.amount;
         if (it.surcharge > cap || it.used > cap - it.surcharge) return AmountExceedsCap.selector;
         if (block.timestamp < it.validAfter) return NotYetValid.selector;

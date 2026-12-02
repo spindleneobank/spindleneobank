@@ -132,7 +132,7 @@ describe('balance reservation', () => {
     const { buyerBalances } = await import('../../db/schema');
     await t.db
       .update(buyerBalances)
-      .set({ balanceUsdgMicros: 100n })
+      .set({ balanceUsdcMicros: 100n })
       .where(eq(buyerBalances.buyerId, buyerId));
     await reserve(buyerId, 60n);
     await expect(reserve(buyerId, 41n)).rejects.toMatchObject({ code: 'INSUFFICIENT_BALANCE' });
@@ -142,6 +142,6 @@ describe('balance reservation', () => {
     const charged = await settleCharge(buyerId, 60n, 75n, crypto.randomUUID());
     expect(charged).toBe(60n);
     const [b] = await t.db.select().from(buyerBalances).where(eq(buyerBalances.buyerId, buyerId));
-    expect(b).toMatchObject({ balanceUsdgMicros: 40n, reservedUsdgMicros: 0n });
+    expect(b).toMatchObject({ balanceUsdcMicros: 40n, reservedUsdcMicros: 0n });
   });
 });

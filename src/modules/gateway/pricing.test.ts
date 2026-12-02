@@ -11,7 +11,7 @@ describe('pricing', () => {
   });
 
   test('chat: max rounds up, actual rounds down, max >= actual', () => {
-    const r = rate(1_250_000n); // 1.25 USDG per 1M tokens
+    const r = rate(1_250_000n); // 1.25 USDC per 1M tokens
     // (10 + 5) * 1_250_000 / 1_000_000 = 18.75 -> 19 reserved, 18 charged
     expect(maxCharge({ kind: 'chat', promptTokens: 10, maxTokens: 5 }, r)).toBe(19n);
     expect(actualCharge({ kind: 'chat', promptTokens: 10, completionTokens: 5 }, r)).toBe(18n);

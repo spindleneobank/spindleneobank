@@ -122,7 +122,7 @@ export const foundation: { eyebrow: string; title: string; cards: FoundationCard
         ['COSE', 'JOB'],
         ['ROOT', '01h'],
         ['TDX', 'CC'],
-        ['USDG', 'RHC'],
+        ['USDC', 'RHC'],
       ],
       title: 'Matches the compute lane',
       body: 'Route jobs by GPU capability, lane, VRAM fit, latency, stake and reputation.',
@@ -188,7 +188,7 @@ export const roles: Role[] = [
     bullets: [
       'Chat, embeddings and image endpoints in the API design',
       'Sealed-lane requests use eligible attested GPUs',
-      'USDG balance or per-call x402 payment design',
+      'USDC balance or per-call x402 payment design',
     ],
     image: photo('compute-microprocessor'),
     palette: 'ember',
@@ -220,7 +220,7 @@ export const roles: Role[] = [
     bullets: [
       'Choose the open lane in the request header', // exception: old "Choose sealed or open in the request header"
       'Retrieve the signed receipt for a completed job',
-      'Use a USDG balance or per-call payment flow',
+      'Use a USDC balance or per-call payment flow',
     ],
     image: photo('developer-traces'),
     palette: 'amber',
@@ -233,7 +233,7 @@ export const roles: Role[] = [
     eyebrow: 'Payout choice',
     title: 'One earnings balance. Different payout paths.',
     // exception: old "Route a claim to a wallet, a canonical Stock Token or a virtual card."
-    lead: 'Verified work accrues in USDG. Claim to a wallet, then pick a Stock Token or a virtual card.',
+    lead: 'Verified work accrues in USDC. Claim to a wallet, then pick a Stock Token or a virtual card.',
     bullets: [
       'One shared entitlement across claim routes',
       'Stock quotes show price and impact first',
@@ -241,7 +241,7 @@ export const roles: Role[] = [
     ],
     image: photo('claim-refraction'),
     palette: 'ember',
-    caption: 'Compare USDG, Stock Token and card funding...', // exception: old "…and card claims..."
+    caption: 'Compare USDC, Stock Token and card funding...', // exception: old "…and card claims..."
     flip: false,
     tall: false,
   },

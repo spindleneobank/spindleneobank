@@ -67,7 +67,7 @@ const COMPACT_ZEROS = 4;
 
 export function Money({
   micros,
-  unit = 'USDG',
+  unit = 'USDC',
   fractionDigits = 2,
   exact = false,
   className = '',

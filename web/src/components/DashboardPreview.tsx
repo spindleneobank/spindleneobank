@@ -15,10 +15,10 @@ export function DashboardPreview() {
         ))}
       </aside>
       <div className="sp-dprev-main">
-        <small>USDG ACCOUNT · SAMPLE</small>
+        <small>USDC ACCOUNT · SAMPLE</small>
         <strong>
           <Money micros="1284500000" unit={null} />
-          <em> USDG</em>
+          <em> USDC</em>
         </strong>
         <div className="sp-dprev-bars" aria-hidden="true">
           {[34, 52, 41, 66, 58, 77, 64, 88, 72, 95].map((h, i) => (

@@ -22,9 +22,9 @@ function WhatNext() {
   const go = usePaymentsNav();
   const pref = me.data?.prefs.afterClaim ?? 'keep';
   const opts = [
-    { id: 'keep', title: 'Keep in wallet', text: 'Your USDG stays in your wallet. Nothing more to do.' },
-    { id: 'card', title: 'Fund a card', text: 'Top up your virtual card from this USDG.' },
-    { id: 'stock', title: 'Swap to a Stock Token', text: 'Buy a curated Stock Token with this USDG.' },
+    { id: 'keep', title: 'Keep in wallet', text: 'Your USDC stays in your wallet. Nothing more to do.' },
+    { id: 'card', title: 'Fund a card', text: 'Top up your virtual card from this USDC.' },
+    { id: 'stock', title: 'Swap to a Stock Token', text: 'Buy a curated Stock Token with this USDC.' },
   ] as const;
   return (
     <section className="sd-next">
@@ -100,14 +100,14 @@ function Body({
   let note: string | null = null;
   if (claimable === 0n || chainState) {
     note = belowMin
-      ? `Below the minimum claim of ${formatMicros(min)} USDG. Keep earning.`
+      ? `Below the minimum claim of ${formatMicros(min)} USDC. Keep earning.`
       : BigInt(s.pendingMicros) > 0n
         ? 'Nothing claimable yet. The times above show when your pending earnings unlock.'
         : 'Nothing claimable yet. Earnings land in the next hourly root.';
   } else if (claimable < min) {
-    note = `You can claim from ${formatMicros(min)} USDG. You have ${formatMicros(claimable)} USDG claimable.`;
-  } else if (tooLow) note = `Minimum claim is ${formatMicros(min)} USDG.`;
-  else if (tooMuch) note = `You can claim at most ${formatMicros(claimable)} USDG.`;
+    note = `You can claim from ${formatMicros(min)} USDC. You have ${formatMicros(claimable)} USDC claimable.`;
+  } else if (tooLow) note = `Minimum claim is ${formatMicros(min)} USDC.`;
+  else if (tooMuch) note = `You can claim at most ${formatMicros(claimable)} USDC.`;
   else if (amount === null && text !== '') note = 'Enter an amount with up to 6 decimals.';
 
   const p = proof.data;
@@ -120,7 +120,7 @@ function Body({
         is posted.
       </p>
       <div className="sd-field">
-        <label htmlFor="claim-amount">Amount to claim (USDG)</label>
+        <label htmlFor="claim-amount">Amount to claim (USDC)</label>
         <div className="sd-amount-row">
           <input
             id="claim-amount"
@@ -144,7 +144,7 @@ function Body({
         </div>
       </div>
       <p className="sd-sub">
-        USDG is sent to your wallet first and you pay the gas for the claim. From there you can fund a card or
+        USDC is sent to your wallet first and you pay the gas for the claim. From there you can fund a card or
         swap.
       </p>
       {note ? (
@@ -163,12 +163,12 @@ function Body({
       ) : null}
       {stale ? (
         <p className="sd-warn" role="alert">
-          The claimable amount changed. Lower the amount to {formatMicros(p.claimableMicros)} USDG or less.
+          The claimable amount changed. Lower the amount to {formatMicros(p.claimableMicros)} USDC or less.
         </p>
       ) : null}
       {p && amount !== null && !stale ? (
         <TxButton
-          label={`Claim ${formatMicros(amount)} USDG`}
+          label={`Claim ${formatMicros(amount)} USDC`}
           request={{
             address: env.addresses.claims,
             abi: spindleClaimsAbi,
@@ -186,7 +186,7 @@ function Body({
         />
       ) : (
         <CTA icon="" disabled>
-          Claim {amount !== null && amount > 0n ? `${formatMicros(amount)} USDG` : 'USDG'}
+          Claim {amount !== null && amount > 0n ? `${formatMicros(amount)} USDC` : 'USDC'}
         </CTA>
       )}
     </>

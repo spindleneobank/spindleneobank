@@ -42,7 +42,7 @@ import { memKv } from './testing';
 import { BARRED_KEY, chainDeps, resetPayerCache } from './verify';
 
 const A = {
-  usdg: '0x5fc5360d0400a0fd4f2af552add042d716f1d168' as Address,
+  usdc: '0x5fc5360d0400a0fd4f2af552add042d716f1d168' as Address,
   vault: '0x969aa7de33fdfdab7c11ade6a0288ec79f12fb19' as Address,
   permit2: '0x000000000022d473030f116ddee9f6b43ac78ba3' as Address,
 };
@@ -90,7 +90,7 @@ async function pay(
   const signer = opts.signer ?? payer;
   const td = spindlePaymentTypedData({
     chainId: config.CHAIN_ID,
-    token: A.usdg,
+    token: A.usdc,
     cap: BigInt(acc.amount),
     spender: A.vault,
     nonce: BigInt(e.nonce),
@@ -103,7 +103,7 @@ async function pay(
   const payload = {
     payer: signer.address,
     paymentId: e.paymentId,
-    permit: { permitted: { token: A.usdg, amount: acc.amount }, nonce: e.nonce, deadline: e.deadline },
+    permit: { permitted: { token: A.usdc, amount: acc.amount }, nonce: e.nonce, deadline: e.deadline },
     witness: { paymentId: e.paymentId, surcharge: e.surcharge, validAfter: e.validAfter },
     signature,
   };
@@ -171,7 +171,7 @@ describe('challenge', () => {
     expect(a).toMatchObject({
       scheme: 'exact',
       network: networkFor(config.CHAIN_ID),
-      asset: A.usdg,
+      asset: A.usdc,
       payTo: A.vault,
       amount: '107000',
       maxTimeoutSeconds: 300,
@@ -319,12 +319,12 @@ describe('exact scheme', () => {
 
     chainState.balance = 100_000n;
     c = await challengeFor(100_000n);
-    expect(await code(authorizeWith(await pay(c.body)))).toContain('Insufficient USDG balance');
+    expect(await code(authorizeWith(await pay(c.body)))).toContain('Insufficient USDC balance');
 
     chainState = { ...chainState, balance: 10n ** 9n, allowance: 100_000n };
     resetPayerCache();
     c = await challengeFor(100_000n);
-    expect(await code(authorizeWith(await pay(c.body)))).toContain('Insufficient USDG allowance');
+    expect(await code(authorizeWith(await pay(c.body)))).toContain('Insufficient USDC allowance');
 
     chainState.allowance = 10n ** 9n;
     resetPayerCache();
@@ -342,8 +342,8 @@ describe('exact scheme', () => {
     expect(await rows()).toHaveLength(0);
   });
 
-  test('exposure cap holds across parallel requests (20 USDG default)', async () => {
-    // each payment caps at 6.007 USDG: only 3 fit under $20 even when all 8 race
+  test('exposure cap holds across parallel requests (20 USDC default)', async () => {
+    // each payment caps at 6.007 USDC: only 3 fit under $20 even when all 8 race
     const header = async () => pay((await challengeFor(6_000_000n)).body);
     const headers = await Promise.all(Array.from({ length: 8 }, header));
     const res = await Promise.allSettled(headers.map((h) => authorizeWith(h, 6_000_000n)));
@@ -394,7 +394,7 @@ describe('sessions', () => {
   };
   const sessionCtx = (token: string) => fakeCtx({ 'x-spindle-session': token });
 
-  test('limits: cap <= 5 USDG, ttl <= 3600, cap above the surcharge', async () => {
+  test('limits: cap <= 5 USDC, ttl <= 3600, cap above the surcharge', async () => {
     expect(await code(createSession({ payer: payer.address, capMicros: 5_000_001n, ttlSec: 600 }))).toContain(
       '400:',
     );
@@ -478,7 +478,7 @@ describe('sessions', () => {
       .where(eq(x402Payments.id, a.x402PaymentId as string));
     await x402Provider.reverse(a, 123_000n);
     const [led] = await dbRef.db.select().from(buyerLedger).where(eq(buyerLedger.jobId, a.jobId));
-    expect(led).toMatchObject({ kind: 'refund', usdgMicros: 123_000n });
+    expect(led).toMatchObject({ kind: 'refund', usdcMicros: 123_000n });
     await x402Provider.reverse(a, 123_000n); // idempotent per job
     expect(await dbRef.db.select().from(buyerLedger).where(eq(buyerLedger.jobId, a.jobId))).toHaveLength(1);
     expect((await rows())[0]?.usedMicros).toBe(0n);
@@ -507,7 +507,7 @@ describe('sessions', () => {
     await x402Provider.reverse(a, 123_000n);
     expect((await rows())[0]?.usedMicros).toBe(123_000n); // this is what the chain will collect
     const [led] = await dbRef.db.select().from(buyerLedger).where(eq(buyerLedger.jobId, a.jobId));
-    expect(led).toMatchObject({ kind: 'refund', usdgMicros: 123_000n });
+    expect(led).toMatchObject({ kind: 'refund', usdcMicros: 123_000n });
   });
 
   test('redis counters rebuild from the DB when the key is lost', async () => {
@@ -602,7 +602,7 @@ async function seedClosing(
         deadline: BigInt(nowSec() + 3 * 3600),
         validAfter: BigInt(nowSec() - 60),
         signature: `0x${'ab'.repeat(65)}`,
-        permit: { permitted: { token: A.usdg, amount: '107000' }, nonce: String(i + 1000), deadline: '0' },
+        permit: { permitted: { token: A.usdc, amount: '107000' }, nonce: String(i + 1000), deadline: '0' },
         status: 'closing',
         closedAt: new Date(),
         ...over(i),

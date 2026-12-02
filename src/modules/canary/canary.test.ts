@@ -113,7 +113,7 @@ describe('results, withholds, escalation', () => {
   const earn = (nodeId: string, owner: string, micros: bigint, epoch: bigint | null = null) =>
     t.db
       .insert(earningEvents)
-      .values({ ts: new Date(), nodeId, owner, kind: 'job', usdgMicros: micros, epoch });
+      .values({ ts: new Date(), nodeId, owner, kind: 'job', usdcMicros: micros, epoch });
 
   async function fail(nodeId: string) {
     return recordCanaryResult({
@@ -154,7 +154,7 @@ describe('results, withholds, escalation', () => {
     expect(row?.reputation).toBe(900);
     const w = (await t.db.select().from(earningEvents)).filter((e) => e.kind === 'canary_withhold');
     expect(w).toHaveLength(1);
-    expect(w[0]?.usdgMicros).toBe(-5_000_000n);
+    expect(w[0]?.usdcMicros).toBe(-5_000_000n);
     expect(w[0]?.epoch).toBeNull();
     // L-12: dated with the earliest earning it cancels, so no build can take the earning without the withhold
     const earned = (await t.db.select().from(earningEvents)).filter((e) => e.kind === 'job' && !e.epoch);
@@ -218,7 +218,7 @@ describe('results, withholds, escalation', () => {
     await fail(n.id);
     const r = await fail(n.id);
     expect(r.withheld).toBe(0n);
-    const net = (await t.db.select().from(earningEvents)).reduce((a, e) => a + e.usdgMicros, 0n);
+    const net = (await t.db.select().from(earningEvents)).reduce((a, e) => a + e.usdcMicros, 0n);
     expect(net).toBe(0n);
   });
 

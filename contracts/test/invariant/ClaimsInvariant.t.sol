@@ -7,7 +7,7 @@ import {MockERC20} from "../../src/mocks/MockERC20.sol";
 import {SpindleClaims} from "../../src/SpindleClaims.sol";
 
 contract ClaimsHandler is Test {
-    MockERC20 public usdg;
+    MockERC20 public usdc;
     SpindleClaims public claims;
     address public poster;
     address public guardian;
@@ -24,7 +24,7 @@ contract ClaimsHandler is Test {
     bool public solvencyBroken;
 
     constructor(MockERC20 u, SpindleClaims c, address p, address g) {
-        usdg = u;
+        usdc = u;
         claims = c;
         poster = p;
         guardian = g;
@@ -52,14 +52,14 @@ contract ClaimsHandler is Test {
         c1 += inc1;
         uint64 epoch = nextEpoch + gap;
         // Sometimes under-fund so Insolvent path is exercised.
-        usdg.mint(address(claims), fund);
+        usdc.mint(address(claims), fund);
         bytes32 root = _pair(_leaf(owners[0], c0), _leaf(owners[1], c1));
         uint256 total = c0 + c1;
-        bool shouldRevert = usdg.balanceOf(address(claims)) + claims.totalClaimed() < total;
+        bool shouldRevert = usdc.balanceOf(address(claims)) + claims.totalClaimed() < total;
         vm.prank(poster);
         try claims.postRoot(epoch, root, total) {
             if (shouldRevert) solvencyBroken = true;
-            if (usdg.balanceOf(address(claims)) < total - claims.totalClaimed()) solvencyBroken = true;
+            if (usdc.balanceOf(address(claims)) < total - claims.totalClaimed()) solvencyBroken = true;
             cums[epoch] = [c0, c1];
             epochs.push(epoch);
             nextEpoch = epoch;
@@ -77,7 +77,7 @@ contract ClaimsHandler is Test {
         amount = bound(amount, 0, cum + 1);
         bytes32[] memory proof = new bytes32[](1);
         proof[0] = _leaf(owners[1 - i], other);
-        uint256 before = usdg.balanceOf(owners[i]);
+        uint256 before = usdc.balanceOf(owners[i]);
         vm.prank(owners[i]);
         try claims.claim(epoch, cum, proof, amount) {
             // Invariant 9: a successful claim implies a non-vetoed root past its delay.
@@ -86,7 +86,7 @@ contract ClaimsHandler is Test {
             assertGe(block.timestamp, uint256(at) + DELAY);
             ghostClaimedSum += amount;
             if (cum > maxProven[i]) maxProven[i] = cum;
-            assertEq(usdg.balanceOf(owners[i]) - before, amount);
+            assertEq(usdc.balanceOf(owners[i]) - before, amount);
         } catch {}
     }
 
@@ -111,17 +111,17 @@ contract ClaimsHandler is Test {
 }
 
 contract ClaimsInvariantTest is StdInvariant, Test {
-    MockERC20 usdg;
+    MockERC20 usdc;
     SpindleClaims claims;
     ClaimsHandler handler;
 
     function setUp() public {
         vm.warp(1_000_000);
-        usdg = new MockERC20("USDG", "USDG", 6);
+        usdc = new MockERC20("USDC", "USDC", 6);
         address poster = makeAddr("poster");
         address guardian = makeAddr("guardian");
-        claims = new SpindleClaims(usdg, poster, guardian, 1_000e6, 3600);
-        handler = new ClaimsHandler(usdg, claims, poster, guardian);
+        claims = new SpindleClaims(usdc, poster, guardian, 1_000e6, 3600);
+        handler = new ClaimsHandler(usdc, claims, poster, guardian);
         targetContract(address(handler));
     }
 

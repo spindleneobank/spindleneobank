@@ -4,9 +4,9 @@ import { erc20Abi, FEE_TIERS, factoryAbi, stockAddresses, uniswapV3PoolAbi } fro
 
 const ZERO = '0x0000000000000000000000000000000000000000';
 
-export const minPoolUsdgMicros = () => BigInt(process.env.STOCK_MIN_POOL_USDG ?? '50000') * 1_000_000n;
+export const minPoolUsdcMicros = () => BigInt(process.env.STOCK_MIN_POOL_USDC ?? '50000') * 1_000_000n;
 
-export type PoolInfo = { fee: number; pool: Address; usdgMicros: bigint; liquidity: bigint };
+export type PoolInfo = { fee: number; pool: Address; usdcMicros: bigint; liquidity: bigint };
 
 /** Test seam for the chain reads. */
 export const stockChain: { client: Pick<typeof publicClient, 'getCode' | 'readContract'> } = {
@@ -14,8 +14,8 @@ export const stockChain: { client: Pick<typeof publicClient, 'getCode' | 'readCo
 };
 
 /**
- * Every USDG/token pool across fee tiers, deepest first by in-range `liquidity()`. Raw USDG balance is not a
- * measure of depth: out-of-range USDG can be parked in a pool and taken out again.
+ * Every USDC/token pool across fee tiers, deepest first by in-range `liquidity()`. Raw USDC balance is not a
+ * measure of depth: out-of-range USDC can be parked in a pool and taken out again.
  */
 export async function poolsFor(token: Address): Promise<PoolInfo[]> {
   const a = stockAddresses();
@@ -25,19 +25,19 @@ export async function poolsFor(token: Address): Promise<PoolInfo[]> {
         address: a.factory,
         abi: factoryAbi,
         functionName: 'getPool',
-        args: [a.usdg, token, fee],
+        args: [a.usdc, token, fee],
       });
       if (pool === ZERO) return undefined;
-      const [usdgMicros, liquidity] = await Promise.all([
+      const [usdcMicros, liquidity] = await Promise.all([
         stockChain.client.readContract({
-          address: a.usdg,
+          address: a.usdc,
           abi: erc20Abi,
           functionName: 'balanceOf',
           args: [pool],
         }),
         stockChain.client.readContract({ address: pool, abi: uniswapV3PoolAbi, functionName: 'liquidity' }),
       ]);
-      return { fee, pool: pool.toLowerCase() as Address, usdgMicros, liquidity };
+      return { fee, pool: pool.toLowerCase() as Address, usdcMicros, liquidity };
     }),
   );
   return found
@@ -63,7 +63,7 @@ export type VerifyResult =
       decimals: number;
       poolFee: number;
       poolAddress: string;
-      usdgLiquidityMicros: string;
+      usdcLiquidityMicros: string;
       /** The deepest pool, when it is not the chosen one. */
       deepest?: PoolInfo;
       chosenLiquidity: bigint;
@@ -78,7 +78,7 @@ export async function verifyStockToken(address: string, opts: { fee?: number } =
   if (!/^0x[0-9a-fA-F]{40}$/.test(address)) return { ok: false, reason: 'invalid address' };
   const token = address.toLowerCase() as Address;
   const a = stockAddresses();
-  if (token === a.usdg) return { ok: false, reason: 'token is USDG' };
+  if (token === a.usdc) return { ok: false, reason: 'token is USDC' };
   try {
     const code = await stockChain.client.getCode({ address: token });
     if (!code || code === '0x') return { ok: false, reason: 'no contract code at address' };
@@ -88,11 +88,11 @@ export async function verifyStockToken(address: string, opts: { fee?: number } =
     }
     const pools = await poolsFor(token);
     const deepest = pools[0];
-    if (!deepest) return { ok: false, reason: 'no USDG pool for this token' };
+    if (!deepest) return { ok: false, reason: 'no USDC pool for this token' };
     const chosen = opts.fee === undefined ? deepest : pools.find((p) => p.fee === opts.fee);
-    if (!chosen) return { ok: false, reason: `no USDG pool on fee tier ${opts.fee}` };
-    if (chosen.usdgMicros < minPoolUsdgMicros()) {
-      return { ok: false, reason: `pool USDG liquidity ${chosen.usdgMicros} below minimum` };
+    if (!chosen) return { ok: false, reason: `no USDC pool on fee tier ${opts.fee}` };
+    if (chosen.usdcMicros < minPoolUsdcMicros()) {
+      return { ok: false, reason: `pool USDC liquidity ${chosen.usdcMicros} below minimum` };
     }
     return {
       ok: true,
@@ -100,7 +100,7 @@ export async function verifyStockToken(address: string, opts: { fee?: number } =
       ...meta,
       poolFee: chosen.fee,
       poolAddress: chosen.pool,
-      usdgLiquidityMicros: chosen.usdgMicros.toString(),
+      usdcLiquidityMicros: chosen.usdcMicros.toString(),
       chosenLiquidity: chosen.liquidity,
       ...(deepest.pool === chosen.pool ? {} : { deepest }),
     };

@@ -2345,7 +2345,7 @@
               [
                 "p",
                 { "dir": "auto", "className": "framer-text framer-styles-preset-19rt131" },
-                "Spindle is a GPU compute network design built on Robinhood Chain. Providers register GPU nodes and serve AI jobs in a sealed or open lane. Each job emits a signed receipt and verified earnings accrue in USDG. The payout design offers USDG, canonical Stock Tokens or a virtual card, with split claims supported. This site presents the v1.1 specification and an illustrative dashboard; it does not display live earnings or guarantee demand."
+                "Spindle is a GPU compute network design built on Robinhood Chain. Providers register GPU nodes and serve AI jobs in a sealed or open lane. Each job emits a signed receipt and verified earnings accrue in USDC. The payout design offers USDC, canonical Stock Tokens or a virtual card, with split claims supported. This site presents the v1.1 specification and an illustrative dashboard; it does not display live earnings or guarantee demand."
               ]
             ]
           ]
@@ -2751,7 +2751,7 @@
               [
                 "p",
                 { "dir": "auto", "className": "framer-text framer-styles-preset-19rt131" },
-                "Each completed job emits a COSE receipt signed by the node key. Verification checks the signature, job-to-billing match and measured units before recording USDG earnings. Hourly cumulative Merkle roots support provider claims. A receipt evidences work on the measured stack; it does not prove the AI output was correct."
+                "Each completed job emits a COSE receipt signed by the node key. Verification checks the signature, job-to-billing match and measured units before recording USDC earnings. Hourly cumulative Merkle roots support provider claims. A receipt evidences work on the measured stack; it does not prove the AI output was correct."
               ]
             ]
           ]
@@ -3157,7 +3157,7 @@
               [
                 "p",
                 { "dir": "auto", "className": "framer-text framer-styles-preset-19rt131" },
-                "Verified earnings accrue in USDG. The claim design offers a USDG wallet transfer, a quote for a canonical Stock Token, or a virtual card through a third-party program. Split claims share the same cumulative entitlement. Card regions and terms, as well as Stock Token liquidity and issuer eligibility, determine which route is available."
+                "Verified earnings accrue in USDC. The claim design offers a USDC wallet transfer, a quote for a canonical Stock Token, or a virtual card through a third-party program. Split claims share the same cumulative entitlement. Card regions and terms, as well as Stock Token liquidity and issuer eligibility, determine which route is available."
               ]
             ]
           ]
@@ -3822,7 +3822,7 @@
                             "--framer-text-color": "var(--extracted-r6o4lv, var(--sp-fg-token-36fd4801-1ed5-4456-94b3-71f198c2018f, rgba(243, 218, 205, 1)))"
                           }
                         },
-                        "Each completed job emits a signed receipt. Verified earnings accrue in USDG and enter an hourly Merkle root."
+                        "Each completed job emits a signed receipt. Verified earnings accrue in USDC and enter an hourly Merkle root."
                       ]
                     ]
                   ]
@@ -5080,7 +5080,7 @@
                                             "--framer-text-color": "var(--extracted-r6o4lv, var(--sp-fg-token-36fd4801-1ed5-4456-94b3-71f198c2018f, rgba(243, 218, 205, 1)))"
                                           }
                                         },
-                                        "Each completed job emits a signed receipt. Verified earnings accrue in USDG and enter an hourly Merkle root."
+                                        "Each completed job emits a signed receipt. Verified earnings accrue in USDC and enter an hourly Merkle root."
                                       ]
                                     ]
                                   }
@@ -6228,7 +6228,7 @@
                                     "--framer-text-color": "var(--extracted-r6o4lv, var(--sp-fg-token-36fd4801-1ed5-4456-94b3-71f198c2018f, rgba(243, 218, 205, 1)))"
                                   }
                                 },
-                                "Each completed job emits a signed receipt. Verified earnings accrue in USDG and enter an hourly Merkle root."
+                                "Each completed job emits a signed receipt. Verified earnings accrue in USDC and enter an hourly Merkle root."
                               ]
                             ]
                           ]
@@ -7337,7 +7337,7 @@
                                       "--framer-text-color": "var(--extracted-r6o4lv, var(--sp-fg-token-36fd4801-1ed5-4456-94b3-71f198c2018f, rgba(243, 218, 205, 1)))"
                                     }
                                   },
-                                  "Each completed job emits a signed receipt. Verified earnings accrue in USDG and enter an hourly Merkle root."
+                                  "Each completed job emits a signed receipt. Verified earnings accrue in USDC and enter an hourly Merkle root."
                                 ]
                               ]
                             }
@@ -8523,7 +8523,7 @@
                                           "--framer-text-color": "var(--extracted-r6o4lv, var(--sp-fg-token-36fd4801-1ed5-4456-94b3-71f198c2018f, rgba(243, 218, 205, 1)))"
                                         }
                                       },
-                                      "Each completed job emits a signed receipt. Verified earnings accrue in USDG and enter an hourly Merkle root."
+                                      "Each completed job emits a signed receipt. Verified earnings accrue in USDC and enter an hourly Merkle root."
                                     ]
                                   ]
                                 }
@@ -9678,7 +9678,7 @@
                                     "--framer-text-color": "var(--extracted-r6o4lv, var(--sp-fg-token-36fd4801-1ed5-4456-94b3-71f198c2018f, rgba(243, 218, 205, 1)))"
                                   }
                                 },
-                                "Each completed job emits a signed receipt. Verified earnings accrue in USDG and enter an hourly Merkle root."
+                                "Each completed job emits a signed receipt. Verified earnings accrue in USDC and enter an hourly Merkle root."
                               ]
                             ]
                           ]
@@ -10698,7 +10698,7 @@
                                     "--framer-text-color": "var(--extracted-r6o4lv, var(--sp-fg-token-36fd4801-1ed5-4456-94b3-71f198c2018f, rgba(243, 218, 205, 1)))"
                                   }
                                 },
-                                "Each completed job emits a signed receipt. Verified earnings accrue in USDG and enter an hourly Merkle root."
+                                "Each completed job emits a signed receipt. Verified earnings accrue in USDC and enter an hourly Merkle root."
                               ]
                             ]
                           ]
@@ -11491,7 +11491,7 @@
                         "--framer-text-color": "var(--sp-fg-token-36fd4801-1ed5-4456-94b3-71f198c2018f, rgba(243, 218, 205, 1))"
                       }
                     },
-                    "Spindle connects GPU providers with AI workloads. Jobs leave signed receipts, verified earnings accrue in USDG, and providers choose how to route a claim."
+                    "Spindle connects GPU providers with AI workloads. Jobs leave signed receipts, verified earnings accrue in USDC, and providers choose how to route a claim."
                   ]
                 ]
               ]
@@ -12711,7 +12711,7 @@
                               "fill": "rgba(233, 214, 223, 1)",
                               "fillOpacity": "0.9"
                             },
-                            "USDG"
+                            "USDC"
                           ]
                         ],
                         [
@@ -13957,7 +13957,7 @@
                               "fill": "rgba(233, 214, 223, 1)",
                               "fillOpacity": "0.9"
                             },
-                            "USDG"
+                            "USDC"
                           ]
                         ],
                         [
@@ -15788,7 +15788,7 @@
                               "fill": "rgba(233, 214, 223, 1)",
                               "fillOpacity": "0.9"
                             },
-                            "USDG"
+                            "USDC"
                           ]
                         ],
                         [
@@ -17651,7 +17651,7 @@
                       "--framer-text-color": "var(--sp-fg-token-36fd4801-1ed5-4456-94b3-71f198c2018f, rgba(243, 218, 205, 1))"
                     }
                   },
-                  "The node signs a COSE receipt for each job. Verification checks its signature, job billing and measured units before the work enters the USDG earnings ledger."
+                  "The node signs a COSE receipt for each job. Verification checks its signature, job billing and measured units before the work enters the USDC earnings ledger."
                 ]
               ]
             ],
@@ -23083,7 +23083,7 @@
                                             "--framer-text-color": "var(--extracted-1w3ko1f, rgba(243, 218, 205, 0.4000000059604645))"
                                           }
                                         },
-                                        "USDG"
+                                        "USDC"
                                       ]
                                     ]
                                   ],
@@ -29851,7 +29851,7 @@
                               "--framer-text-color": "var(--extracted-r6o4lv, rgba(243, 218, 205, 1))"
                             }
                           },
-                          "USDG"
+                          "USDC"
                         ]
                       ],
                       [
@@ -30468,7 +30468,7 @@
                       "--framer-text-color": "var(--sp-fg-token-f6a8d8cb-9e85-4bc1-a178-0191b832f963, rgba(243, 218, 205, 0.66))"
                     }
                   },
-                  "Claim USDG, then quote a Stock Token or fund a virtual card."
+                  "Claim USDC, then quote a Stock Token or fund a virtual card."
                 ]
               ]
             ]

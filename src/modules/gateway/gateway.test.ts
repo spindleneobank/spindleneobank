@@ -140,7 +140,7 @@ const post = (
 
 async function balance() {
   const [b] = await t.db.select().from(buyerBalances).where(eq(buyerBalances.buyerId, buyerId));
-  return { balance: b?.balanceUsdgMicros ?? 0n, reserved: b?.reservedUsdgMicros ?? 0n };
+  return { balance: b?.balanceUsdcMicros ?? 0n, reserved: b?.reservedUsdcMicros ?? 0n };
 }
 async function waitFor(pred: () => Promise<boolean>, ms = 5000) {
   const end = Date.now() + ms;
@@ -208,8 +208,8 @@ beforeEach(async () => {
         gpuClass,
         lane: 'open',
         unitKind: unitKind as string,
-        buyerUsdgMicrosPerUnit: buyer as bigint,
-        providerUsdgMicrosPerUnit: provider as bigint,
+        buyerUsdcMicrosPerUnit: buyer as bigint,
+        providerUsdcMicrosPerUnit: provider as bigint,
       })),
     ),
   );
@@ -238,7 +238,7 @@ describe('admission order', () => {
 
   test('insufficient balance -> 402 and no job row', async () => {
     await spawnNode({ onJob: streams(['x']) });
-    await t.db.update(buyerBalances).set({ balanceUsdgMicros: 5n }).where(eq(buyerBalances.buyerId, buyerId));
+    await t.db.update(buyerBalances).set({ balanceUsdcMicros: 5n }).where(eq(buyerBalances.buyerId, buyerId));
     const res = await post('/v1/chat/completions', chatBody);
     expect(res.status).toBe(402);
     expect(((await res.json()) as { error: { code: string } }).error.code).toBe('INSUFFICIENT_BALANCE');
@@ -344,7 +344,7 @@ describe('chat', () => {
     await waitFor(settled);
     expect(await balance()).toEqual({ balance: 999_993n, reserved: 0n });
     const [ledger] = await t.db.select().from(buyerLedger).where(eq(buyerLedger.kind, 'charge'));
-    expect(ledger?.usdgMicros).toBe(-7n);
+    expect(ledger?.usdcMicros).toBe(-7n);
     expect(ledger?.jobId).toBe(jobId);
     const job = await lastJob();
     expect(job).toMatchObject({
@@ -353,7 +353,7 @@ describe('chat', () => {
       promptTokens: 5,
       completionTokens: 2,
     });
-    expect(job?.buyerUsdgMicros).toBe(7n);
+    expect(job?.buyerUsdcMicros).toBe(7n);
     expect(job?.nodeId).not.toBeNull();
   });
 
@@ -515,7 +515,7 @@ describe('release on every failure path', () => {
     const job = await lastJob();
     expect(job?.status).toBe('cancelled');
     // prompt (3 est.) + completion (10 est.) = 13 micros at 1 micro/token
-    expect(job?.buyerUsdgMicros).toBe(13n);
+    expect(job?.buyerUsdcMicros).toBe(13n);
     expect(await balance()).toEqual({ balance: 1_000_000n - 13n, reserved: 0n });
     await waitFor(async () => (nodeHub.getSession(job?.nodeId as string)?.inflight.size ?? 0) === 0);
   });
@@ -524,7 +524,7 @@ describe('release on every failure path', () => {
     const setClass0Rate = () =>
       t.db
         .update(rateCard)
-        .set({ buyerUsdgMicrosPerUnit: 500_000n, providerUsdgMicrosPerUnit: 400_000n })
+        .set({ buyerUsdcMicrosPerUnit: 500_000n, providerUsdcMicrosPerUnit: 400_000n })
         .where(eq(rateCard.gpuClass, 0));
     // 5 prompt + 2 completion tokens: 7 micros at the class-2 rate, floor(3.5) at the class-0 rate
 
@@ -569,7 +569,7 @@ describe('release on every failure path', () => {
     await waitFor(settled);
     const job = await lastJob();
     expect(job?.status).toBe('failed');
-    expect(job?.buyerUsdgMicros).toBe(0n);
+    expect(job?.buyerUsdcMicros).toBe(0n);
     expect(await balance()).toEqual({ balance: 1_000_000n, reserved: 0n });
   });
 
@@ -602,7 +602,7 @@ describe('release on every failure path', () => {
     await p;
     await waitFor(async () => (await lastJob())?.status === 'cancelled');
     await waitFor(settled);
-    expect((await lastJob())?.buyerUsdgMicros).toBe(5n); // 3 prompt + 2 completion (estimated)
+    expect((await lastJob())?.buyerUsdcMicros).toBe(5n); // 3 prompt + 2 completion (estimated)
   });
 });
 
@@ -642,13 +642,13 @@ describe('under-billing guard', () => {
   test('CJK prompt, max_tokens 10, no tokenizer: worst case (1 token per byte + template) is fully covered', async () => {
     const { job, prompt, clamped } = await run('你好，世界！'.repeat(40), 10, (b) => b + 31);
     expect(clamped).toBe(false);
-    expect(job?.buyerUsdgMicros).toBe(BigInt(prompt + 10)); // 1 micro/token, nothing clamped
+    expect(job?.buyerUsdcMicros).toBe(BigInt(prompt + 10)); // 1 micro/token, nothing clamped
   });
 
   test('emoji prompt is covered', async () => {
     const { job, prompt, clamped } = await run('😀🚀'.repeat(50), 10, (b) => b + 31);
     expect(clamped).toBe(false);
-    expect(job?.buyerUsdgMicros).toBe(BigInt(prompt + 10));
+    expect(job?.buyerUsdcMicros).toBe(BigInt(prompt + 10));
   });
 
   test('embeddings code input is covered', async () => {
@@ -668,7 +668,7 @@ describe('under-billing guard', () => {
     const res = await post('/v1/embeddings', { model: 'nomic-embed-text', input: code });
     expect(res.status).toBe(200);
     await waitFor(settled);
-    expect((await lastJob())?.buyerUsdgMicros).toBe(BigInt(bytes + 16));
+    expect((await lastJob())?.buyerUsdcMicros).toBe(BigInt(bytes + 16));
   });
 });
 
@@ -692,13 +692,13 @@ describe('reservation reconciliation', () => {
     // break the books: reserved without a live authorization
     await t.db
       .update(buyerBalances)
-      .set({ reservedUsdgMicros: 25n })
+      .set({ reservedUsdcMicros: 25n })
       .where(eq(buyerBalances.buyerId, buyerId));
     const bad = await checkReservationConsistency();
     expect(bad).toEqual([{ buyerId, reserved: 25n, live: 10n }]);
     await t.db
       .update(buyerBalances)
-      .set({ reservedUsdgMicros: 10n })
+      .set({ reservedUsdcMicros: 10n })
       .where(eq(buyerBalances.buyerId, buyerId));
     expect(await reconcileTerminalAuths(Date.now() + 6 * 60_000)).toBe(1);
     expect((await balance()).reserved).toBe(0n);

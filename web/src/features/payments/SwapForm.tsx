@@ -9,7 +9,7 @@ import { formatMicros } from '../../components/Money';
 import { Skeleton } from '../../components/Skeleton';
 import { TxButton } from '../../components/TxButton';
 import { explorerTx } from '../../config';
-import { useUsdgBalance } from '../card-funding/api';
+import { useUsdcBalance } from '../card-funding/api';
 import { formatUnitsTrim, parseAmount, reviveArgs } from '../card-funding/lib';
 import { Boundary, useNow } from '../shell/ui';
 import { useDebounced, useStockQuote, useStocks } from './queries';
@@ -36,7 +36,7 @@ function Body({
 }) {
   const qc = useQueryClient();
   const now = useNow();
-  const bal = useUsdgBalance();
+  const bal = useUsdcBalance();
   const [tokenAddr, setTokenAddr] = useState(
     stocks.find((s) => s.address.toLowerCase() === initialToken?.toLowerCase())?.address ??
       stocks[0]?.address ??
@@ -105,13 +105,13 @@ function Body({
   return (
     <>
       <p className="sd-sub">
-        Wallet USDG:{' '}
+        Wallet USDC:{' '}
         <strong>
           {!bal.connected
             ? 'connect your wallet'
             : bal.data === undefined
               ? '…'
-              : `${formatMicros(bal.data)} USDG`}
+              : `${formatMicros(bal.data)} USDC`}
         </strong>
         {token && tokenBal.data !== undefined ? (
           <>
@@ -140,7 +140,7 @@ function Body({
         {token ? <small className="sd-sub">{token.name}</small> : null}
       </fieldset>
       <div className="sd-field">
-        <label htmlFor="swap-amount">Spend (USDG)</label>
+        <label htmlFor="swap-amount">Spend (USDC)</label>
         <div className="sd-amount-row">
           <input
             id="swap-amount"
@@ -169,7 +169,7 @@ function Body({
       {!bal.connected ? <p className="sd-warn">Connect your wallet to get a quote.</p> : null}
       {insufficient ? (
         <p className="sd-warn" role="alert">
-          Not enough USDG in your wallet. You have {formatMicros(bal.data ?? 0n)} USDG.
+          Not enough USDC in your wallet. You have {formatMicros(bal.data ?? 0n)} USDC.
         </p>
       ) : null}
 
@@ -179,7 +179,7 @@ function Body({
       {quoteQ.isError && !quoteQ.isFetching ? (
         <p className="sd-warn" role="alert">
           {quoteErr?.code === 'INSUFFICIENT_LIQUIDITY'
-            ? 'Not enough liquidity for this size right now. Try a smaller amount or keep USDG.'
+            ? 'Not enough liquidity for this size right now. Try a smaller amount or keep USDC.'
             : `Could not get a quote. ${quoteQ.error instanceof Error ? quoteQ.error.message : ''}`}{' '}
           <button type="button" className="sd-link" onClick={() => void quoteQ.refetch()}>
             Retry
@@ -214,7 +214,7 @@ function Body({
           {q.warnImpact ? (
             <div className="sd-warn" role="alert">
               <strong>High price impact.</strong> This size moves the pool price by more than 2%. Consider a
-              smaller amount or keeping USDG.
+              smaller amount or keeping USDC.
               <label className="sd-check">
                 <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
                 <span>I understand and want to swap anyway</span>
@@ -232,7 +232,7 @@ function Body({
             <div className="sd-tx-row">
               {q.approve && !approved ? (
                 <TxButton
-                  label="1. Approve USDG"
+                  label="1. Approve USDC"
                   request={{
                     address: q.approve.to as `0x${string}`,
                     abi: erc20Abi,
@@ -281,7 +281,7 @@ export function SwapForm(props: {
       {(list) =>
         list.length === 0 ? (
           <EmptyState icon="swap" title="No Stock Tokens available">
-            No Stock Tokens are enabled right now. Your USDG stays safely in your wallet.
+            No Stock Tokens are enabled right now. Your USDC stays safely in your wallet.
           </EmptyState>
         ) : (
           <Body stocks={list} {...props} />

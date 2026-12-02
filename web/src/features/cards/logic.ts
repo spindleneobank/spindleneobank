@@ -107,8 +107,8 @@ export function describeOp(
         return {
           phase: 'refunded',
           tone: 'warn',
-          title: 'Bridge refunded USDG to your wallet',
-          text: 'The bridge could not fill this payment and returned your USDG. Nothing was lost. Wait for the invoice to expire, then start again.',
+          title: 'Bridge refunded USDC to your wallet',
+          text: 'The bridge could not fill this payment and returned your USDC. Nothing was lost. Wait for the invoice to expire, then start again.',
           live: true,
           canPay: false,
         };
@@ -118,7 +118,7 @@ export function describeOp(
           phase: 'bridging',
           tone: 'info',
           title: 'Bridging…',
-          text: 'Your USDG is on its way to the card provider. Keep this page open or come back later.',
+          text: 'Your USDC is on its way to the card provider. Keep this page open or come back later.',
           live: true,
           canPay: false,
         };
@@ -146,10 +146,10 @@ export function describeOp(
       return {
         phase: 'pay',
         tone: 'warn',
-        title: 'Pay with USDG',
+        title: 'Pay with USDC',
         text: issue
-          ? 'Pay the issue invoice with USDG. Relay converts it for you.'
-          : 'Pay the top-up invoice with USDG. Relay converts it for you.',
+          ? 'Pay the issue invoice with USDC. Relay converts it for you.'
+          : 'Pay the top-up invoice with USDC. Relay converts it for you.',
         live: true,
         canPay: !relay || PAYABLE_RELAY.has(relay.status),
       };
@@ -228,7 +228,7 @@ export function trackerSteps(
   };
   const labels = [
     'Invoice',
-    'Pay with USDG',
+    'Pay with USDC',
     'Bridge',
     op.kind === 'issue' ? 'Issuing' : 'Crediting',
     'Done',

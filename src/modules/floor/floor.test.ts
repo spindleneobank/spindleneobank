@@ -158,9 +158,9 @@ describe('applyFloor', () => {
     const r = await applyFloor(EPOCH, deps());
     expect(r).toMatchObject({ kind: 'paid', nodes: 2, perNodeMicros: 20_000n, paidMicros: 40_000n });
     const pays = await t.db.select().from(floorPayments);
-    expect(pays.map((p) => p.usdgMicros)).toEqual([20_000n, 20_000n]);
+    expect(pays.map((p) => p.usdcMicros)).toEqual([20_000n, 20_000n]);
     const evs = await t.db.select().from(earningEvents);
-    expect(evs.every((e) => e.kind === 'floor' && e.epoch === null && e.usdgMicros === 20_000n)).toBe(true);
+    expect(evs.every((e) => e.kind === 'floor' && e.epoch === null && e.usdcMicros === 20_000n)).toBe(true);
     expect(new Set(evs.map((e) => e.nodeId))).toEqual(new Set([a.id, b.id]));
     // the event timestamp sits inside the hour
     expect(evs[0]?.ts.getTime()).toBe((Number(EPOCH) + 1) * S * 1000 - 1);
@@ -223,7 +223,7 @@ describe('applyFloor', () => {
       unitKind: 'tokens_1m',
       payMode: 'balance',
       status: 'completed',
-      buyerUsdgMicros: 5n,
+      buyerUsdcMicros: 5n,
       createdAt: new Date(Number(EPOCH) * S * 1000),
     });
     expect((await applyFloor(EPOCH, deps())).kind).toBe('paid');
@@ -264,7 +264,7 @@ describe('applyFloor', () => {
       nodeId: crypto.randomUUID(),
       owner: owner(),
       kind: 'job',
-      usdgMicros: 500_000n,
+      usdcMicros: 500_000n,
     });
     pool = 539_999n;
     const r = await applyFloor(EPOCH, deps());
@@ -273,7 +273,7 @@ describe('applyFloor', () => {
     expect(await t.db.select().from(earningEvents).where(eq(earningEvents.kind, 'floor'))).toHaveLength(0);
     const [alert] = await t.db.select().from(kv).where(eq(kv.key, ALERT_KEY));
     expect((alert?.value as { message: string } | undefined)?.message).toContain(
-      'treasury top-up needed: 0.000001 USDG',
+      'treasury top-up needed: 0.000001 USDC',
     );
     expect((await t.db.select().from(auditLog)).map((a) => a.action)).toEqual(['floor.skipped']);
     // retry still insolvent: no second audit row
@@ -292,7 +292,7 @@ describe('applyFloor', () => {
       nodeId: crypto.randomUUID(),
       owner: owner(),
       kind: 'job',
-      usdgMicros: 1_000_000n,
+      usdcMicros: 1_000_000n,
     });
     pool = 100_000n;
     claimed = 950_000n; // owed 50_000, headroom 50_000 >= 20_000

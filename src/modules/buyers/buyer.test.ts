@@ -13,7 +13,7 @@ import { createBuyerRoutes } from './routes';
 import { buyerIdForAddress } from './service';
 
 const VAULT = '0x00000000000000000000000000000000000000aa';
-const USDG = '0x00000000000000000000000000000000000000bb';
+const USDC = '0x00000000000000000000000000000000000000bb';
 let allowance = 0n;
 let t: TestDb;
 let app: Hono<Env>;
@@ -28,7 +28,7 @@ beforeAll(async () => {
   app = new Hono<Env>();
   app.onError(jsonError);
   authRoutes(app);
-  createBuyerRoutes({ vault: () => VAULT, usdg: () => USDG, allowance: async () => allowance })(app);
+  createBuyerRoutes({ vault: () => VAULT, usdc: () => USDC, allowance: async () => allowance })(app);
 });
 afterAll(async () => {
   await t.close();
@@ -44,7 +44,7 @@ describe('GET /v1/app/buyer', () => {
   test('returns address, balances and the x402 status', async () => {
     const s = await createTestSession(ADDR);
     const id = await buyerIdForAddress(ADDR);
-    await t.db.update(buyerBalances).set({ balanceUsdgMicros: 5_000_000n, reservedUsdgMicros: 250_000n });
+    await t.db.update(buyerBalances).set({ balanceUsdcMicros: 5_000_000n, reservedUsdcMicros: 250_000n });
     expect(id).toBeTruthy();
     const res = await app.request('/v1/app/buyer', { headers: s.headers });
     expect(res.status).toBe(200);
@@ -71,7 +71,7 @@ describe('ledger, usage, deposit-call', () => {
       await t.db.insert(buyerLedger).values({
         buyerId,
         kind: 'deposit',
-        usdgMicros: BigInt(i + 1),
+        usdcMicros: BigInt(i + 1),
         txHash: `0x${String(i).repeat(64)}`,
         logIndex: i,
         createdAt: new Date(Date.now() - i * 1000),
@@ -94,15 +94,15 @@ describe('ledger, usage, deposit-call', () => {
     const buyerId = await buyerIdForAddress(ADDR);
     const base = { buyerId, kind: 'chat', unitKind: 'tokens_1m', payMode: 'balance', status: 'completed' };
     await t.db.insert(jobs).values([
-      { ...base, model: 'm1', lane: 'open', units: '10', buyerUsdgMicros: 100n },
-      { ...base, model: 'm1', lane: 'open', units: '5', buyerUsdgMicros: 50n },
-      { ...base, model: 'm2', lane: 'sealed', units: '1', buyerUsdgMicros: 500n },
+      { ...base, model: 'm1', lane: 'open', units: '10', buyerUsdcMicros: 100n },
+      { ...base, model: 'm1', lane: 'open', units: '5', buyerUsdcMicros: 50n },
+      { ...base, model: 'm2', lane: 'sealed', units: '1', buyerUsdcMicros: 500n },
       {
         ...base,
         model: 'old',
         lane: 'open',
         units: '1',
-        buyerUsdgMicros: 9n,
+        buyerUsdcMicros: 9n,
         createdAt: new Date(Date.now() - 20 * 86_400_000),
       },
     ]);
@@ -129,7 +129,7 @@ describe('ledger, usage, deposit-call', () => {
     const a = (await (
       await app.request('/v1/app/buyer/deposit-call?amountMicros=5000000', { headers: s.headers })
     ).json()) as Record<string, { to: string; functionName: string; args: string[] }>;
-    expect(a.approve).toEqual({ to: USDG, functionName: 'approve', args: [VAULT, '5000000'] });
+    expect(a.approve).toEqual({ to: USDC, functionName: 'approve', args: [VAULT, '5000000'] });
     expect(a.deposit).toEqual({ to: VAULT, functionName: 'deposit', args: ['5000000'] });
     allowance = 5_000_000n;
     const b = (await (

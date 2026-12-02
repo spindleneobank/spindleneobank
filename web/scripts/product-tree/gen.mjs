@@ -15,7 +15,7 @@ function normStyle(s) {
 const LM_KIND = [['framer-1aggivb-container', 'badge'], ['framer-86hip0-container', 'button'], ['framer-1gko5oh-container', 'card'], ['framer-1070xoh-container', 'mark'], ['framer-5sml28-container', 'hero']];
 // Approved text exceptions for /product (docs/plan/parity-text-exceptions.md); everything else is verbatim.
 const TEXT = {
-  'Claim USDG, quote a canonical Stock Token, or route a claim to a virtual card.': 'Claim USDG, then quote a Stock Token or fund a virtual card.',
+  'Claim USDC, quote a canonical Stock Token, or route a claim to a virtual card.': 'Claim USDC, then quote a Stock Token or fund a virtual card.',
   'Sealed lane': 'Sealed testing',
   'Sealed jobs require eligible confidential GPUs and attestation. Open jobs are non-sensitive workloads.': 'Sealed jobs (in testing) need confidential GPUs and attestation. Open jobs are non-sensitive workloads.',
 };

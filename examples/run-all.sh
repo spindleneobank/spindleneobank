@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs every example against the dev stack and exits non-zero if any fails.
 #   Needs: dev stack up and bootstrapped, a connected node, SPINDLE_API_KEY (prepaid balance) and
-#   PRIVATE_KEY (an anvil test key holding USDG), plus python3 with `pip install -r requirements.txt` for the Python example.
+#   PRIVATE_KEY (an anvil test key holding USDC), plus python3 with `pip install -r requirements.txt` for the Python example.
 #   Optional: OWNER_ADDRESS, CLAIMS_ADDRESS for verify-receipt.
 set -uo pipefail
 cd "$(dirname "$0")"

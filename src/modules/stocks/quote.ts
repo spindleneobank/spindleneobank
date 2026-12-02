@@ -29,21 +29,21 @@ export function tickDeviationBps(spotTick: number, twapTick: number): number {
 /**
  * Price impact in bps of `amountOut` against the pool mid price (from slot0.sqrtPriceX96),
  * with the LP fee excluded from the comparison (so it measures slippage from trade size only).
- * `usdgIsToken0` is the pool's token ordering. Returns >= 0 (rounding artefacts clamp to 0).
+ * `usdcIsToken0` is the pool's token ordering. Returns >= 0 (rounding artefacts clamp to 0).
  */
 export function priceImpactBps(args: {
   amountIn: bigint;
   amountOut: bigint;
   sqrtPriceX96: bigint;
-  usdgIsToken0: boolean;
+  usdcIsToken0: boolean;
   fee: number;
 }): number {
-  const { amountIn, amountOut, sqrtPriceX96, usdgIsToken0, fee } = args;
+  const { amountIn, amountOut, sqrtPriceX96, usdcIsToken0, fee } = args;
   if (sqrtPriceX96 <= 0n || amountIn <= 0n) return 0;
   const inAfterFee = (amountIn * BigInt(1_000_000 - fee)) / 1_000_000n;
   const sq = sqrtPriceX96 * sqrtPriceX96;
   // price(token1 raw per token0 raw) = sq / 2^192
-  const expected = usdgIsToken0 ? (inAfterFee * sq) >> 192n : (inAfterFee << 192n) / sq;
+  const expected = usdcIsToken0 ? (inAfterFee * sq) >> 192n : (inAfterFee << 192n) / sq;
   if (expected <= 0n) return 0;
   const diff = expected - amountOut;
   if (diff <= 0n) return 0;
@@ -92,7 +92,7 @@ export const chainQuoteDeps = (getStock: QuoteDeps['getStock']): QuoteDeps => ({
       address: a.quoter,
       abi: quoterV2Abi,
       functionName: 'quoteExactInputSingle',
-      args: [{ tokenIn: a.usdg, tokenOut, amountIn, fee, sqrtPriceLimitX96: 0n }],
+      args: [{ tokenIn: a.usdc, tokenOut, amountIn, fee, sqrtPriceLimitX96: 0n }],
     });
     return result[0];
   },
@@ -114,7 +114,7 @@ export const chainQuoteDeps = (getStock: QuoteDeps['getStock']): QuoteDeps => ({
   },
   allowance: (owner, spender) =>
     publicClient.readContract({
-      address: stockAddresses().usdg,
+      address: stockAddresses().usdc,
       abi: erc20Abi,
       functionName: 'allowance',
       args: [owner, spender],
@@ -122,8 +122,8 @@ export const chainQuoteDeps = (getStock: QuoteDeps['getStock']): QuoteDeps => ({
 });
 
 /**
- * Quote USDG -> stock. Only curated, enabled tokens; recipient is always `user`.
- * `amountInMicros` is USDG micros (6 decimals).
+ * Quote USDC -> stock. Only curated, enabled tokens; recipient is always `user`.
+ * `amountInMicros` is USDC micros (6 decimals).
  */
 export async function quote(
   deps: QuoteDeps,
@@ -182,7 +182,7 @@ export async function quote(
     amountIn,
     amountOut,
     sqrtPriceX96: poolState.sqrtPriceX96,
-    usdgIsToken0: poolState.token0 === a.usdg,
+    usdcIsToken0: poolState.token0 === a.usdc,
     fee: row.poolFee,
   });
   const minOut = minOutFor(amountOut, slippageBps);
@@ -198,7 +198,7 @@ export async function quote(
     ...(allowance < amountIn
       ? {
           approve: {
-            to: a.usdg,
+            to: a.usdc,
             functionName: 'approve',
             args: [a.router, amountIn.toString()],
           },
@@ -216,7 +216,7 @@ export async function quote(
             functionName: 'exactInputSingle',
             args: [
               {
-                tokenIn: a.usdg,
+                tokenIn: a.usdc,
                 tokenOut,
                 fee: row.poolFee,
                 recipient: user,

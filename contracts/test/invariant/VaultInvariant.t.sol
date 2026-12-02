@@ -11,7 +11,7 @@ import {IBuyerVault} from "../../src/interfaces/IBuyerVault.sol";
 import {Permit2Sig} from "../utils/Permit2Sig.sol";
 
 contract VaultHandler is Test, Permit2Sig {
-    MockERC20 public usdg;
+    MockERC20 public usdc;
     BuyerVault public vault;
     address public settler;
     uint256 public payerKey = 0xB0B;
@@ -22,7 +22,7 @@ contract VaultHandler is Test, Permit2Sig {
     uint256 public sumSurcharge;
 
     constructor(MockERC20 u, BuyerVault v, address s) {
-        usdg = u;
+        usdc = u;
         vault = v;
         settler = s;
         payer = vm.addr(payerKey);
@@ -49,7 +49,7 @@ contract VaultHandler is Test, Permit2Sig {
         uint256 cap = uint256(used) + surcharge;
         bytes32 id = bytes32(++nonceCtr);
         ISignatureTransfer.PermitTransferFrom memory p = ISignatureTransfer.PermitTransferFrom({
-            permitted: ISignatureTransfer.TokenPermissions({token: address(usdg), amount: cap}),
+            permitted: ISignatureTransfer.TokenPermissions({token: address(usdc), amount: cap}),
             nonce: nonceCtr,
             deadline: block.timestamp + 1 hours
         });
@@ -84,7 +84,7 @@ contract VaultHandler is Test, Permit2Sig {
 }
 
 contract VaultInvariantTest is StdInvariant, Test, Permit2Sig {
-    MockERC20 usdg;
+    MockERC20 usdc;
     BuyerVault vault;
     VaultHandler handler;
     address claims = makeAddr("claims");
@@ -93,21 +93,21 @@ contract VaultInvariantTest is StdInvariant, Test, Permit2Sig {
 
     function setUp() public {
         etchPermit2();
-        usdg = new MockERC20("USDG", "USDG", 6);
-        vault = new BuyerVault(IERC20(address(usdg)), ISignatureTransfer(PERMIT2_ADDR), claims, treasury, settler);
-        handler = new VaultHandler(usdg, vault, settler);
+        usdc = new MockERC20("USDC", "USDC", 6);
+        vault = new BuyerVault(IERC20(address(usdc)), ISignatureTransfer(PERMIT2_ADDR), claims, treasury, settler);
+        handler = new VaultHandler(usdc, vault, settler);
         targetContract(address(handler));
     }
 
     function invariant_vaultHoldsNothing() public view {
-        assertEq(usdg.balanceOf(address(vault)), 0);
+        assertEq(usdc.balanceOf(address(vault)), 0);
     }
 
     function invariant_claimsGetsFloor80() public view {
-        assertEq(usdg.balanceOf(claims), handler.sumFloor80());
+        assertEq(usdc.balanceOf(claims), handler.sumFloor80());
     }
 
     function invariant_treasuryGetsRemainderPlusSurcharge() public view {
-        assertEq(usdg.balanceOf(treasury), handler.sumAmounts() - handler.sumFloor80() + handler.sumSurcharge());
+        assertEq(usdc.balanceOf(treasury), handler.sumAmounts() - handler.sumFloor80() + handler.sumSurcharge());
     }
 }

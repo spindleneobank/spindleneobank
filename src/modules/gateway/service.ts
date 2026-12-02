@@ -220,7 +220,7 @@ export async function releaseJob(jobId: string): Promise<boolean> {
  */
 const defaultOnJobFinished: OnJobFinished = async (jobId) => {
   const [job] = await dbRef.db.select().from(jobs).where(eq(jobs.id, jobId)).limit(1);
-  await settleJob(jobId, job?.buyerUsdgMicros ?? 0n);
+  await settleJob(jobId, job?.buyerUsdcMicros ?? 0n);
 };
 
 let finishedHandler: OnJobFinished = defaultOnJobFinished;
@@ -528,7 +528,7 @@ export async function completeRun(run: JobRun, done: JobDone): Promise<Completed
       units: String(units),
       promptTokens: u.promptTokens,
       completionTokens: u.completionTokens,
-      buyerUsdgMicros: chargeMicros,
+      buyerUsdcMicros: chargeMicros,
       finishedAt: new Date(),
     },
     ['queued', 'dispatched', 'running'],
@@ -568,7 +568,7 @@ export async function cancelRun(
         promptTokens: prompt,
         completionTokens: completion,
         units: String(prompt + completion),
-        buyerUsdgMicros: charge,
+        buyerUsdcMicros: charge,
         finishedAt: new Date(),
         error: reason,
       },
@@ -670,7 +670,7 @@ export async function listModels(): Promise<ModelListing[]> {
     .select({
       lane: rateCard.lane,
       unitKind: rateCard.unitKind,
-      min: sql<string>`min(${rateCard.buyerUsdgMicrosPerUnit})`,
+      min: sql<string>`min(${rateCard.buyerUsdcMicrosPerUnit})`,
     })
     .from(rateCard)
     .where(eq(rateCard.day, day))
@@ -780,9 +780,9 @@ export async function reconcileTerminalAuths(now = Date.now()): Promise<number> 
     if (!job || ['queued', 'dispatched', 'running'].includes(job.status)) continue;
     if (now - (job.finishedAt?.getTime() ?? 0) < TERMINAL_AUTH_GRACE_MS) continue;
     try {
-      if (job.status === 'completed' && job.buyerUsdgMicros > 0n) {
+      if (job.status === 'completed' && job.buyerUsdcMicros > 0n) {
         logger.warn({ jobId: job.id }, 'reaper settling a completed job whose charge was never settled');
-        await settleJob(job.id, job.buyerUsdgMicros);
+        await settleJob(job.id, job.buyerUsdcMicros);
       } else {
         await releaseJob(job.id);
       }
@@ -806,7 +806,7 @@ export async function checkReservationConsistency(): Promise<
   const bad: { buyerId: string; reserved: bigint; live: bigint }[] = [];
   for (const r of rows) {
     const l = live.get(r.buyerId) ?? 0n;
-    if (r.reservedUsdgMicros !== l) bad.push({ buyerId: r.buyerId, reserved: r.reservedUsdgMicros, live: l });
+    if (r.reservedUsdcMicros !== l) bad.push({ buyerId: r.buyerId, reserved: r.reservedUsdcMicros, live: l });
   }
   for (const b of bad) {
     logger.error(

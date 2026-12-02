@@ -12,7 +12,7 @@ export const ROOT_BUILD_DELAY_MS = 120_000;
 
 export const meteringSettings = {
   epochSeconds: config.EPOCH_SECONDS,
-  minClaimMicros: BigInt(config.CLAIM_MIN_USDG_MICROS),
+  minClaimMicros: BigInt(config.CLAIM_MIN_USDC_MICROS),
 };
 
 const big = (v: unknown): bigint =>
@@ -22,11 +22,11 @@ export async function earningsSummary(owner: string, now: Date = new Date()) {
   const o = owner.toLowerCase();
   const db = dbRef.db;
   const [{ total } = { total: 0 }] = await db
-    .select({ total: sql<string>`coalesce(sum(${earningEvents.usdgMicros}), 0)` })
+    .select({ total: sql<string>`coalesce(sum(${earningEvents.usdcMicros}), 0)` })
     .from(earningEvents)
     .where(eq(earningEvents.owner, o));
   const [{ claimed } = { claimed: 0 }] = await db
-    .select({ claimed: sql<string>`coalesce(sum(${claims.amountUsdgMicros}), 0)` })
+    .select({ claimed: sql<string>`coalesce(sum(${claims.amountUsdcMicros}), 0)` })
     .from(claims)
     .where(and(eq(claims.owner, o), eq(claims.status, 'confirmed')));
   const [latest] = await db
@@ -45,7 +45,7 @@ export async function earningsSummary(owner: string, now: Date = new Date()) {
   const cumulativeAt = async (epoch: bigint | undefined) => {
     if (epoch === undefined) return 0n;
     const [bal] = await db
-      .select({ c: epochBalances.cumulativeUsdgMicros })
+      .select({ c: epochBalances.cumulativeUsdcMicros })
       .from(epochBalances)
       .where(and(eq(epochBalances.owner, o), eq(epochBalances.epoch, epoch)));
     return bal?.c ?? 0n;
@@ -112,9 +112,9 @@ export async function earningsSeries(owner: string, range: SeriesRange, now: Dat
   const interval = range === '7d' ? sql`interval '1 hour'` : sql`interval '1 day'`;
   const rows = await dbRef.db.execute<{ bucket: Date; job: string; floor: string; slash: string }>(sql`
     select time_bucket(${interval}, ts) as bucket,
-      coalesce(sum(usdg_micros) filter (where kind in ('job','x402_reversal')), 0)::text as job,
-      coalesce(sum(usdg_micros) filter (where kind = 'floor'), 0)::text as floor,
-      coalesce(sum(usdg_micros) filter (where kind in ('slash','canary_withhold','ban_withhold')), 0)::text as slash
+      coalesce(sum(usdc_micros) filter (where kind in ('job','x402_reversal')), 0)::text as job,
+      coalesce(sum(usdc_micros) filter (where kind = 'floor'), 0)::text as floor,
+      coalesce(sum(usdc_micros) filter (where kind in ('slash','canary_withhold','ban_withhold')), 0)::text as slash
     from earning_events
     where owner = ${o} and ts >= ${from.toISOString()}::timestamptz and ts <= ${now.toISOString()}::timestamptz
     group by 1 order by 1`);
@@ -136,7 +136,7 @@ type LedgerRow = {
   node_id: string;
   job_id: string | null;
   kind: string;
-  usdg_micros: string;
+  usdc_micros: string;
   epoch: string | null;
 };
 
@@ -168,7 +168,7 @@ export async function earningsLedger(owner: string, q: { cursor?: string; limit:
     : sql``;
   const rows = [
     ...(await dbRef.db.execute<LedgerRow>(sql`
-    select ${TS_KEY} as ts_key, node_id, job_id, kind, usdg_micros::text as usdg_micros, epoch::text as epoch
+    select ${TS_KEY} as ts_key, node_id, job_id, kind, usdc_micros::text as usdc_micros, epoch::text as epoch
     from earning_events where owner = ${o} ${after}
     order by ts desc, node_id desc, kind desc, coalesce(job_id, ${NIL_UUID}::uuid) desc
     limit ${q.limit + 1}`)),
@@ -182,7 +182,7 @@ export async function earningsLedger(owner: string, q: { cursor?: string; limit:
       nodeId: r.node_id,
       jobId: r.job_id,
       kind: r.kind as EarningKind,
-      micros: r.usdg_micros,
+      micros: r.usdc_micros,
       epoch: r.epoch === null ? null : Number(r.epoch),
     })),
     nextCursor:
@@ -207,14 +207,14 @@ export function csvCell(v: string | number | bigint | null | undefined): string 
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-export const STATEMENT_HEADER = 'ts,node_id,job_id,kind,usdg_micros,epoch';
+export const STATEMENT_HEADER = 'ts,node_id,job_id,kind,usdc_micros,epoch';
 
 export async function statementCsv(owner: string, from?: Date, to?: Date): Promise<string> {
   const o = owner.toLowerCase();
   const lo = from ? sql`and ts >= ${from.toISOString()}::timestamptz` : sql``;
   const hi = to ? sql`and ts <= ${to.toISOString()}::timestamptz` : sql``;
   const rows = await dbRef.db.execute<LedgerRow>(sql`
-    select ${TS_KEY} as ts_key, node_id, job_id, kind, usdg_micros::text as usdg_micros, epoch::text as epoch
+    select ${TS_KEY} as ts_key, node_id, job_id, kind, usdc_micros::text as usdc_micros, epoch::text as epoch
     from earning_events where owner = ${o} ${lo} ${hi} order by ts asc, node_id, kind, job_id`);
   const lines = [STATEMENT_HEADER];
   for (const r of rows) {
@@ -224,7 +224,7 @@ export async function statementCsv(owner: string, from?: Date, to?: Date): Promi
         csvCell(r.node_id),
         csvCell(r.job_id),
         csvCell(r.kind),
-        csvCell(BigInt(r.usdg_micros)),
+        csvCell(BigInt(r.usdc_micros)),
         csvCell(r.epoch === null ? null : BigInt(r.epoch)),
       ].join(','),
     );

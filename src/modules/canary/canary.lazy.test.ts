@@ -153,7 +153,7 @@ describe('canaries against real N1 job runners', () => {
     const { n, id, owner } = await agent(true);
     await t.db
       .insert(earningEvents)
-      .values({ ts: new Date(), nodeId: id, owner, kind: 'job', usdgMicros: 7_000_000n });
+      .values({ ts: new Date(), nodeId: id, owner, kind: 'job', usdcMicros: 7_000_000n });
     for (let i = 0; i < 5; i++) {
       expect(await sendCanary(target(id))).not.toBeNull();
       await n.waitFor(() => n.jobs.length === (i + 1) * 2); // each failure is retried at once
@@ -167,7 +167,7 @@ describe('canaries against real N1 job runners', () => {
     const [node] = await t.db.select().from(nodes).where(eq(nodes.id, id));
     expect(node?.status).toBe('suspended');
     expect(node?.reputation).toBe(900); // one failure event, at the fifth confirmed failure
-    const net = (await t.db.select().from(earningEvents)).reduce((a, e) => a + e.usdgMicros, 0n);
+    const net = (await t.db.select().from(earningEvents)).reduce((a, e) => a + e.usdcMicros, 0n);
     expect(net).toBe(0n); // withheld exactly what was earned, never more
     expect(
       (await t.db.select().from(earningEvents)).filter((e) => e.kind === 'canary_withhold'),
@@ -184,7 +184,7 @@ describe('canaries against real N1 job runners', () => {
     expect(
       js.every(
         (j) =>
-          j.isCanary && j.payMode === 'canary' && j.buyerUsdgMicros === 0n && j.providerUsdgMicros === 0n,
+          j.isCanary && j.payMode === 'canary' && j.buyerUsdcMicros === 0n && j.providerUsdcMicros === 0n,
       ),
     ).toBe(true);
 

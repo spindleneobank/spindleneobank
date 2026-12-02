@@ -20,7 +20,7 @@ import {
   registerHouseNode,
   seedEth,
   seedSpdl,
-  seedUsdg,
+  seedUsdc,
   waitForAnvil,
   warmFork,
 } from './lib/chain';
@@ -74,11 +74,11 @@ async function main() {
   if (!dep) throw new Error(`deployment file missing after deploy: ${DEPLOYMENT_FILE}`);
   const a = dep.addresses;
 
-  const usdg = await seedUsdg();
+  const usdc = await seedUsdc();
   log(
-    usdg.method === 'none'
-      ? 'USDG: accounts 0-9 already hold 10,000'
-      : `USDG: topped up ${usdg.accounts} accounts via ${usdg.method}`,
+    usdc.method === 'none'
+      ? 'USDC: accounts 0-9 already hold 10,000'
+      : `USDC: topped up ${usdc.accounts} accounts via ${usdc.method}`,
   );
   log(`ETH: topped up ${await seedEth()} accounts to 10 ETH`);
   log(`MockSPDL: minted for ${await seedSpdl(a.spdl)} accounts`);
@@ -88,7 +88,7 @@ async function main() {
 
   // env files
   const backendChanged = updateEnvFile(BACKEND_ENV_DEV, {
-    USDG_ADDRESS: lc(a.usdg),
+    USDC_ADDRESS: lc(a.usdc),
     PERMIT2_ADDRESS: lc(a.permit2),
     ERC8004_IDENTITY_ADDRESS: lc(a.erc8004Identity),
     UNISWAP_V3_FACTORY: lc(KNOWN.UNISWAP_V3_FACTORY),
@@ -119,7 +119,7 @@ async function main() {
   const webChanged = updateEnvFile(WEB_ENV_DEV, {
     VITE_CHAIN_ID: String(DEV_CHAIN_ID),
     VITE_RPC_URL: 'http://127.0.0.1:7245',
-    VITE_USDG_ADDRESS: getAddress(a.usdg),
+    VITE_USDC_ADDRESS: getAddress(a.usdc),
     VITE_PERMIT2_ADDRESS: getAddress(a.permit2),
     VITE_SPDL_ADDRESS: getAddress(a.spdl),
     VITE_REGISTRY_ADDRESS: getAddress(a.registry),
@@ -145,7 +145,7 @@ async function main() {
         address: KNOWN.UNISWAP_V3_FACTORY,
         abi: poolAbi,
         functionName: 'getPool',
-        args: [KNOWN.NVDA, KNOWN.USDG, 500],
+        args: [KNOWN.NVDA, KNOWN.USDC, 500],
       }),
     ]);
     stock = {
@@ -178,7 +178,7 @@ async function main() {
 
 function summary(a: Record<string, Address>, deployBlock: number) {
   const rows: [string, string][] = [
-    ['USDG (real, fork)', a.usdg as string],
+    ['USDC (real, fork)', a.usdc as string],
     ['SPDL (MockERC20)', a.spdl as string],
     ['SpindleRegistry', a.registry as string],
     ['SpindleStaking', a.staking as string],

@@ -5,10 +5,10 @@ import {ISignatureTransfer} from "permit2/src/interfaces/ISignatureTransfer.sol"
 
 /// @notice Prepaid deposits and x402 Permit2 settlement with an on-chain 80/20 split.
 interface IBuyerVault {
-    /// @param permit Permit2 permit; `permitted.token` must be USDG and `permitted.amount` is the cap.
+    /// @param permit Permit2 permit; `permitted.token` must be USDC and `permitted.amount` is the cap.
     /// @param payer Signer of the permit.
     /// @param paymentId Gateway payment id (bound in the witness).
-    /// @param surcharge Surcharge in USDG micros (bound in the witness), routed only to the treasury.
+    /// @param surcharge Surcharge in USDC micros (bound in the witness), routed only to the treasury.
     /// @param validAfter Earliest settlement timestamp (bound in the witness).
     /// @param used Price actually charged (<= cap - surcharge); chosen by the settler.
     /// @param signature Payer's Permit2 witness signature.

@@ -12,7 +12,7 @@ import {ISpindleRegistry} from "../src/interfaces/ISpindleRegistry.sol";
 import {MockERC20} from "../src/mocks/MockERC20.sol";
 import {RelayStubDepository} from "../src/dev/RelayStubDepository.sol";
 
-/// @notice Deploys Registry -> Staking -> Claims -> Vault. Env: USDG, PERMIT2, SPDL, ERC8004_IDENTITY,
+/// @notice Deploys Registry -> Staking -> Claims -> Vault. Env: USDC, PERMIT2, SPDL, ERC8004_IDENTITY,
 /// TREASURY, KEEPER, GUARDIAN, SLASHER, SLASH_RECIPIENT, MIN_STAKE_0..4, MAX_EPOCH_INCREASE, CLAIM_DELAY,
 /// optional DEPLOY_DEV_STUBS (MockERC20 SPDL if unset + RelayStubDepository), FORK, ALLOW_MAINNET, COMMIT.
 /// NO_STAKING=1 skips SpindleStaking (no SPDL yet): SPDL, SLASHER and MIN_STAKE_* are then ignored and the
@@ -20,7 +20,7 @@ import {RelayStubDepository} from "../src/dev/RelayStubDepository.sol";
 /// Registry, Claims and Vault never reference it.
 contract Deploy is Script {
     struct Params {
-        address usdg;
+        address usdc;
         address permit2;
         address spdl;
         address identity;
@@ -48,7 +48,7 @@ contract Deploy is Script {
         }
 
         Params memory p;
-        p.usdg = vm.envAddress("USDG");
+        p.usdc = vm.envAddress("USDC");
         p.permit2 = vm.envAddress("PERMIT2");
         p.spdl = noStaking ? address(0) : vm.envOr("SPDL", address(0));
         p.identity = vm.envAddress("ERC8004_IDENTITY");
@@ -91,8 +91,8 @@ contract Deploy is Script {
                 )
             );
         }
-        claims = address(new SpindleClaims(IERC20(p.usdg), p.keeper, p.guardian, p.maxEpochIncrease, p.claimDelay));
-        vault = address(new BuyerVault(IERC20(p.usdg), ISignatureTransfer(p.permit2), claims, p.treasury, p.keeper));
+        claims = address(new SpindleClaims(IERC20(p.usdc), p.keeper, p.guardian, p.maxEpochIncrease, p.claimDelay));
+        vault = address(new BuyerVault(IERC20(p.usdc), ISignatureTransfer(p.permit2), claims, p.treasury, p.keeper));
         vm.stopBroadcast();
 
         _write(p, mins, deployBlock, isFork);
@@ -100,7 +100,7 @@ contract Deploy is Script {
 
     function _write(Params memory p, uint256[5] memory mins, uint256 deployBlock, bool isFork) private {
         string memory a = "addresses";
-        vm.serializeAddress(a, "usdg", p.usdg);
+        vm.serializeAddress(a, "usdc", p.usdc);
         vm.serializeAddress(a, "permit2", p.permit2);
         vm.serializeAddress(a, "spdl", p.spdl);
         vm.serializeAddress(a, "erc8004Identity", p.identity);

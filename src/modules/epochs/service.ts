@@ -16,7 +16,7 @@ export { CLAIM_DELAY_MS };
 export const epochSettings = {
   treesDir: config.TREES_DIR,
   epochSeconds: config.EPOCH_SECONDS,
-  claimMinMicros: BigInt(config.CLAIM_MIN_USDG_MICROS),
+  claimMinMicros: BigInt(config.CLAIM_MIN_USDC_MICROS),
 };
 
 export function treeFile(epoch: bigint | number): string {
@@ -65,7 +65,7 @@ export async function latestEpochView() {
   return {
     epoch: Number(row.epoch),
     root: row.root,
-    totalEarned: row.totalEarnedUsdgMicros.toString(),
+    totalEarned: row.totalEarnedUsdcMicros.toString(),
     postedAt: row.postedAt ? row.postedAt.toISOString() : null,
     txHash: row.txHash,
     claimableAt: row.postedAt ? new Date(row.postedAt.getTime() + CLAIM_DELAY_MS).toISOString() : null,
@@ -105,7 +105,7 @@ export async function listEpochs(q: { cursor?: string; limit: number }) {
     items: page.map((r) => ({
       epoch: Number(r.epoch),
       root: r.root,
-      totalEarned: r.totalEarnedUsdgMicros.toString(),
+      totalEarned: r.totalEarnedUsdcMicros.toString(),
       owners: r.owners,
       status: r.status as EpochStatus,
       waitingFor:

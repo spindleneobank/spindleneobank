@@ -157,11 +157,11 @@ export const onJobFinished: OnJobFinished = async (jobId, done, view) => {
       else {
         // already settled elsewhere (reaper): keep what was really charged, else the gateway's provisional charge
         const [led] = await tx
-          .select({ n: sql<string>`coalesce(sum(-${buyerLedger.usdgMicros}), 0)` })
+          .select({ n: sql<string>`coalesce(sum(-${buyerLedger.usdcMicros}), 0)` })
           .from(buyerLedger)
           .where(and(eq(buyerLedger.jobId, jobId), eq(buyerLedger.kind, 'charge')));
         const fromLedger = BigInt(led?.n ?? 0);
-        charged = fromLedger > 0n ? fromLedger : job.buyerUsdgMicros;
+        charged = fromLedger > 0n ? fromLedger : job.buyerUsdcMicros;
         alreadySettled = true;
         keepEarning = fromLedger > 0n;
       }
@@ -183,7 +183,7 @@ export const onJobFinished: OnJobFinished = async (jobId, done, view) => {
         owner: node.owner,
         jobId,
         kind: 'job',
-        usdgMicros: provider,
+        usdcMicros: provider,
       });
     }
 
@@ -200,8 +200,8 @@ export const onJobFinished: OnJobFinished = async (jobId, done, view) => {
     await tx
       .update(jobs)
       .set({
-        buyerUsdgMicros: charged,
-        providerUsdgMicros: provider,
+        buyerUsdcMicros: charged,
+        providerUsdcMicros: provider,
         units: String(units),
         promptTokens: counts.p,
         completionTokens: counts.c,
@@ -264,7 +264,7 @@ export async function receiptView(jobId: string) {
     .limit(1);
   if (!row) throw new AppError('NOT_FOUND', 'Receipt not found.');
   const [ev] = await dbRef.db
-    .select({ epoch: earningEvents.epoch, usdgMicros: earningEvents.usdgMicros })
+    .select({ epoch: earningEvents.epoch, usdcMicros: earningEvents.usdcMicros })
     .from(earningEvents)
     .where(and(eq(earningEvents.jobId, jobId), eq(earningEvents.kind, 'job')))
     .limit(1);
@@ -273,7 +273,7 @@ export async function receiptView(jobId: string) {
     owner: row.n.owner,
     buyerId: row.j.buyerId,
     earning: ev
-      ? { providerMicros: ev.usdgMicros.toString(), epoch: ev.epoch === null ? null : Number(ev.epoch) }
+      ? { providerMicros: ev.usdcMicros.toString(), epoch: ev.epoch === null ? null : Number(ev.epoch) }
       : null,
     view: {
       jobId,
@@ -300,7 +300,7 @@ export const REPORT_WINDOW_MS = 7 * 24 * 3600_000;
 /** A job can be reported once, for a week after it ran, if the buyer was charged for it. */
 export async function canReportJob(jobId: string, now = Date.now()): Promise<boolean> {
   const [job] = await dbRef.db
-    .select({ charged: jobs.buyerUsdgMicros, createdAt: jobs.createdAt, reportId: jobReports.id })
+    .select({ charged: jobs.buyerUsdcMicros, createdAt: jobs.createdAt, reportId: jobReports.id })
     .from(jobs)
     .leftJoin(jobReports, eq(jobReports.jobId, jobs.id))
     .where(eq(jobs.id, jobId));
@@ -380,7 +380,7 @@ export async function listAppReceipts(
       gpu: n?.gpuModel ?? null,
       units: j.units,
       unitKind: j.unitKind as 'tokens_1m' | 'image' | 'job' | 'gpu_hour',
-      providerMicros: j.providerUsdgMicros.toString(),
+      providerMicros: j.providerUsdcMicros.toString(),
       status: j.status as 'completed',
       verified: verified ?? null,
       createdAt: j.createdAt.toISOString(),

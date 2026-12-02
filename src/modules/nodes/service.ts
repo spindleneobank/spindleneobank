@@ -280,7 +280,7 @@ export async function toNodeViews(rows: NodeRow[]) {
     db
       .select({
         nodeId: earningEvents.nodeId,
-        total: sql<string>`coalesce(sum(${earningEvents.usdgMicros}), 0)::text`,
+        total: sql<string>`coalesce(sum(${earningEvents.usdcMicros}), 0)::text`,
       })
       .from(earningEvents)
       .where(and(inArray(earningEvents.nodeId, ids), gt(earningEvents.ts, since)))

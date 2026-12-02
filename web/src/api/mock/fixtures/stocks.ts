@@ -58,13 +58,13 @@ export const stockFixtures: MockFixtures = {
       feeBps: st.poolFee / 100,
       minOut: minOut.toString(),
       warnImpact: impact > 200,
-      approve: { to: env.addresses.usdg, functionName: 'approve', args: [ROUTER, amountIn.toString()] },
+      approve: { to: env.addresses.usdc, functionName: 'approve', args: [ROUTER, amountIn.toString()] },
       swap: {
         to: ROUTER,
         functionName: 'exactInputSingle',
         args: [
           {
-            tokenIn: env.addresses.usdg,
+            tokenIn: env.addresses.usdc,
             tokenOut: st.address,
             fee: st.poolFee,
             recipient: readMockSession()?.address,

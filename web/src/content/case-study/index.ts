@@ -91,7 +91,7 @@ export const FLOWS: Flow[] = [
       },
       {
         t: 'p',
-        text: 'The provider installs the Docker node agent. It benchmarks GPU capability, creates a node key and registers through a wallet signature. The scheduler matches suitable jobs by lane, VRAM fit, latency, stake and reputation. Completed jobs produce signed receipts; verified work accrues in USDG and enters the next cumulative receipt epoch.',
+        text: 'The provider installs the Docker node agent. It benchmarks GPU capability, creates a node key and registers through a wallet signature. The scheduler matches suitable jobs by lane, VRAM fit, latency, stake and reputation. Completed jobs produce signed receipts; verified work accrues in USDC and enters the next cumulative receipt epoch.',
       },
       {
         t: 'h4',
@@ -99,7 +99,7 @@ export const FLOWS: Flow[] = [
       },
       {
         t: 'p',
-        text: 'The intended outcome is one view from node registration through job verification and hourly receipt roots. There are two compute lanes in the design and USDG is the unit of earnings. This is a specification walkthrough, with no live node count, utilization promise or projected income.',
+        text: 'The intended outcome is one view from node registration through job verification and hourly receipt roots. There are two compute lanes in the design and USDC is the unit of earnings. This is a specification walkthrough, with no live node count, utilization promise or projected income.',
       },
     ],
     aside: [
@@ -126,7 +126,7 @@ export const FLOWS: Flow[] = [
         text: 'compute lanes in the design',
       },
       {
-        strong: 'USDG',
+        strong: 'USDC',
         text: 'unit of earnings',
       },
       {
@@ -147,8 +147,8 @@ export const FLOWS: Flow[] = [
       src: '/assets/slots/GUZy1dO4RlAYlvm1ZIjM84DSQ.svg',
       alt: 'ShopFlow logo',
     },
-    cardTitle: 'A Provider’s Choice of USDG, Stock Token or Virtual Card After Claiming',
-    title: 'A Provider’s Choice of USDG, Stock Token or Virtual Card Claim Routes',
+    cardTitle: 'A Provider’s Choice of USDC, Stock Token or Virtual Card After Claiming',
+    title: 'A Provider’s Choice of USDC, Stock Token or Virtual Card Claim Routes',
     hero: {
       src: '/assets/stock/translucent-ribbons-web-v10.webp',
       alt: 'Colorful Abstract CGI Artwork',
@@ -168,7 +168,7 @@ export const FLOWS: Flow[] = [
       },
       {
         t: 'p',
-        text: 'Illustrative flow: a GPU provider has verified USDG earnings and wants to choose a payout destination. Selling a separate earnings token is not part of the proposed flow. The provider instead claims USDG to a wallet, then compares a Stock Token swap and virtual card funding, subject to route conditions.',
+        text: 'Illustrative flow: a GPU provider has verified USDC earnings and wants to choose a payout destination. Selling a separate earnings token is not part of the proposed flow. The provider instead claims USDC to a wallet, then compares a Stock Token swap and virtual card funding, subject to route conditions.',
       },
       {
         t: 'img',
@@ -182,7 +182,7 @@ export const FLOWS: Flow[] = [
       },
       {
         t: 'p',
-        text: 'The claim service builds the selected route against the provider’s cumulative Merkle entitlement. The stock route checks the curated stock list and shows price impact before signing. The card step spends claimed USDG on-chain before issuance, tracks the request by claim ID and is designed to refund USDG after issuance failure. Each step is its own wallet action.',
+        text: 'The claim service builds the selected route against the provider’s cumulative Merkle entitlement. The stock route checks the curated stock list and shows price impact before signing. The card step spends claimed USDC on-chain before issuance, tracks the request by claim ID and is designed to refund USDC after issuance failure. Each step is its own wallet action.',
       },
       {
         t: 'h4',

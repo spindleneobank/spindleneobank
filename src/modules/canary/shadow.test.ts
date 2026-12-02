@@ -100,7 +100,7 @@ describe('runShadowCheck', () => {
     const jobId = await makeCanaryJob(n.id);
     await t.db
       .update(jobs)
-      .set({ isCanary: false, status: 'completed', buyerUsdgMicros: opts.charged ?? 1000n })
+      .set({ isCanary: false, status: 'completed', buyerUsdcMicros: opts.charged ?? 1000n })
       .where(eq(jobs.id, jobId));
     await t.db.insert(receipts).values({
       jobId,
@@ -221,7 +221,7 @@ describe('judging shadow results apart from canaries', () => {
       const jobId = await makeCanaryJob(n.id);
       await t.db
         .update(jobs)
-        .set({ isCanary: false, status: 'completed', buyerUsdgMicros: 1000n })
+        .set({ isCanary: false, status: 'completed', buyerUsdcMicros: 1000n })
         .where(eq(jobs.id, jobId));
       await t.db
         .insert(receipts)

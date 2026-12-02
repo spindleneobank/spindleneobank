@@ -17,13 +17,13 @@ const STAGES = [
     name: 'Work recorded',
     status: '03 / RECEIPT',
     detail: 'The node signs a COSE receipt for the job.',
-    output: 'receipt.cose → verification → USDG ledger',
+    output: 'receipt.cose → verification → USDC ledger',
   },
   {
     name: 'Epoch recorded',
     status: '04 / CLAIM',
     detail: 'Verified work enters the hourly Merkle root.',
-    output: 'Claim USDG to your wallet · then card or swap',
+    output: 'Claim USDC to your wallet · then card or swap',
   },
 ] as const;
 

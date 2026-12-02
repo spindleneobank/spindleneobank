@@ -36,7 +36,7 @@ export async function runShadowCheck(check: ShadowCheck): Promise<HouseVerdict['
     .innerJoin(receipts, eq(receipts.jobId, jobs.id))
     .where(eq(jobs.id, check.jobId));
   // only paid jobs with a good receipt: a bad receipt is already handled, and earned nothing
-  if (!row?.verified || row.isHouse || row.job.buyerUsdgMicros <= 0n) return 'skipped';
+  if (!row?.verified || row.isHouse || row.job.buyerUsdcMicros <= 0n) return 'skipped';
 
   let result: HouseVerdict;
   if (check.kind === 'embeddings') result = await compareEmbeddings(check);

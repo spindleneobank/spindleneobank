@@ -77,9 +77,9 @@ export const chainDeps = {
     if (hit && Date.now() - hit.at < CHAIN_READ_TTL_MS) return hit.v;
     const a = x402Addresses();
     const [balance, allowance] = await Promise.all([
-      publicClient.readContract({ address: a.usdg, abi: erc20Abi, functionName: 'balanceOf', args: [payer] }),
+      publicClient.readContract({ address: a.usdc, abi: erc20Abi, functionName: 'balanceOf', args: [payer] }),
       publicClient.readContract({
-        address: a.usdg,
+        address: a.usdc,
         abi: erc20Abi,
         functionName: 'allowance',
         args: [payer, a.permit2],
@@ -235,7 +235,7 @@ export async function verifyAndOpen(i: OpenInput): Promise<{ id: string }> {
   }
   const typedData = spindlePaymentTypedData({
     chainId: config.CHAIN_ID,
-    token: a.usdg,
+    token: a.usdc,
     cap: i.cap,
     spender: a.vault,
     nonce: i.nonce,
@@ -273,8 +273,8 @@ export async function verifyAndOpen(i: OpenInput): Promise<{ id: string }> {
         `Unsettled x402 exposure would exceed the limit (${max} micros). Use an API key or wait for settlement.`,
       );
     }
-    if (chain.balance < exposure + i.cap) throw refuse('Insufficient USDG balance for this payment.');
-    if (chain.allowance < exposure + i.cap) throw refuse('Insufficient USDG allowance to Permit2.');
+    if (chain.balance < exposure + i.cap) throw refuse('Insufficient USDC balance for this payment.');
+    if (chain.allowance < exposure + i.cap) throw refuse('Insufficient USDC allowance to Permit2.');
     const [ins] = await tx
       .insert(x402Payments)
       .values({
@@ -288,7 +288,7 @@ export async function verifyAndOpen(i: OpenInput): Promise<{ id: string }> {
         validAfter: i.validAfter,
         signature: i.signature,
         permit: {
-          permitted: { token: a.usdg, amount: i.cap.toString() },
+          permitted: { token: a.usdc, amount: i.cap.toString() },
           nonce: i.nonce.toString(),
           deadline: i.deadline.toString(),
           ...(i.permitExtra ?? {}),

@@ -55,7 +55,7 @@ describe('/v1/app/me', () => {
     let r = await app.request('/v1/app/me', { headers: s.headers });
     expect(await r.json()).toEqual({ address: ADDR, prefs: {}, isAdmin: false, buyer: null });
     const id = await ensureBuyer(t.db, ADDR);
-    await t.db.update(buyerBalances).set({ balanceUsdgMicros: 5_000_000n });
+    await t.db.update(buyerBalances).set({ balanceUsdcMicros: 5_000_000n });
     settings.adminAddresses = [ADDR];
     r = await app.request('/v1/app/me', { headers: s.headers });
     expect(await r.json()).toEqual({
@@ -125,7 +125,7 @@ describe('/v1/network/stats', () => {
     await t.db.insert(epochs).values({
       epoch: 7n,
       root: `0x${'1'.repeat(64)}`,
-      totalEarnedUsdgMicros: 1n,
+      totalEarnedUsdcMicros: 1n,
       owners: 1,
       treePath: '7.json',
       status: 'posted',
@@ -154,7 +154,7 @@ describe('GET /v1/epochs', () => {
       [1n, 2n, 3n].map((epoch) => ({
         epoch,
         root: `0x${'2'.repeat(64)}`,
-        totalEarnedUsdgMicros: 100n * epoch,
+        totalEarnedUsdcMicros: 100n * epoch,
         owners: Number(epoch),
         treePath: `${epoch}.json`,
         status: epoch === 3n ? 'built' : 'posted',

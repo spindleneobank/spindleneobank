@@ -28,7 +28,7 @@ const lower = (a: string) => a.toLowerCase() as `0x${string}`;
 
 export function stockAddresses() {
   return {
-    usdg: lower(config.USDG_ADDRESS ?? KNOWN.USDG),
+    usdc: lower(config.USDC_ADDRESS ?? KNOWN.USDC),
     factory: lower(config.UNISWAP_V3_FACTORY ?? KNOWN.UNISWAP_V3_FACTORY),
     quoter: lower(config.UNISWAP_V3_QUOTER ?? PINNED.QUOTER),
     router: lower(config.UNISWAP_V3_ROUTER ?? PINNED.ROUTER),

@@ -21,7 +21,7 @@ export const HEADER_NAV: HeaderNavEntry[] = [
       { label: 'AI builders', note: 'Choose your compute lane', to: '/solutions', hash: 'ai-builders' },
       { label: 'Node operators', note: 'Manage verified work', to: '/solutions', hash: 'node-operators' },
       { label: 'Developers', note: 'Build with the API', to: '/developers' },
-      { label: 'Payout choice', note: 'USDG, stocks or a card', to: '/solutions', hash: 'claims' },
+      { label: 'Payout choice', note: 'USDC, stocks or a card', to: '/solutions', hash: 'claims' },
     ],
   },
   { kind: 'link', label: 'Compute lanes', to: '/compute-lanes' },

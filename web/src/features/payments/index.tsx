@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useAuth } from '../../auth/useAuth';
 import { formatMicros } from '../../components/Money';
 import { PixelIcon } from '../../components/PixelIcon';
-import { useUsdgBalance } from '../card-funding/api';
+import { useUsdcBalance } from '../card-funding/api';
 import { PageHead } from '../shell/ui';
 import { ClaimForm } from './ClaimForm';
 import { FundForm } from './FundForm';
@@ -37,14 +37,14 @@ export default function PaymentsTab() {
   const search = usePaymentsSearch();
   const go = usePaymentsNav();
   const auth = useAuth();
-  const bal = useUsdgBalance();
+  const bal = useUsdcBalance();
   const action: Action = search.action ?? 'claim';
   const setOp = (op: string | undefined) => go({ action, op }, true);
 
   return (
     <div className="sd-overview sd-payments">
       <PageHead eyebrow="PAYMENTS" line1="Turn earnings" line2="into money.">
-        Claim USDG to your wallet, then fund your card or swap to a Stock Token. You sign and pay gas for
+        Claim USDC to your wallet, then fund your card or swap to a Stock Token. You sign and pay gas for
         every step.
       </PageHead>
       <div className="sd-pay-bar">
@@ -60,30 +60,30 @@ export default function PaymentsTab() {
             </button>
           ))}
         </div>
-        <span className="sd-sub" data-testid="wallet-usdg">
-          Wallet USDG:{' '}
+        <span className="sd-sub" data-testid="wallet-usdc">
+          Wallet USDC:{' '}
           <strong>
             {!auth.address
               ? 'wallet not connected'
               : bal.data === undefined
                 ? '…'
-                : `${formatMicros(bal.data)} USDG`}
+                : `${formatMicros(bal.data)} USDC`}
           </strong>
         </span>
       </div>
 
       {action === 'claim' ? (
-        <Panel eyebrow="STEP 1" title="Claim USDG">
+        <Panel eyebrow="STEP 1" title="Claim USDC">
           <ClaimForm />
         </Panel>
       ) : null}
       {action === 'card' ? (
-        <Panel eyebrow="WALLET USDG TO CARD" title="Fund card">
+        <Panel eyebrow="WALLET USDC TO CARD" title="Fund card">
           <FundForm opId={search.op} onOp={setOp} onReset={() => setOp(undefined)} />
         </Panel>
       ) : null}
       {action === 'swap' ? (
-        <Panel eyebrow="WALLET USDG TO STOCK TOKEN" title="Swap to stock">
+        <Panel eyebrow="WALLET USDC TO STOCK TOKEN" title="Swap to stock">
           <SwapForm />
         </Panel>
       ) : null}

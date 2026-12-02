@@ -27,7 +27,7 @@ function ReceiveDialog({ open, onClose, address }: { open: boolean; onClose: () 
   }, [open, address]);
   return (
     <Dialog open={open} onClose={onClose} title="Receive">
-      <p>Send USDG on Robinhood Chain to this address. Other networks are not supported.</p>
+      <p>Send USDC on Robinhood Chain to this address. Other networks are not supported.</p>
       <div className="sd-qr">
         {qr ? (
           <img src={qr} alt="QR code of your wallet address" width={220} height={220} />
@@ -64,7 +64,7 @@ function Balance() {
     <section className="sd-box sd-balance">
       <div className="sd-box-top">
         <span className="sd-mono">
-          <PixelIcon name="wallet" size={18} /> USDG ACCOUNT
+          <PixelIcon name="wallet" size={18} /> USDC ACCOUNT
         </span>
         <button
           type="button"
@@ -361,7 +361,7 @@ export default function OverviewTab() {
           <span>
             <PixelIcon name="payouts" size={25} />
             <b>CHOOSE</b>
-            <small>USDG, stock tokens or a card</small>
+            <small>USDC, stock tokens or a card</small>
           </span>
         </div>
       </div>

@@ -24,7 +24,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: 'description',
         content:
-          'Spindle connects GPU supply to AI demand, records verified work, and pays providers in USDG.',
+          'Spindle connects GPU supply to AI demand, records verified work, and pays providers in USDC.',
       },
       { name: 'theme-color', content: '#0e0c12' },
     ],

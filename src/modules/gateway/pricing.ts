@@ -9,7 +9,7 @@ export const TOKENS_PER_UNIT = 1_000_000n;
 
 export interface Rate {
   unitKind: UnitKind;
-  /** Buyer price in USDG micros per unit (`tokens_1m`: per 1M tokens; `image`: per image). */
+  /** Buyer price in USDC micros per unit (`tokens_1m`: per 1M tokens; `image`: per image). */
   buyerMicrosPerUnit: bigint;
   providerMicrosPerUnit: bigint;
 }
@@ -62,8 +62,8 @@ export async function buyerRate(
   if (!row) return null;
   return {
     unitKind,
-    buyerMicrosPerUnit: row.buyerUsdgMicrosPerUnit,
-    providerMicrosPerUnit: row.providerUsdgMicrosPerUnit,
+    buyerMicrosPerUnit: row.buyerUsdcMicrosPerUnit,
+    providerMicrosPerUnit: row.providerUsdcMicrosPerUnit,
   };
 }
 

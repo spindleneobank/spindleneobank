@@ -13,7 +13,7 @@ import {
 
 const pk = process.env.PRIVATE_KEY as `0x${string}` | undefined;
 if (!pk)
-  throw new Error('set PRIVATE_KEY (a wallet holding USDG and a little ETH for the one-time approval)');
+  throw new Error('set PRIVATE_KEY (a wallet holding USDC and a little ETH for the one-time approval)');
 const account = privateKeyToAccount(pk);
 
 try {
@@ -28,7 +28,7 @@ try {
     `402 challenge: cap ${accept.amount} micros (surcharge ${accept.extra.surcharge}), pay to ${accept.payTo}`,
   );
 
-  // 2. One-time Permit2 approval of USDG (a normal transaction, you pay gas).
+  // 2. One-time Permit2 approval of USDC (a normal transaction, you pay gas).
   const chainId = Number(accept.network.split(':')[1]);
   const approval = await ensurePermit2Allowance(
     account,

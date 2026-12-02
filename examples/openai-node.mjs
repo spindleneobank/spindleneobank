@@ -18,7 +18,7 @@ try {
   const jobId = response.headers.get('x-spindle-job-id');
   console.log(data.choices[0].message.content);
   console.log('job', jobId, 'receipt', response.headers.get('x-spindle-receipt'));
-  console.log('charge (micros USDG)', response.headers.get('x-spindle-charge-micros'), data.spindle);
+  console.log('charge (micros USDC)', response.headers.get('x-spindle-charge-micros'), data.spindle);
   if (!jobId) throw new Error('missing X-Spindle-Job-Id');
 
   // Stream. The final chunk carries usage and spindle:{ jobId, chargeMicros, receiptUrl }.

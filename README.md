@@ -13,17 +13,17 @@
 
 ---
 
-Spindle connects GPU supply to AI demand, records verified work, and pays providers in USDG. Buyers call an
+Spindle connects GPU supply to AI demand, records verified work, and pays providers in USDC. Buyers call an
 OpenAI-compatible API. Independent nodes serve the jobs and sign a receipt for each one. Verified work is
 committed on-chain each epoch, and providers claim their earnings from an owner-less contract.
-- **OpenAI-compatible API**: chat completions, streaming and embeddings. Pay with an API key and a USDG balance,
+- **OpenAI-compatible API**: chat completions, streaming and embeddings. Pay with an API key and a USDC balance,
   or per call with [x402](https://www.x402.org/).
 - **Signed receipts**: every job carries a COSE-signed receipt that anyone can verify and prove against the epoch's
   Merkle root.
 - **Node agent**: runs behind NAT, serves inference from Ollama or vLLM, and builds its image on the operator's own
   machine.
 - **On-chain settlement**: buyer payments are split on arrival, epoch roots are posted under a guardian veto
-  window, and providers claim USDG with a Merkle proof. No contract is upgradeable, owned or pausable.
+  window, and providers claim USDC with a Merkle proof. No contract is upgradeable, owned or pausable.
 
 ## Links
 
@@ -43,12 +43,12 @@ including constructor arguments, is in [`contracts/deployments/4663.json`](contr
 | Contract          | Address                                                                                                                                  | Role                                                                                     |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `SpindleRegistry` | [`0xED53E157d8d48Fd951381ebD7E664f708070cE90`](https://robinhoodchain.blockscout.com/address/0xED53E157d8d48Fd951381ebD7E664f708070cE90) | Binds each node key to its owner wallet; the node key consents with an EIP-712 signature |
-| `SpindleClaims`   | [`0xbb51Cc9A45b9669329356e38a2d81B4436eA798b`](https://robinhoodchain.blockscout.com/address/0xbb51Cc9A45b9669329356e38a2d81B4436eA798b) | Cumulative Merkle payouts: epoch roots, guardian veto window, USDG claims                |
+| `SpindleClaims`   | [`0xbb51Cc9A45b9669329356e38a2d81B4436eA798b`](https://robinhoodchain.blockscout.com/address/0xbb51Cc9A45b9669329356e38a2d81B4436eA798b) | Cumulative Merkle payouts: epoch roots, guardian veto window, USDC claims                |
 | `BuyerVault`      | [`0x0F2D643BDdD6662ddB01991e6bF97eD2904932b3`](https://robinhoodchain.blockscout.com/address/0x0F2D643BDdD6662ddB01991e6bF97eD2904932b3) | Takes buyer deposits and x402 settlements, splits them 80/20 to claims and treasury      |
 
 `SpindleStaking` ($SPDL staking per node) is in this repository but is not deployed yet.
 
-**Parameters**: claim delay 1 hour; maximum increase per epoch root 5,000 USDG.
+**Parameters**: claim delay 1 hour; maximum increase per epoch root 5,000 USDC.
 
 **Role holders**, fixed at deploy (what each role can and can't do is in [`SECURITY.md`](SECURITY.md#privileged-roles)):
 
@@ -62,7 +62,7 @@ including constructor arguments, is in [`contracts/deployments/4663.json`](contr
 
 | Contract          | Address                                                                                                                                  |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| USDG              | [`0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168`](https://robinhoodchain.blockscout.com/address/0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168) |
+| USDC              | [`0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168`](https://robinhoodchain.blockscout.com/address/0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168) |
 | Permit2           | [`0x000000000022D473030F116dDEE9F6B43aC78BA3`](https://robinhoodchain.blockscout.com/address/0x000000000022D473030F116dDEE9F6B43aC78BA3) |
 | ERC-8004 Identity | [`0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`](https://robinhoodchain.blockscout.com/address/0x8004A169FB4a3325136EB29fA0ceB6D2e539a432) |
 

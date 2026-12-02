@@ -10,7 +10,7 @@ import {IBuyerVault} from "../../src/interfaces/IBuyerVault.sol";
 import {Permit2Sig} from "../utils/Permit2Sig.sol";
 
 contract VaultTest is Test, Permit2Sig {
-    MockERC20 usdg;
+    MockERC20 usdc;
     BuyerVault vault;
     address claims = makeAddr("claims");
     address treasury = makeAddr("treasury");
@@ -25,12 +25,12 @@ contract VaultTest is Test, Permit2Sig {
 
     function setUp() public virtual {
         etchPermit2();
-        usdg = new MockERC20("USDG", "USDG", 6);
-        vault = new BuyerVault(IERC20(address(usdg)), ISignatureTransfer(PERMIT2_ADDR), claims, treasury, settler);
+        usdc = new MockERC20("USDC", "USDC", 6);
+        vault = new BuyerVault(IERC20(address(usdc)), ISignatureTransfer(PERMIT2_ADDR), claims, treasury, settler);
         payer = vm.addr(payerKey);
-        usdg.mint(payer, 1_000_000e6);
+        usdc.mint(payer, 1_000_000e6);
         vm.prank(payer);
-        usdg.approve(PERMIT2_ADDR, type(uint256).max);
+        usdc.approve(PERMIT2_ADDR, type(uint256).max);
         vm.warp(1_800_000_000);
     }
 
@@ -39,7 +39,7 @@ contract VaultTest is Test, Permit2Sig {
         returns (IBuyerVault.Settlement memory it)
     {
         ISignatureTransfer.PermitTransferFrom memory p = ISignatureTransfer.PermitTransferFrom({
-            permitted: ISignatureTransfer.TokenPermissions({token: address(usdg), amount: cap}),
+            permitted: ISignatureTransfer.TokenPermissions({token: address(usdc), amount: cap}),
             nonce: ++nonceCtr,
             deadline: block.timestamp + 1 hours
         });
@@ -67,31 +67,31 @@ contract VaultTest is Test, Permit2Sig {
     }
 
     function _noFunds() internal view {
-        assertEq(usdg.balanceOf(address(vault)), 0);
+        assertEq(usdc.balanceOf(address(vault)), 0);
     }
 
     // ---- deposits
     function test_deposit_split8020() public {
         vm.startPrank(payer);
-        usdg.approve(address(vault), 1001);
+        usdc.approve(address(vault), 1001);
         vm.expectEmit(true, true, false, true);
         emit Deposited(payer, payer, 1001, 800, 201);
         vault.deposit(1001);
         vm.stopPrank();
-        assertEq(usdg.balanceOf(claims), 800);
-        assertEq(usdg.balanceOf(treasury), 201);
+        assertEq(usdc.balanceOf(claims), 800);
+        assertEq(usdc.balanceOf(treasury), 201);
         _noFunds();
     }
 
     function test_depositFor_creditsBuyer() public {
         address buyer = makeAddr("buyer");
         vm.startPrank(payer);
-        usdg.approve(address(vault), 100e6);
+        usdc.approve(address(vault), 100e6);
         vm.expectEmit(true, true, false, true);
         emit Deposited(buyer, payer, 100e6, 80e6, 20e6);
         vault.depositFor(buyer, 100e6);
         vm.stopPrank();
-        assertEq(usdg.balanceOf(payer), 1_000_000e6 - 100e6);
+        assertEq(usdc.balanceOf(payer), 1_000_000e6 - 100e6);
     }
 
     function test_deposit_zeroReverts() public {
@@ -104,20 +104,20 @@ contract VaultTest is Test, Permit2Sig {
     function testFuzz_depositSplit(uint128 amount) public {
         amount = uint128(bound(amount, 1, 1_000_000e6));
         vm.startPrank(payer);
-        usdg.approve(address(vault), amount);
+        usdc.approve(address(vault), amount);
         vault.deposit(amount);
         vm.stopPrank();
         uint256 toClaims = uint256(amount) * 8000 / 10000;
-        assertEq(usdg.balanceOf(claims), toClaims);
-        assertEq(usdg.balanceOf(treasury), amount - toClaims);
+        assertEq(usdc.balanceOf(claims), toClaims);
+        assertEq(usdc.balanceOf(treasury), amount - toClaims);
         _noFunds();
     }
 
     // ---- settle
     function test_settle_exactScheme() public {
         _settle(_item(bytes32(uint256(1)), 1_050_000, 50_000, 0, 1_000_000));
-        assertEq(usdg.balanceOf(claims), 800_000);
-        assertEq(usdg.balanceOf(treasury), 250_000);
+        assertEq(usdc.balanceOf(claims), 800_000);
+        assertEq(usdc.balanceOf(treasury), 250_000);
         _noFunds();
     }
 
@@ -129,21 +129,21 @@ contract VaultTest is Test, Permit2Sig {
 
     function test_settle_sessionUsedLessThanCap() public {
         _settle(_item(bytes32(uint256(2)), 5_000_000, 20_000, 0, 1_234_567));
-        assertEq(usdg.balanceOf(claims), uint256(1_234_567) * 8000 / 10000);
-        assertEq(usdg.balanceOf(payer), 1_000_000e6 - 1_234_567 - 20_000);
+        assertEq(usdc.balanceOf(claims), uint256(1_234_567) * 8000 / 10000);
+        assertEq(usdc.balanceOf(payer), 1_000_000e6 - 1_234_567 - 20_000);
         _noFunds();
     }
 
     function test_settle_surchargeToTreasury() public {
         _settle(_item(bytes32(uint256(3)), 1_100, 100, 0, 1_000));
-        assertEq(usdg.balanceOf(claims), 800);
-        assertEq(usdg.balanceOf(treasury), 200 + 100);
+        assertEq(usdc.balanceOf(claims), 800);
+        assertEq(usdc.balanceOf(treasury), 200 + 100);
     }
 
     function test_settle_usedZeroStillTakesSurcharge() public {
         _settle(_item(bytes32(uint256(4)), 100_000, 30_000, 0, 0));
-        assertEq(usdg.balanceOf(claims), 0);
-        assertEq(usdg.balanceOf(treasury), 30_000);
+        assertEq(usdc.balanceOf(claims), 0);
+        assertEq(usdc.balanceOf(treasury), 30_000);
         _noFunds();
     }
 
@@ -159,7 +159,7 @@ contract VaultTest is Test, Permit2Sig {
         it.surcharge = 50;
         _expectFail(it.paymentId, bytes4(keccak256("InvalidSigner()")));
         _settle(it);
-        assertEq(usdg.balanceOf(treasury), 0);
+        assertEq(usdc.balanceOf(treasury), 0);
     }
 
     function test_settle_tamperedPaymentIdFails() public {
@@ -167,14 +167,14 @@ contract VaultTest is Test, Permit2Sig {
         it.paymentId = bytes32(uint256(8));
         _expectFail(it.paymentId, bytes4(keccak256("InvalidSigner()")));
         _settle(it);
-        assertEq(usdg.balanceOf(claims), 0);
+        assertEq(usdc.balanceOf(claims), 0);
     }
 
     function test_settle_overCapFails() public {
         IBuyerVault.Settlement memory it = _item(bytes32(uint256(9)), 2000, 100, 0, 1901);
         _expectFail(it.paymentId, IBuyerVault.AmountExceedsCap.selector);
         _settle(it);
-        assertEq(usdg.balanceOf(claims), 0);
+        assertEq(usdc.balanceOf(claims), 0);
     }
 
     function test_settle_surchargeAboveCapDoesNotOverflow() public {
@@ -195,10 +195,10 @@ contract VaultTest is Test, Permit2Sig {
         IBuyerVault.Settlement memory it = _item(bytes32(uint256(10)), 2000, 100, block.timestamp + 100, 1000);
         _expectFail(it.paymentId, IBuyerVault.NotYetValid.selector);
         _settle(it);
-        assertEq(usdg.balanceOf(claims), 0);
+        assertEq(usdc.balanceOf(claims), 0);
         vm.warp(block.timestamp + 100);
         _settle(it);
-        assertEq(usdg.balanceOf(claims), 800);
+        assertEq(usdc.balanceOf(claims), 800);
     }
 
     function test_settle_replayFails() public {
@@ -206,7 +206,7 @@ contract VaultTest is Test, Permit2Sig {
         _settle(it);
         _expectFail(it.paymentId, bytes4(keccak256("InvalidNonce()")));
         _settle(it);
-        assertEq(usdg.balanceOf(claims), 800);
+        assertEq(usdc.balanceOf(claims), 800);
     }
 
     function test_settle_expiredDeadlineFails() public {
@@ -219,12 +219,12 @@ contract VaultTest is Test, Permit2Sig {
     function test_settle_insufficientAllowanceFails() public {
         IBuyerVault.Settlement memory it = _item(bytes32(uint256(13)), 2000, 100, 0, 1000);
         vm.prank(payer);
-        usdg.approve(PERMIT2_ADDR, 0);
+        usdc.approve(PERMIT2_ADDR, 0);
         // OZ ERC20 reverts with ERC20InsufficientAllowance inside Permit2's SafeTransferLib -> TRANSFER_FROM_FAILED
         vm.expectEmit(true, true, false, false);
         emit SettleFailed(it.paymentId, payer, bytes4(0));
         _settle(it);
-        assertEq(usdg.balanceOf(claims), 0);
+        assertEq(usdc.balanceOf(claims), 0);
     }
 
     function test_settle_batchContinuesAfterFailure() public {
@@ -241,8 +241,8 @@ contract VaultTest is Test, Permit2Sig {
         emit Settled(a[2].paymentId, payer, 1000, 100);
         vm.prank(settler);
         vault.settle(a);
-        assertEq(usdg.balanceOf(claims), 1600);
-        assertEq(usdg.balanceOf(treasury), 2 * 300);
+        assertEq(usdc.balanceOf(claims), 1600);
+        assertEq(usdc.balanceOf(treasury), 2 * 300);
         _noFunds();
     }
 

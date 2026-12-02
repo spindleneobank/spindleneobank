@@ -222,7 +222,7 @@ const headersFor = (jobId: string) => ({ [HEADER_JOB_ID]: jobId, [HEADER_RECEIPT
 async function complete(run: SealedRun, done: JobDone, startedAt: Date): Promise<bigint> {
   const rate = run.rate() as Rate;
   const charge = provisionalCharge(run, done, rate, startedAt);
-  await updateJob(run.jobId, { status: 'completed', buyerUsdgMicros: charge, finishedAt: new Date() }, [
+  await updateJob(run.jobId, { status: 'completed', buyerUsdcMicros: charge, finishedAt: new Date() }, [
     'queued',
     'dispatched',
     'running',

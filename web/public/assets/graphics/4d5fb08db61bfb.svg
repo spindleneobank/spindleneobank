@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 915" width="1600" height="915" role="img" aria-labelledby="title desc">
 <title id="title">Spindle neobank dashboard preview</title>
-<desc id="desc">An illustrative account workspace with a USDG balance, an Orchid metal card, signed compute activity and an account breakdown. Sample values, no live funds.</desc>
+<desc id="desc">An illustrative account workspace with a USDC balance, an Orchid metal card, signed compute activity and an account breakdown. Sample values, no live funds.</desc>
 <defs><clipPath id="preview-edge"><rect x="1" y="1" width="1598" height="913" rx="23" /></clipPath><linearGradient id="balance-paper" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4e9d9" /><stop offset="1" stop-color="#e9cdbd" /></linearGradient></defs>
 <g clip-path="url(#preview-edge)"><rect width="1600" height="915" fill="#151219" />
 <rect x="0" y="0" width="1600" height="84" fill="#17141c" />
@@ -38,12 +38,12 @@
 <text x="1058" y="197" fill="#b8abbf" font-size="14" font-weight="400" letter-spacing="0" font-family="Arial, sans-serif">Choose where it takes you next.</text>
 <rect x="44" y="245" width="827" height="285" rx="16" fill="url(#balance-paper)" />
 <g transform="translate(72 267) scale(0.71875)" color="#4c3548" shape-rendering="crispEdges"><path d="M4 7H23V10H27V26H4ZM4 10H23M18 16H27M18 16V22H27" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" /><g fill="#df8b77"><rect x="21" y="18" width="3" height="2" fill="inherit" /></g></g>
-<text x="106" y="283" fill="#604e58" font-size="10" font-weight="400" letter-spacing="1.6" font-family="IBM Plex Mono, monospace">USDG ACCOUNT</text>
+<text x="106" y="283" fill="#604e58" font-size="10" font-weight="400" letter-spacing="1.6" font-family="IBM Plex Mono, monospace">USDC ACCOUNT</text>
 <g transform="translate(817 266) scale(0.65625)" color="#604e58" shape-rendering="crispEdges"><path d="M11 6H5V27H26V21M17 4H28V15M14 18H17V15H20V12H23V9H26V6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" /></g>
 <text x="73" y="324" fill="#7d6668" font-size="14" font-weight="400" letter-spacing="0" font-family="Arial, sans-serif">Available to claim</text>
 <text x="69" y="392" fill="#2a2029" font-size="69" font-weight="400" letter-spacing="-3" font-family="Arial, sans-serif">32.40</text>
-<text x="274" y="388" fill="#7d6668" font-size="17" font-weight="400" letter-spacing="1.6" font-family="IBM Plex Mono, monospace">USDG</text>
-<text x="74" y="420" fill="#7f6668" font-size="11" font-weight="400" letter-spacing="0" font-family="Arial, sans-serif">Illustrative account · 48.62 USDG total earnings</text>
+<text x="274" y="388" fill="#7d6668" font-size="17" font-weight="400" letter-spacing="1.6" font-family="IBM Plex Mono, monospace">USDC</text>
+<text x="74" y="420" fill="#7f6668" font-size="11" font-weight="400" letter-spacing="0" font-family="Arial, sans-serif">Illustrative account · 48.62 USDC total earnings</text>
 <rect x="74" y="445" width="145" height="45" rx="6" fill="#ead0c3" stroke="#d5b7ac" />
 <g transform="translate(89 456) scale(0.6875)" color="#503b4c" shape-rendering="crispEdges"><path d="M4 4H20V10M4 4V28H20V22M8 10H14M8 15H12M14 17H29M24 12H26V14H28V16H30V18H28V20H26V22H24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" /></g>
 <text x="120" y="473" fill="#503b4c" font-size="12" font-weight="500" letter-spacing="0" font-family="Arial, sans-serif">Claim</text>
@@ -121,7 +121,7 @@
 <text x="100" y="646" fill="#ddd2d9" font-size="13" font-weight="500" letter-spacing="0" font-family="Arial, sans-serif">Chat completion</text>
 <text x="100" y="663" fill="#8f849b" font-size="10" font-weight="400" letter-spacing="0" font-family="Arial, sans-serif">Sealed lane · 14:42 · Sample</text>
 <text x="696" y="647" fill="#dfc7bc" font-size="15" font-weight="400" letter-spacing="0" font-family="Arial, sans-serif">+2.84</text>
-<text x="757" y="647" fill="#9c8da3" font-size="8" font-weight="400" letter-spacing="1.6" font-family="IBM Plex Mono, monospace">USDG</text>
+<text x="757" y="647" fill="#9c8da3" font-size="8" font-weight="400" letter-spacing="1.6" font-family="IBM Plex Mono, monospace">USDC</text>
 <text x="737" y="663" fill="#a28dac" font-size="8" font-weight="400" letter-spacing="0" font-family="Arial, sans-serif">Verified</text>
 <g transform="translate(843 641) scale(0.53125)" color="#8c7c9b" shape-rendering="crispEdges"><path d="M4 16H27M20 8H22V10H24V12H26V14H28V18H26V20H24V22H22V24H20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" /></g>
 <path d="M44 676h827" stroke="#332d3a" stroke-width="1" />
@@ -130,7 +130,7 @@
 <text x="100" y="702" fill="#ddd2d9" font-size="13" font-weight="500" letter-spacing="0" font-family="Arial, sans-serif">Embedding</text>
 <text x="100" y="719" fill="#8f849b" font-size="10" font-weight="400" letter-spacing="0" font-family="Arial, sans-serif">Open lane · 14:39 · Sample</text>
 <text x="696" y="703" fill="#dfc7bc" font-size="15" font-weight="400" letter-spacing="0" font-family="Arial, sans-serif">+0.62</text>
-<text x="757" y="703" fill="#9c8da3" font-size="8" font-weight="400" letter-spacing="1.6" font-family="IBM Plex Mono, monospace">USDG</text>
+<text x="757" y="703" fill="#9c8da3" font-size="8" font-weight="400" letter-spacing="1.6" font-family="IBM Plex Mono, monospace">USDC</text>
 <text x="737" y="719" fill="#a28dac" font-size="8" font-weight="400" letter-spacing="0" font-family="Arial, sans-serif">Verified</text>
 <g transform="translate(843 697) scale(0.53125)" color="#8c7c9b" shape-rendering="crispEdges"><path d="M4 16H27M20 8H22V10H24V12H26V14H28V18H26V20H24V22H22V24H20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" /></g>
 <path d="M44 732h827" stroke="#332d3a" stroke-width="1" />
@@ -139,7 +139,7 @@
 <text x="100" y="758" fill="#ddd2d9" font-size="13" font-weight="500" letter-spacing="0" font-family="Arial, sans-serif">Image generation</text>
 <text x="100" y="775" fill="#8f849b" font-size="10" font-weight="400" letter-spacing="0" font-family="Arial, sans-serif">Sealed lane · 14:31 · Sample</text>
 <text x="696" y="759" fill="#dfc7bc" font-size="15" font-weight="400" letter-spacing="0" font-family="Arial, sans-serif">+1.80</text>
-<text x="757" y="759" fill="#9c8da3" font-size="8" font-weight="400" letter-spacing="1.6" font-family="IBM Plex Mono, monospace">USDG</text>
+<text x="757" y="759" fill="#9c8da3" font-size="8" font-weight="400" letter-spacing="1.6" font-family="IBM Plex Mono, monospace">USDC</text>
 <text x="737" y="775" fill="#a28dac" font-size="8" font-weight="400" letter-spacing="0" font-family="Arial, sans-serif">Pending</text>
 <g transform="translate(843 753) scale(0.53125)" color="#8c7c9b" shape-rendering="crispEdges"><path d="M4 16H27M20 8H22V10H24V12H26V14H28V18H26V20H24V22H22V24H20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" /></g>
 <path d="M44 788h827" stroke="#332d3a" stroke-width="1" />
@@ -148,14 +148,14 @@
 <text x="100" y="814" fill="#ddd2d9" font-size="13" font-weight="500" letter-spacing="0" font-family="Arial, sans-serif">Chat completion</text>
 <text x="100" y="831" fill="#8f849b" font-size="10" font-weight="400" letter-spacing="0" font-family="Arial, sans-serif">Sealed lane · 14:25 · Sample</text>
 <text x="696" y="815" fill="#dfc7bc" font-size="15" font-weight="400" letter-spacing="0" font-family="Arial, sans-serif">+1.36</text>
-<text x="757" y="815" fill="#9c8da3" font-size="8" font-weight="400" letter-spacing="1.6" font-family="IBM Plex Mono, monospace">USDG</text>
+<text x="757" y="815" fill="#9c8da3" font-size="8" font-weight="400" letter-spacing="1.6" font-family="IBM Plex Mono, monospace">USDC</text>
 <text x="737" y="831" fill="#a28dac" font-size="8" font-weight="400" letter-spacing="0" font-family="Arial, sans-serif">Verified</text>
 <g transform="translate(843 809) scale(0.53125)" color="#8c7c9b" shape-rendering="crispEdges"><path d="M4 16H27M20 8H22V10H24V12H26V14H28V18H26V20H24V22H22V24H20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" /></g>
 <rect x="919" y="729" width="637" height="129" rx="11" fill="#201a26" stroke="#3b2f45" />
 <text x="940" y="757" fill="#e3d4db" font-size="15" font-weight="500" letter-spacing="0" font-family="Arial, sans-serif">Account breakdown</text>
 <g transform="translate(1516 739) scale(0.625)" color="#a08cab" shape-rendering="crispEdges"><path d="M4 6H24V10H28V16H8V12H4ZM4 18V23H8V27H28V22M8 16V21H28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" /><g fill="#df8b77"><rect x="9" y="8" width="8" height="2" fill="inherit" /></g></g>
 <text x="940" y="790" fill="#e6d9dc" font-size="26" font-weight="400" letter-spacing="0" font-family="Arial, sans-serif">48.62</text>
-<text x="1019" y="788" fill="#a390ae" font-size="9" font-weight="400" letter-spacing="1.6" font-family="IBM Plex Mono, monospace">USDG</text>
+<text x="1019" y="788" fill="#a390ae" font-size="9" font-weight="400" letter-spacing="1.6" font-family="IBM Plex Mono, monospace">USDC</text>
 <rect x="1110" y="775" width="416" height="5" rx="2" fill="#3f304b" /><rect x="1110" y="775" width="277" height="5" rx="2" fill="#c89aa7" />
 <rect x="941" y="814" width="5" height="5" fill="#c89aa7" />
 <text x="954" y="820" fill="#b7a5c0" font-size="10" font-weight="400" letter-spacing="0" font-family="Arial, sans-serif">Available</text>

@@ -25,7 +25,7 @@ import { cardReviewCount, computeKillMetrics, evaluateKill } from './metrics';
 // ---- chain / infra reads (injectable) -------------------------------------------------------------
 
 export interface AdminDeps {
-  usdgBalance(owner: Address): Promise<bigint>;
+  usdcBalance(owner: Address): Promise<bigint>;
   totalClaimed(): Promise<bigint>;
   keeper(): Promise<KeeperState>;
   queueCounts(): Promise<
@@ -40,9 +40,9 @@ export interface AdminDeps {
 }
 
 export const defaultAdminDeps: AdminDeps = {
-  usdgBalance: (owner) =>
+  usdcBalance: (owner) =>
     publicClient.readContract({
-      address: requireAddress('usdg'),
+      address: requireAddress('usdc'),
       abi: erc20Abi,
       functionName: 'balanceOf',
       args: [owner],
@@ -92,20 +92,20 @@ export async function overview(deps: AdminDeps = defaultAdminDeps) {
   const errors: string[] = [];
   const { claims, treasury } = deps.addresses();
 
-  const [treasuryUsdg, keeper, pool, claimed, sol, queues, barred, review, metrics, lastEpoch, x402, floor] =
+  const [treasuryUsdc, keeper, pool, claimed, sol, queues, barred, review, metrics, lastEpoch, x402, floor] =
     await Promise.all([
-      safe('treasury usdg', errors, async () =>
-        treasury ? deps.usdgBalance(treasury) : Promise.reject(new Error('TREASURY_ADDRESS not set')),
+      safe('treasury usdc', errors, async () =>
+        treasury ? deps.usdcBalance(treasury) : Promise.reject(new Error('TREASURY_ADDRESS not set')),
       ),
       safe('keeper', errors, () => deps.keeper()),
       safe('claims pool', errors, async () =>
-        claims ? deps.usdgBalance(claims) : Promise.reject(new Error('CLAIMS_ADDRESS not set')),
+        claims ? deps.usdcBalance(claims) : Promise.reject(new Error('CLAIMS_ADDRESS not set')),
       ),
       safe('claims totalClaimed', errors, () => deps.totalClaimed()),
       safe('solvency', errors, () =>
         solvency({
           poolBalance: () =>
-            claims ? deps.usdgBalance(claims) : Promise.reject(new Error('CLAIMS_ADDRESS not set')),
+            claims ? deps.usdcBalance(claims) : Promise.reject(new Error('CLAIMS_ADDRESS not set')),
           totalClaimed: () => deps.totalClaimed(),
         }),
       ),
@@ -120,12 +120,12 @@ export async function overview(deps: AdminDeps = defaultAdminDeps) {
       safe('x402 state', errors, () => x402State()),
       safe('floor', errors, () => floorStatus(now, 6)),
     ]);
-  const keeperUsdg = keeper
-    ? await safe('keeper usdg', errors, () => deps.usdgBalance(keeper.address))
+  const keeperUsdc = keeper
+    ? await safe('keeper usdc', errors, () => deps.usdcBalance(keeper.address))
     : null;
 
   const [postedEpoch] = await dbRef.db
-    .select({ t: epochs.totalEarnedUsdgMicros, e: epochs.epoch })
+    .select({ t: epochs.totalEarnedUsdcMicros, e: epochs.epoch })
     .from(epochs)
     .where(eq(epochs.status, 'posted'))
     .orderBy(desc(epochs.epoch))
@@ -137,10 +137,10 @@ export async function overview(deps: AdminDeps = defaultAdminDeps) {
   return {
     generatedAt: now.toISOString(),
     balances: {
-      treasuryUsdgMicros: str(treasuryUsdg),
+      treasuryUsdcMicros: str(treasuryUsdc),
       keeperEthWei: keeper?.balanceWei ?? null,
-      keeperUsdgMicros: str(keeperUsdg),
-      claimsPoolUsdgMicros: str(pool),
+      keeperUsdcMicros: str(keeperUsdc),
+      claimsPoolUsdcMicros: str(pool),
       /** totalEarned (latest posted root) − totalClaimed, as the contract sees it. */
       claimsOwedMicros: str(postedOwed),
     },
@@ -151,9 +151,9 @@ export async function overview(deps: AdminDeps = defaultAdminDeps) {
           /** Owed once every recorded earning (including floor and not-yet-posted events) is posted. */
           owedIncludingPendingMicros: sol.owedMicros.toString(),
           headroomMicros: sol.headroomMicros.toString(),
-          /** USDG micros the owner must transfer from the treasury to SpindleClaims to keep the pool solvent. */
+          /** USDC micros the owner must transfer from the treasury to SpindleClaims to keep the pool solvent. */
           topUpNeededMicros: (topUp ?? 0n).toString(),
-          treasuryCanCover: treasuryUsdg !== null && topUp !== null ? treasuryUsdg >= topUp : null,
+          treasuryCanCover: treasuryUsdc !== null && topUp !== null ? treasuryUsdc >= topUp : null,
           claimsAddress: claims ?? null,
           ok: topUp === 0n,
         }
@@ -183,7 +183,7 @@ export async function overview(deps: AdminDeps = defaultAdminDeps) {
       epoch: Number(lastEpoch.epoch),
       status: lastEpoch.status,
       root: lastEpoch.root,
-      totalEarnedMicros: lastEpoch.totalEarnedUsdgMicros.toString(),
+      totalEarnedMicros: lastEpoch.totalEarnedUsdcMicros.toString(),
       owners: lastEpoch.owners,
       builtAt: lastEpoch.builtAt.toISOString(),
       postedAt: lastEpoch.postedAt?.toISOString() ?? null,

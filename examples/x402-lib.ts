@@ -18,7 +18,7 @@ export interface Accept {
   scheme: 'exact';
   network: string;
   asset: Address;
-  amount: string; // cap = max charge + surcharge, USDG micros
+  amount: string; // cap = max charge + surcharge, USDC micros
   payTo: Address;
   extra: {
     permit2: Address;
@@ -144,7 +144,7 @@ const erc20 = parseAbi([
   'function approve(address spender, uint256 amount) returns (bool)',
 ]);
 
-/** One-time (per wallet) Permit2 approval of USDG. This is a normal transaction: the buyer pays gas. */
+/** One-time (per wallet) Permit2 approval of USDC. This is a normal transaction: the buyer pays gas. */
 export async function ensurePermit2Allowance(
   account: Account,
   token: Address,

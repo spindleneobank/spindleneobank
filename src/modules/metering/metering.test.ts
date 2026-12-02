@@ -37,8 +37,8 @@ beforeEach(async () => {
   await t.reset();
 });
 
-const ev = (owner: string, ts: Date, usdgMicros: bigint, kind = 'job', jobId: string | null = null) =>
-  ({ ts, nodeId: NODE, owner, kind, usdgMicros, jobId }) as typeof earningEvents.$inferInsert;
+const ev = (owner: string, ts: Date, usdcMicros: bigint, kind = 'job', jobId: string | null = null) =>
+  ({ ts, nodeId: NODE, owner, kind, usdcMicros, jobId }) as typeof earningEvents.$inferInsert;
 
 describe('series', () => {
   test('hourly buckets for 7d, split by kind, owner scoped', async () => {
@@ -117,7 +117,7 @@ describe('summary', () => {
       {
         epoch: 1n,
         root: '0x01',
-        totalEarnedUsdgMicros: 1000n,
+        totalEarnedUsdcMicros: 1000n,
         owners: 1,
         treePath: 'a',
         status: 'posted',
@@ -126,7 +126,7 @@ describe('summary', () => {
       {
         epoch: 2n,
         root: '0x02',
-        totalEarnedUsdgMicros: 1500n,
+        totalEarnedUsdcMicros: 1500n,
         owners: 1,
         treePath: 'b',
         status: 'posted',
@@ -134,15 +134,15 @@ describe('summary', () => {
       },
     ]);
     await t.db.insert(epochBalances).values([
-      { epoch: 1n, owner: OWNER, cumulativeUsdgMicros: 1000n },
-      { epoch: 2n, owner: OWNER, cumulativeUsdgMicros: 1500n },
+      { epoch: 1n, owner: OWNER, cumulativeUsdcMicros: 1000n },
+      { epoch: 2n, owner: OWNER, cumulativeUsdcMicros: 1500n },
     ]);
     await t.db
       .insert(claims)
-      .values({ owner: OWNER, epoch: 1n, amountUsdgMicros: 400n, status: 'confirmed' });
+      .values({ owner: OWNER, epoch: 1n, amountUsdcMicros: 400n, status: 'confirmed' });
     await t.db
       .insert(claims)
-      .values({ owner: OWNER, epoch: 1n, amountUsdgMicros: 100n, status: 'submitted' });
+      .values({ owner: OWNER, epoch: 1n, amountUsdcMicros: 100n, status: 'submitted' });
     const s = await earningsSummary(OWNER, NOW);
     expect(s).toMatchObject({
       totalEarnedMicros: '1500',
@@ -162,13 +162,13 @@ describe('summary', () => {
     await t.db.insert(epochs).values({
       epoch: 1n,
       root: '0x01',
-      totalEarnedUsdgMicros: 1000n,
+      totalEarnedUsdcMicros: 1000n,
       owners: 1,
       treePath: 'a',
       status: 'posted',
       postedAt: new Date(NOW.getTime() - CLAIM_DELAY_MS - 60_000),
     });
-    await t.db.insert(epochBalances).values({ epoch: 1n, owner: OWNER, cumulativeUsdgMicros: 1000n });
+    await t.db.insert(epochBalances).values({ epoch: 1n, owner: OWNER, cumulativeUsdcMicros: 1000n });
     await t.db
       .insert(earningEvents)
       .values([
@@ -246,7 +246,7 @@ describe('statement csv', () => {
       ]);
     const csv = await statementCsv(OWNER, at('2026-03-02T00:00:00Z'), at('2026-03-31T00:00:00Z'));
     expect(csv.trim().split('\r\n')).toEqual([
-      'ts,node_id,job_id,kind,usdg_micros,epoch',
+      'ts,node_id,job_id,kind,usdc_micros,epoch',
       `2026-03-05T00:00:00.000000Z,${NODE},,slash,-4,`,
     ]);
   });
@@ -271,6 +271,6 @@ describe('routes', () => {
     expect(((await led.json()) as { items: unknown[] }).items).toHaveLength(1);
     const csv = await app.request('/v1/app/earnings/statement.csv', { headers });
     expect(csv.headers.get('content-type')).toContain('text/csv');
-    expect(await csv.text()).toContain('usdg_micros');
+    expect(await csv.text()).toContain('usdc_micros');
   });
 });

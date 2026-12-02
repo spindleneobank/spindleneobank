@@ -10,17 +10,17 @@ export interface RateRow {
 }
 
 /**
- * PLACEHOLDER provider rates (owner review needed), USDG micros per unit.
+ * PLACEHOLDER provider rates (owner review needed), USDC micros per unit.
  * `tokens_1m` is per 1,000,000 tokens; `image` is per image.
  */
 export const DEFAULT_TOKEN_RATES_MICROS: Record<number, bigint> = {
-  0: 20_000n, // 0.02 USDG / 1M tokens
+  0: 20_000n, // 0.02 USDC / 1M tokens
   1: 50_000n,
   2: 100_000n,
   3: 400_000n,
   4: 600_000n,
 };
-export const DEFAULT_IMAGE_RATE_MICROS = 4_000n; // 0.004 USDG / image
+export const DEFAULT_IMAGE_RATE_MICROS = 4_000n; // 0.004 USDC / image
 
 /** buyer = provider * 10000 / 8000, rounded up, so the 80% provider share never exceeds the rate. */
 export const buyerFromProvider = (provider: bigint): bigint => mulDivCeil(provider, 10_000n, 8_000n);

@@ -28,8 +28,8 @@ export const createBuyerRoutes =
       const [bal] = await dbRef.db.select().from(buyerBalances).where(eq(buyerBalances.buyerId, buyerId));
       return c.json({
         address,
-        balanceMicros: (bal?.balanceUsdgMicros ?? 0n).toString(),
-        reservedMicros: (bal?.reservedUsdgMicros ?? 0n).toString(),
+        balanceMicros: (bal?.balanceUsdcMicros ?? 0n).toString(),
+        reservedMicros: (bal?.reservedUsdcMicros ?? 0n).toString(),
         x402: await x402Status(),
       });
     });

@@ -27,7 +27,7 @@ const WEI = 10n ** 18n;
 
 const ceilDiv = (a: bigint, b: bigint) => (a + b - 1n) / b;
 
-/** `max(min, 2 x gasPerItem x gasPrice x ethUsd)` in USDG micros (rounded up). Pure. */
+/** `max(min, 2 x gasPerItem x gasPrice x ethUsd)` in USDC micros (rounded up). Pure. */
 export function surchargeFormula(i: {
   gasPerItem: bigint;
   gasPriceWei: bigint;
@@ -88,7 +88,7 @@ export const defaultSurchargeDeps: SurchargeDeps = {
       to: requireAddress('vault'),
       data: sampleSettleCalldata(
         n,
-        (config.USDG_ADDRESS ?? '0x5fc5360d0400a0fd4f2af552add042d716f1d168') as Address,
+        (config.USDC_ADDRESS ?? '0x5fc5360d0400a0fd4f2af552add042d716f1d168') as Address,
         '0x00000000000000000000000000000000000000a1',
       ),
     }),
@@ -151,7 +151,7 @@ export const resetSurchargeMemo = () => {
 };
 
 /**
- * Current surcharge in USDG micros, or null when it cannot be determined safely (x402 then stays off).
+ * Current surcharge in USDC micros, or null when it cannot be determined safely (x402 then stays off).
  * Served from kv('x402:surcharge'); recomputed inline when missing or older than 15 minutes.
  */
 export async function currentSurchargeMicros(

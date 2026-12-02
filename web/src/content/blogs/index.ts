@@ -80,7 +80,7 @@ export const POSTS: Post[] = [
       },
       {
         t: 'p',
-        text: 'The node emits a signed COSE receipt when a job completes. Verification checks its signature and metering against the gateway record. Verified work accrues in USDG and enters a cumulative Merkle tree, with an hourly root posted on Robinhood Chain.',
+        text: 'The node emits a signed COSE receipt when a job completes. Verification checks its signature and metering against the gateway record. Verified work accrues in USDC and enters a cumulative Merkle tree, with an hourly root posted on Robinhood Chain.',
       },
       {
         t: 'h4',
@@ -88,7 +88,7 @@ export const POSTS: Post[] = [
       },
       {
         t: 'p',
-        text: 'A provider can inspect the intended claim flow for USDG, a canonical Stock Token or a virtual card. Quotes, liquidity, supported regions and program terms shape the available options. This site explains the v1.1 design and does not promise live availability, demand or earnings.',
+        text: 'A provider can inspect the intended claim flow for USDC, a canonical Stock Token or a virtual card. Quotes, liquidity, supported regions and program terms shape the available options. This site explains the v1.1 design and does not promise live availability, demand or earnings.',
       },
     ],
     preparedFrom: 'Spindle specification',
@@ -159,7 +159,7 @@ export const POSTS: Post[] = [
       },
       {
         t: 'p',
-        text: 'The verifier checks the signature, job-to-billing match and measured token counts. Metering applies the posted rate card to verified work and records the resulting USDG amount in the earnings ledger. SPDL is used for access and stake, rather than as the unit of earnings.',
+        text: 'The verifier checks the signature, job-to-billing match and measured token counts. Metering applies the posted rate card to verified work and records the resulting USDC amount in the earnings ledger. SPDL is used for access and stake, rather than as the unit of earnings.',
       },
       {
         t: 'h4',
@@ -213,7 +213,7 @@ export const POSTS: Post[] = [
     oldSlug: 'connected-processes-become-difficult-without-clear-systems',
     category: 'Claim flow',
     bold: 'Three payout routes share one cumulative claim entitlement.',
-    dim: 'How USDG Claims, Stock Swaps and Card Funding Share One Ledger',
+    dim: 'How USDC Claims, Stock Swaps and Card Funding Share One Ledger',
     cardImg: {
       src: '/assets/stock/crystalline-granite-web-v10.webp',
       alt: 'Granite crystal macro texture',
@@ -232,7 +232,7 @@ export const POSTS: Post[] = [
       },
       {
         t: 'p',
-        text: 'The Spindle specification meters verified work in USDG. Providers claim USDG to a wallet, then can swap to a Stock Token or fund a virtual card. The available route depends on eligibility, liquidity and the relevant third-party program terms.',
+        text: 'The Spindle specification meters verified work in USDC. Providers claim USDC to a wallet, then can swap to a Stock Token or fund a virtual card. The available route depends on eligibility, liquidity and the relevant third-party program terms.',
       },
       {
         t: 'img',
@@ -246,15 +246,15 @@ export const POSTS: Post[] = [
       },
       {
         t: 'p',
-        text: 'The stock route checks the curated stock list before execution. The claim flow shows a quote and price impact, with minimum-output protection. If price impact is too high, the design suggests a smaller claim or the USDG route rather than hiding the tradeoff.',
+        text: 'The stock route checks the curated stock list before execution. The claim flow shows a quote and price impact, with minimum-output protection. If price impact is too high, the design suggests a smaller claim or the USDC route rather than hiding the tradeoff.',
       },
       {
         t: 'h4',
-        text: 'Fund the card from claimed USDG',
+        text: 'Fund the card from claimed USDC',
       },
       {
         t: 'p',
-        text: 'The card step spends claimed USDG from your wallet before requesting issuance from the card program. A claim identifier keeps retries idempotent. The backend design credits USDG back if issuance fails, while card details are revealed through the provider-hosted view .',
+        text: 'The card step spends claimed USDC from your wallet before requesting issuance from the card program. A claim identifier keeps retries idempotent. The backend design credits USDC back if issuance fails, while card details are revealed through the provider-hosted view .',
       },
       {
         t: 'h4',
@@ -262,7 +262,7 @@ export const POSTS: Post[] = [
       },
       {
         t: 'p',
-        text: 'USDG claims, stock swaps and card funding start from the same claimed balance. This is the mechanism intended to prevent the same work being claimed twice across different routes. Route-specific costs and third-party conditions apply to claims.',
+        text: 'USDC claims, stock swaps and card funding start from the same claimed balance. This is the mechanism intended to prevent the same work being claimed twice across different routes. Route-specific costs and third-party conditions apply to claims.',
       },
     ],
     preparedFrom: 'Spindle specification',
@@ -602,7 +602,7 @@ export const POSTS: Post[] = [
       },
       {
         t: 'p',
-        text: 'The buyer payment design supports a USDG API balance or per-call x402 settlement. The scheduler sends accepted jobs to suitable nodes, and metering records verified work in USDG. Production access details and launch information are not represented by this illustrative website.',
+        text: 'The buyer payment design supports a USDC API balance or per-call x402 settlement. The scheduler sends accepted jobs to suitable nodes, and metering records verified work in USDC. Production access details and launch information are not represented by this illustrative website.',
       },
       {
         t: 'h4',

@@ -26,7 +26,7 @@ try:
     job_id = raw.headers.get("x-spindle-job-id")
     print(completion.choices[0].message.content)
     print("job", job_id, "receipt", raw.headers.get("x-spindle-receipt"))
-    print("charge (micros USDG)", raw.headers.get("x-spindle-charge-micros"))
+    print("charge (micros USDC)", raw.headers.get("x-spindle-charge-micros"))
     if not job_id:
         raise RuntimeError("missing X-Spindle-Job-Id")
 

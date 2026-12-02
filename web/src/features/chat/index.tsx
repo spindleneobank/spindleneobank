@@ -345,9 +345,9 @@ export default function ChatTab() {
                         </>
                       ) : capNeedsApproval ? (
                         <TxButton
-                          label="Approve USDG for Permit2 (once)"
+                          label="Approve USDC for Permit2 (once)"
                           request={{
-                            address: env.addresses.usdg,
+                            address: env.addresses.usdc,
                             abi: erc20Abi,
                             functionName: 'approve',
                             args: [env.addresses.permit2, maxUint256],
@@ -372,7 +372,7 @@ export default function ChatTab() {
                     </div>
                     {capNeedsApproval ? (
                       <p className="chat-note">
-                        Permit2 needs permission to move USDG once. It spends only what you sign for each
+                        Permit2 needs permission to move USDC once. It spends only what you sign for each
                         session.
                       </p>
                     ) : null}

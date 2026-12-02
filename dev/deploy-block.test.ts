@@ -4,7 +4,7 @@ import { deployBlockFromReceipts } from '../scripts/deploy-block';
 const zero = '0x0000000000000000000000000000000000000000';
 const manifest = (staking: string) => ({
   deployBlock: 26383277, // what block.number gives inside the script on an Arbitrum chain
-  addresses: { registry: '0xAA', staking, claims: '0xCC', vault: '0xDD', usdg: '0xEE' },
+  addresses: { registry: '0xAA', staking, claims: '0xCC', vault: '0xDD', usdc: '0xEE' },
 });
 const receipts = [
   { contractAddress: '0xaa', blockNumber: '0x699c241' },

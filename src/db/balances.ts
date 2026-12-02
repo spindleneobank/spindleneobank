@@ -20,13 +20,13 @@ export async function reserve(tx: Tx, buyerId: string, micros: bigint): Promise<
   const rows = await tx
     .update(buyerBalances)
     .set({
-      reservedUsdgMicros: sql`${buyerBalances.reservedUsdgMicros} + ${micros}`,
+      reservedUsdcMicros: sql`${buyerBalances.reservedUsdcMicros} + ${micros}`,
       updatedAt: sql`now()`,
     })
     .where(
       and(
         eq(buyerBalances.buyerId, buyerId),
-        sql`${buyerBalances.balanceUsdgMicros} - ${buyerBalances.reservedUsdgMicros} >= ${micros}`,
+        sql`${buyerBalances.balanceUsdcMicros} - ${buyerBalances.reservedUsdcMicros} >= ${micros}`,
       ),
     )
     .returning({ buyerId: buyerBalances.buyerId });
@@ -39,10 +39,10 @@ export async function release(tx: Tx, buyerId: string, micros: bigint): Promise<
   const rows = await tx
     .update(buyerBalances)
     .set({
-      reservedUsdgMicros: sql`${buyerBalances.reservedUsdgMicros} - ${micros}`,
+      reservedUsdcMicros: sql`${buyerBalances.reservedUsdcMicros} - ${micros}`,
       updatedAt: sql`now()`,
     })
-    .where(and(eq(buyerBalances.buyerId, buyerId), gte(buyerBalances.reservedUsdgMicros, micros)))
+    .where(and(eq(buyerBalances.buyerId, buyerId), gte(buyerBalances.reservedUsdcMicros, micros)))
     .returning({ buyerId: buyerBalances.buyerId });
   return rows.length > 0;
 }
@@ -61,14 +61,14 @@ export async function charge(
   const rows = await tx
     .update(buyerBalances)
     .set({
-      reservedUsdgMicros: sql`${buyerBalances.reservedUsdgMicros} - ${reservedMicros}`,
-      balanceUsdgMicros: sql`${buyerBalances.balanceUsdgMicros} - ${chargeMicros}`,
+      reservedUsdcMicros: sql`${buyerBalances.reservedUsdcMicros} - ${reservedMicros}`,
+      balanceUsdcMicros: sql`${buyerBalances.balanceUsdcMicros} - ${chargeMicros}`,
       updatedAt: sql`now()`,
     })
     .where(eq(buyerBalances.buyerId, buyerId))
     .returning({ buyerId: buyerBalances.buyerId });
   if (rows.length === 0) throw new Error('charge: buyer balance not found');
-  await tx.insert(buyerLedger).values({ buyerId, kind: 'charge', usdgMicros: -chargeMicros, jobId });
+  await tx.insert(buyerLedger).values({ buyerId, kind: 'charge', usdcMicros: -chargeMicros, jobId });
 }
 
 /** Credit a charge back to the buyer: `balance += micros` and a positive `refund` ledger row for the job. */
@@ -81,11 +81,11 @@ export async function refund(
   await tx
     .update(buyerBalances)
     .set({
-      balanceUsdgMicros: sql`${buyerBalances.balanceUsdgMicros} + ${micros}`,
+      balanceUsdcMicros: sql`${buyerBalances.balanceUsdcMicros} + ${micros}`,
       updatedAt: sql`now()`,
     })
     .where(eq(buyerBalances.buyerId, buyerId));
-  await tx.insert(buyerLedger).values({ buyerId, kind: 'refund', usdgMicros: micros, jobId });
+  await tx.insert(buyerLedger).values({ buyerId, kind: 'refund', usdcMicros: micros, jobId });
 }
 
 /** Idempotent deposit credit keyed on (txHash, logIndex). Returns true when newly credited. */
@@ -96,17 +96,17 @@ export async function credit(
   const { buyerId, micros, txHash, logIndex } = args;
   const inserted = await tx
     .insert(buyerLedger)
-    .values({ buyerId, kind: 'deposit', usdgMicros: micros, txHash, logIndex })
+    .values({ buyerId, kind: 'deposit', usdcMicros: micros, txHash, logIndex })
     .onConflictDoNothing({ target: [buyerLedger.txHash, buyerLedger.logIndex] })
     .returning({ id: buyerLedger.id });
   if (inserted.length === 0) return false;
   await tx
     .insert(buyerBalances)
-    .values({ buyerId, balanceUsdgMicros: micros })
+    .values({ buyerId, balanceUsdcMicros: micros })
     .onConflictDoUpdate({
       target: buyerBalances.buyerId,
       set: {
-        balanceUsdgMicros: sql`${buyerBalances.balanceUsdgMicros} + ${micros}`,
+        balanceUsdcMicros: sql`${buyerBalances.balanceUsdcMicros} + ${micros}`,
         updatedAt: sql`now()`,
       },
     });

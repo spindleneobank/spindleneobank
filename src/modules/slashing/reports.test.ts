@@ -62,7 +62,7 @@ describe('job reports', () => {
         unitKind: 'tokens_1m',
         payMode: 'balance',
         status: 'completed',
-        buyerUsdgMicros: 1000n,
+        buyerUsdcMicros: 1000n,
         ...over,
       })
       .returning();
@@ -122,7 +122,7 @@ describe('job reports', () => {
 
     test('an unpaid job or one past the window cannot be reported', async () => {
       const n = await makeNode();
-      expect((await report(await paidJob(n.id, { buyerUsdgMicros: 0n }))).status).toBe(409);
+      expect((await report(await paidJob(n.id, { buyerUsdcMicros: 0n }))).status).toBe(409);
       const old = new Date(Date.now() - REPORT_WINDOW_MS - 1000);
       expect((await report(await paidJob(n.id, { createdAt: old }))).status).toBe(409);
     });
@@ -190,7 +190,7 @@ describe('job reports', () => {
       const n = await makeNode();
       await t.db
         .insert(earningEvents)
-        .values({ ts: new Date(), nodeId: n.id, owner: n.owner, kind: 'job', usdgMicros: 5000n });
+        .values({ ts: new Date(), nodeId: n.id, owner: n.owner, kind: 'job', usdcMicros: 5000n });
       await report(await paidJob(n.id));
       const [row] = await t.db.select().from(jobReports);
       const r = await call('POST', `/v1/admin/job-reports/${row?.id}/uphold`, await admin(), {

@@ -37,8 +37,8 @@ export const QUICKSTART_STEPS = [
   { n: '01', title: 'Connect your wallet', body: 'Open the dashboard and sign in with your wallet.' },
   {
     n: '02',
-    title: 'Deposit USDG',
-    body: 'Dashboard, Developers tab: approve and deposit USDG into your buyer balance. A deposit counts after 12 blocks.',
+    title: 'Deposit USDC',
+    body: 'Dashboard, Developers tab: approve and deposit USDC into your buyer balance. A deposit counts after 12 blocks.',
   },
   {
     n: '03',
@@ -69,7 +69,7 @@ export const JOB_HEADERS = [
   ['X-Spindle-Receipt', 'Response header: `/v1/receipts/<jobId>`.'],
   [
     'X-Spindle-Charge-Micros',
-    'Response header (non-stream): the exact charge in USDG micros. Streams carry it in the final chunk.',
+    'Response header (non-stream): the exact charge in USDC micros. Streams carry it in the final chunk.',
   ],
 ] as const;
 
@@ -166,7 +166,7 @@ export const X402_CHALLENGE = `{
   "accepts": [{
     "scheme": "exact",
     "network": "eip155:4663",
-    "asset": "<USDG address>",
+    "asset": "<USDC address>",
     "amount": "25000",
     "payTo": "<BuyerVault address>",
     "maxTimeoutSeconds": 300,
@@ -216,16 +216,16 @@ export const X402_NOTES = [
   'Cap semantics: the amount you sign is a cap (maximum job charge plus the surcharge). You pay the actual usage, never more than the cap.',
   'Surcharge: a small per-payment fee that covers settlement gas. It is paid once per payment or session and goes to the treasury.',
   'Settlement is batched: the keeper settles closed payments every 10 minutes, or as soon as 20 are waiting. Your signature is not spent until then.',
-  'Exposure cap: Spindle limits the total unsettled caps per wallet (default 20 USDG). Above it you get a 402 until earlier payments settle.',
+  'Exposure cap: Spindle limits the total unsettled caps per wallet (default 20 USDC). Above it you get a 402 until earlier payments settle.',
   'The signature deadline must be at least 30 minutes ahead so the batch has time to settle.',
-  'Permit2 approval: USDG has no gasless approval, so approve USDG to Permit2 once from your wallet (a normal transaction, you pay gas). After that every payment is a signature.',
+  'Permit2 approval: USDC has no gasless approval, so approve USDC to Permit2 once from your wallet (a normal transaction, you pay gas). After that every payment is a signature.',
   'If x402 is paused you get a 402 that says to use an API key with a deposited balance.',
 ];
 
 export const SESSION_STEPS = [
   [
     'Create',
-    'POST /v1/x402/sessions { payer, capMicros, ttlSec } returns { sessionId, typedData, surchargeMicros, expiresAt }. Cap is at most 5 USDG, ttl at most 3600 seconds.',
+    'POST /v1/x402/sessions { payer, capMicros, ttlSec } returns { sessionId, typedData, surchargeMicros, expiresAt }. Cap is at most 5 USDC, ttl at most 3600 seconds.',
   ],
   [
     'Open',

@@ -52,14 +52,14 @@ async function seed(a = 25_000_000n) {
       nodeId: '00000000-0000-4000-8000-000000000001',
       owner: A,
       kind: 'job',
-      usdgMicros: a,
+      usdcMicros: a,
     },
     {
       ts: new Date(100 * 3600_000 + 60_000),
       nodeId: '00000000-0000-4000-8000-000000000001',
       owner: B,
       kind: 'job',
-      usdgMicros: 3n,
+      usdcMicros: 3n,
     },
   ]);
   await buildEpoch(100n, { now: NOW });
@@ -130,7 +130,7 @@ describe('getProof', () => {
       nodeId: '00000000-0000-4000-8000-000000000001',
       owner: A,
       kind: 'job',
-      usdgMicros: 1_000_000n,
+      usdcMicros: 1_000_000n,
     });
     await buildEpoch(101n, { now: later });
     await t.db
@@ -156,14 +156,14 @@ describe('routes', () => {
       await t.db.insert(claims).values({
         owner: A,
         epoch: 100n,
-        amountUsdgMicros: BigInt(i + 1),
+        amountUsdcMicros: BigInt(i + 1),
         txHash: `0x${i}`,
         status: 'confirmed',
         createdAt: new Date(Date.now() - i * 1000),
       });
     await t.db
       .insert(claims)
-      .values({ owner: B, epoch: 100n, amountUsdgMicros: 99n, txHash: '0xother', status: 'confirmed' });
+      .values({ owner: B, epoch: 100n, amountUsdcMicros: 99n, txHash: '0xother', status: 'confirmed' });
     const r1 = (await (await app.request('/v1/app/claims?limit=2', { headers: s.headers })).json()) as Page;
     expect(r1.items.map((i: { amountMicros: string }) => i.amountMicros)).toEqual(['1', '2']);
     expect(r1.nextCursor).not.toBeNull();

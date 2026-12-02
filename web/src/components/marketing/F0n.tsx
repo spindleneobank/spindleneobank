@@ -64,7 +64,7 @@ export function CtaBand() {
         <h2>Your compute. Your payout.</h2>
         <div>
           <p>
-            Explore how Spindle connects GPU supply, verifiable AI work and USDG payouts on Robinhood Chain.
+            Explore how Spindle connects GPU supply, verifiable AI work and USDC payouts on Robinhood Chain.
           </p>
           <div className="f0n-actions">
             <CTA to="/dashboard/overview" variant="primary">

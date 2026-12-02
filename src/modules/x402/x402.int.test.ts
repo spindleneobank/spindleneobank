@@ -44,7 +44,7 @@ const healthy = (await forkHealthy()) && dep !== null;
 if (!healthy) console.warn(`[skip] ${import.meta.file}: ${FORK_SKIP_MESSAGE} (or no local deployment)`);
 
 const rpcUrl = process.env.ANVIL_URL ?? process.env.RPC_URLS?.split(',')[0] ?? 'http://127.0.0.1:7245';
-const USDG = (dep?.addresses.usdg ?? KNOWN.USDG) as Address;
+const USDC = (dep?.addresses.usdc ?? KNOWN.USDC) as Address;
 const PERMIT2 = (dep?.addresses.permit2 ?? KNOWN.PERMIT2) as Address;
 const VAULT = dep?.addresses.vault as Address;
 const CLAIMS = dep?.addresses.claims as Address;
@@ -55,7 +55,7 @@ const payers = [P0, P1, P2];
 
 let t: TestDb;
 const bal = (a: Address) =>
-  publicClient.readContract({ address: USDG, abi: erc20Abi, functionName: 'balanceOf', args: [a] });
+  publicClient.readContract({ address: USDC, abi: erc20Abi, functionName: 'balanceOf', args: [a] });
 const ctx = (max: bigint): AuthorizeCtx => ({
   jobId: crypto.randomUUID(),
   model: 'm',
@@ -80,7 +80,7 @@ describe.skipIf(!healthy)('x402 on the RHC fork', () => {
     t = await setupTestDb();
     dbRef.db = t.db;
     addressOverride.current = {
-      usdg: USDG.toLowerCase() as Address,
+      usdc: USDC.toLowerCase() as Address,
       vault: VAULT.toLowerCase() as Address,
       permit2: PERMIT2.toLowerCase() as Address,
     };
@@ -91,11 +91,11 @@ describe.skipIf(!healthy)('x402 on the RHC fork', () => {
       enabledInConfig: () => true,
       liveLevel: async () => 'ok' as const,
     });
-    // approve USDG -> Permit2 once per payer (normal txs paid by the payer)
+    // approve USDC -> Permit2 once per payer (normal txs paid by the payer)
     for (const p of payers) {
       const w = createWalletClient({ account: p, chain: appChain, transport: http(rpcUrl) });
       const h = await w.writeContract({
-        address: USDG,
+        address: USDC,
         abi: erc20Abi,
         functionName: 'approve',
         args: [PERMIT2, maxUint256],
@@ -137,7 +137,7 @@ describe.skipIf(!healthy)('x402 on the RHC fork', () => {
       const signature = await p.signTypedData(
         spindlePaymentTypedData({
           chainId: config.CHAIN_ID,
-          token: USDG,
+          token: USDC,
           cap: BigInt(acc.amount),
           spender: VAULT,
           nonce: BigInt(e.nonce),
@@ -154,7 +154,7 @@ describe.skipIf(!healthy)('x402 on the RHC fork', () => {
         payload: {
           payer: p.address,
           paymentId: e.paymentId,
-          permit: { permitted: { token: USDG, amount: acc.amount }, nonce: e.nonce, deadline: e.deadline },
+          permit: { permitted: { token: USDC, amount: acc.amount }, nonce: e.nonce, deadline: e.deadline },
           witness: { paymentId: e.paymentId, surcharge: e.surcharge, validAfter: e.validAfter },
           signature,
         },
@@ -170,7 +170,7 @@ describe.skipIf(!healthy)('x402 on the RHC fork', () => {
     const w = createWalletClient({ account: P1, chain: appChain, transport: http(rpcUrl) });
     await publicClient.waitForTransactionReceipt({
       hash: await w.writeContract({
-        address: USDG,
+        address: USDC,
         abi: erc20Abi,
         functionName: 'approve',
         args: [PERMIT2, 0n],

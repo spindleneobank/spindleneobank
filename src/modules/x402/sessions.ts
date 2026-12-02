@@ -228,7 +228,7 @@ export async function createSession(
   await redis.set(pendingKey(paymentId), JSON.stringify(pending), 'EX', PENDING_TTL_SEC);
   const typedData = spindlePaymentTypedData({
     chainId: config.CHAIN_ID,
-    token: a.usdg,
+    token: a.usdc,
     cap: input.capMicros,
     spender: a.vault,
     nonce: BigInt(pending.nonce),

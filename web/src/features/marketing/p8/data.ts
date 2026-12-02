@@ -39,7 +39,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     lead: 'An OpenAI-compatible gateway accepts chat, embedding and image requests.',
     indexLead: 'An OpenAI-compatible gateway accepts chat, embedding and image requests.',
     dataFlow:
-      'The API design supports chat completions, embeddings and images. Builders select the compute lane and use a USDG API balance or per-call x402 payment design.',
+      'The API design supports chat completions, embeddings and images. Builders select the compute lane and use a USDC API balance or per-call x402 payment design.',
     boundary:
       'Sealed requests use the eligible confidential stack. Open-lane prompts are not private from the operator.',
     fits: 'Select the compute lane with the X-Spindle-Lane header. The gateway then routes the request to scheduling.',
@@ -53,10 +53,10 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     slug: 'receipt-ledger',
     icon: 'ledger',
     title: 'Receipt ledger',
-    lead: 'Verified work is recorded as USDG earning events before an hourly root is built.',
-    indexLead: 'Verified work is recorded as USDG earning events before an hourly root is built.',
+    lead: 'Verified work is recorded as USDC earning events before an hourly root is built.',
+    indexLead: 'Verified work is recorded as USDC earning events before an hourly root is built.',
     dataFlow:
-      'Signed receipts feed metering, which applies the rate card to verified work. The resulting USDG earning events link an owner, node and job to the cumulative entitlement used for claims.',
+      'Signed receipts feed metering, which applies the rate card to verified work. The resulting USDC earning events link an owner, node and job to the cumulative entitlement used for claims.',
     boundary:
       'Receipts evidence work execution and metering; they do not prove that an AI output was correct. The ledger is a component of the specification, not a live balance on this preview.',
     fits: 'A verified receipt enters metering. The epoch builder gathers cumulative earnings and publishes the hourly Merkle root.',
@@ -104,8 +104,8 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     slug: 'claim-service',
     icon: 'claim',
     title: 'Claim service',
-    lead: 'The claim service builds USDG claims; Stock Token and card steps are separate.',
-    indexLead: 'The claim service builds USDG claims; Stock Token and card steps are separate.',
+    lead: 'The claim service builds USDC claims; Stock Token and card steps are separate.',
+    indexLead: 'The claim service builds USDC claims; Stock Token and card steps are separate.',
     dataFlow:
       'A shared cumulative entitlement supports all payout routes. The service builds a claim request and presents the route-specific quote, fees or delivery conditions before the owner signs.',
     boundary:
@@ -140,7 +140,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     lead: 'Cumulative earnings are grouped into an hourly Merkle tree and posted on-chain.',
     indexLead: 'Cumulative earnings are grouped into an hourly Merkle tree and posted on-chain.',
     dataFlow:
-      'The epoch builder gathers cumulative USDG earnings by owner, builds the Merkle tree and publishes its root on Robinhood Chain. The proof supports the provider’s next claim.',
+      'The epoch builder gathers cumulative USDC earnings by owner, builds the Merkle tree and publishes its root on Robinhood Chain. The proof supports the provider’s next claim.',
     boundary:
       'The contract design checks funding before accepting an epoch root. A shared claimed balance spans all payout routes.',
     fits: 'Verified work enters the ledger. Hourly epochs turn that cumulative record into a root and a retrievable proof.',
@@ -174,7 +174,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     lead: 'Signed job records are checked against node identity, billing and measured work.',
     indexLead: 'Signed job records are checked against node identity, billing and measured work.',
     dataFlow:
-      'The receipt verifier checks the COSE signature and the job-to-billing match. Measured token counts are compared with the gateway before metering records USDG earnings.',
+      'The receipt verifier checks the COSE signature and the job-to-billing match. Measured token counts are compared with the gateway before metering records USDC earnings.',
     boundary:
       'A valid work receipt does not guarantee that an AI answer is correct. Canary jobs add a separate check in the design.',
     fits: 'A completed node job emits a receipt. The verifier checks it before the record reaches metering and epoch building.',
@@ -191,7 +191,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     lead: 'The card adapter connects a signed claim to the third-party virtual card program.',
     indexLead: 'The card adapter connects a signed claim to the third-party virtual card program.',
     dataFlow:
-      'The card step spends claimed USDG on-chain before issuance. An idempotent claim ID ties the provider request to delivery, and the design returns USDG entitlement after issuance failure.',
+      'The card step spends claimed USDC on-chain before issuance. An idempotent claim ID ties the provider request to delivery, and the design returns USDC entitlement after issuance failure.',
     boundary:
       'Card regions, limits and any verification requirements belong to the third-party program. Production availability is not implied by this preview.',
     fits: 'The owner chooses a card route, signs the request and follows the intended in-app delivery status.',

@@ -54,7 +54,7 @@ describe('schema', () => {
     const err = await insertErr(
       t.db
         .insert(schema.buyerBalances)
-        .values({ buyerId: b!.id, balanceUsdgMicros: 5n, reservedUsdgMicros: 6n }),
+        .values({ buyerId: b!.id, balanceUsdcMicros: 5n, reservedUsdcMicros: 6n }),
     );
     expect(err).toContain('buyer_balances_available_chk');
   });
@@ -102,7 +102,7 @@ describe('schema', () => {
           status: bad,
         }),
       ],
-      ['buyer_ledger', t.db.insert(schema.buyerLedger).values({ buyerId: b!.id, kind: bad, usdgMicros: 1n })],
+      ['buyer_ledger', t.db.insert(schema.buyerLedger).values({ buyerId: b!.id, kind: bad, usdcMicros: 1n })],
       [
         'x402_payments',
         t.db.insert(schema.x402Payments).values({ paymentId: '0x1', payer: A, scheme: 'exact', status: bad }),
@@ -112,7 +112,7 @@ describe('schema', () => {
         t.db.insert(schema.epochs).values({
           epoch: 1n,
           root: '0x',
-          totalEarnedUsdgMicros: 0n,
+          totalEarnedUsdcMicros: 0n,
           owners: 0,
           treePath: 'p',
           status: bad,
@@ -120,13 +120,13 @@ describe('schema', () => {
       ],
       [
         'claims',
-        t.db.insert(schema.claims).values({ owner: A, epoch: 1n, amountUsdgMicros: 1n, status: bad }),
+        t.db.insert(schema.claims).values({ owner: A, epoch: 1n, amountUsdcMicros: 1n, status: bad }),
       ],
       [
         'earning_events',
         t.db
           .insert(schema.earningEvents)
-          .values({ ts: new Date(), nodeId: crypto.randomUUID(), owner: A, kind: bad, usdgMicros: 1n }),
+          .values({ ts: new Date(), nodeId: crypto.randomUUID(), owner: A, kind: bad, usdcMicros: 1n }),
       ],
       ['cards', t.db.insert(schema.cards).values({ userId: uid, product: 'p', status: bad })],
       [

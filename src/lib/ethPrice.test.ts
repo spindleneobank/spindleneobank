@@ -16,15 +16,15 @@ function isqrt(n: bigint): bigint {
   }
   return x;
 }
-const sqrtFor = (usdgRaw: bigint, wethRaw: bigint, usdgIsToken0: boolean) =>
-  usdgIsToken0 ? isqrt((wethRaw << 192n) / usdgRaw) : isqrt((usdgRaw << 192n) / wethRaw);
+const sqrtFor = (usdcRaw: bigint, wethRaw: bigint, usdcIsToken0: boolean) =>
+  usdcIsToken0 ? isqrt((wethRaw << 192n) / usdcRaw) : isqrt((usdcRaw << 192n) / wethRaw);
 
 describe('ethPrice math', () => {
   const target = 2500n * 10n ** 6n;
-  for (const usdgIsToken0 of [false, true]) {
-    test(`orientation usdgIsToken0=${usdgIsToken0}`, () => {
-      const sqrtPriceX96 = sqrtFor(target, 10n ** 18n, usdgIsToken0);
-      const got = ethUsdMicrosFromSqrtPrice({ sqrtPriceX96, usdgIsToken0 });
+  for (const usdcIsToken0 of [false, true]) {
+    test(`orientation usdcIsToken0=${usdcIsToken0}`, () => {
+      const sqrtPriceX96 = sqrtFor(target, 10n ** 18n, usdcIsToken0);
+      const got = ethUsdMicrosFromSqrtPrice({ sqrtPriceX96, usdcIsToken0 });
       const diff = got > target ? got - target : target - got;
       expect(diff).toBeLessThanOrEqual(1n);
     });
@@ -33,16 +33,16 @@ describe('ethPrice math', () => {
     expect(() =>
       ethUsdMicrosFromSqrtPrice({
         sqrtPriceX96: sqrtFor(50n * 10n ** 6n, 10n ** 18n, false),
-        usdgIsToken0: false,
+        usdcIsToken0: false,
       }),
     ).toThrow();
     expect(() =>
       ethUsdMicrosFromSqrtPrice({
         sqrtPriceX96: sqrtFor(500_000n * 10n ** 6n, 10n ** 18n, false),
-        usdgIsToken0: false,
+        usdcIsToken0: false,
       }),
     ).toThrow();
-    expect(() => ethUsdMicrosFromSqrtPrice({ sqrtPriceX96: 0n, usdgIsToken0: false })).toThrow();
+    expect(() => ethUsdMicrosFromSqrtPrice({ sqrtPriceX96: 0n, usdcIsToken0: false })).toThrow();
     expect(Q96).toBeGreaterThan(0n);
   });
 });
@@ -58,7 +58,7 @@ if (!anvilUp) console.warn(`SKIP: anvil unreachable at ${ANVIL}; fork price test
 
 describe.skipIf(!anvilUp)('ethPrice on anvil fork', () => {
   const client = createPublicClient({ transport: http(ANVIL) });
-  for (const pool of [KNOWN.USDG_WETH_POOL_500, KNOWN.USDG_WETH_POOL_3000]) {
+  for (const pool of [KNOWN.USDC_WETH_POOL_500, KNOWN.USDC_WETH_POOL_3000]) {
     test(`pool ${pool} within bounds`, async () => {
       const t0 = await client.readContract({ address: pool, abi: uniswapV3PoolAbi, functionName: 'token0' });
       const micros = await readEthUsdMicros(client, pool);

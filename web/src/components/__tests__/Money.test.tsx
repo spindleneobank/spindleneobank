@@ -24,7 +24,7 @@ describe('formatMicros', () => {
   it('renders the Money component with unit', () => {
     render(<Money micros="12500000" />);
     expect(screen.getByText(/12\.50/)).toBeInTheDocument();
-    expect(screen.getByText('USDG')).toBeInTheDocument();
+    expect(screen.getByText('USDC')).toBeInTheDocument();
   });
   it('splits tiny nonzero amounts that would round to zero', () => {
     expect(tinyMicros('3')).toEqual({ negative: false, zeros: 5, digits: '3', exact: '0.000003' });
@@ -38,10 +38,10 @@ describe('formatMicros', () => {
   it('renders tiny amounts compactly with the exact value in the title', () => {
     const { container } = render(<Money micros="3" />);
     const el = container.querySelector('.sp-money') as HTMLElement;
-    expect(el.title).toBe('0.000003 USDG');
+    expect(el.title).toBe('0.000003 USDC');
     expect(el.querySelector('sub')?.textContent).toBe('5');
     // visible "0.0", subscript "5" (aria-hidden), screen-reader-only "0000", then "3"
-    expect(el.textContent).toBe('0.0' + '5' + '0000' + '3' + ' USDG');
+    expect(el.textContent).toBe('0.0' + '5' + '0000' + '3' + ' USDC');
     render(<Money micros="125" unit={null} />);
     expect(screen.getByText('0.000125')).toBeInTheDocument();
   });

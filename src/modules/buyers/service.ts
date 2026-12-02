@@ -95,7 +95,7 @@ export async function listLedger(address: string, q: { cursor?: string; limit: n
     items: page.map((r) => ({
       id: r.id,
       kind: r.kind as 'deposit' | 'charge' | 'refund' | 'adjust',
-      micros: r.usdgMicros.toString(),
+      micros: r.usdcMicros.toString(),
       jobId: r.jobId,
       txHash: r.txHash,
       createdAt: r.createdAt.toISOString(),
@@ -113,7 +113,7 @@ export async function usage(address: string, range: keyof typeof RANGE_DAYS, now
   const where = and(
     eq(jobs.buyerId, buyerId),
     eq(jobs.isCanary, false),
-    gt(jobs.buyerUsdgMicros, 0n),
+    gt(jobs.buyerUsdcMicros, 0n),
     gte(jobs.createdAt, since),
   );
   const byModel = await dbRef.db
@@ -122,17 +122,17 @@ export async function usage(address: string, range: keyof typeof RANGE_DAYS, now
       lane: jobs.lane,
       jobs: sql<number>`count(*)::int`,
       units: sql<string>`coalesce(sum(${jobs.units}), 0)::text`,
-      spent: sql<string>`sum(${jobs.buyerUsdgMicros})::text`,
+      spent: sql<string>`sum(${jobs.buyerUsdcMicros})::text`,
     })
     .from(jobs)
     .where(where)
     .groupBy(jobs.model, jobs.lane)
-    .orderBy(desc(sql`sum(${jobs.buyerUsdgMicros})`));
+    .orderBy(desc(sql`sum(${jobs.buyerUsdcMicros})`));
   const series = await dbRef.db
     .select({
       day: sql<string>`to_char(date_trunc('day', ${jobs.createdAt} at time zone 'UTC'), 'YYYY-MM-DD')`,
       jobs: sql<number>`count(*)::int`,
-      spent: sql<string>`sum(${jobs.buyerUsdgMicros})::text`,
+      spent: sql<string>`sum(${jobs.buyerUsdcMicros})::text`,
     })
     .from(jobs)
     .where(where)
@@ -157,14 +157,14 @@ export async function usage(address: string, range: keyof typeof RANGE_DAYS, now
 export interface DepositDeps {
   allowance(owner: Address): Promise<bigint>;
   vault(): Address;
-  usdg(): Address;
+  usdc(): Address;
 }
 export const defaultDepositDeps: DepositDeps = {
   vault: () => requireAddress('vault'),
-  usdg: () => requireAddress('usdg'),
+  usdc: () => requireAddress('usdc'),
   allowance: (owner) =>
     publicClient.readContract({
-      address: requireAddress('usdg'),
+      address: requireAddress('usdc'),
       abi: erc20Abi,
       functionName: 'allowance',
       args: [owner, requireAddress('vault')],
@@ -175,11 +175,11 @@ export const defaultDepositDeps: DepositDeps = {
 export async function depositCall(address: string, amountMicros: bigint, deps = defaultDepositDeps) {
   if (amountMicros <= 0n) throw new AppError('VALIDATION', 'Amount must be positive.');
   const vault = deps.vault().toLowerCase();
-  const usdg = deps.usdg().toLowerCase();
+  const usdc = deps.usdc().toLowerCase();
   const allowance = await deps.allowance(address.toLowerCase() as Address);
   return {
     ...(allowance < amountMicros
-      ? { approve: { to: usdg, functionName: 'approve', args: [vault, amountMicros.toString()] } }
+      ? { approve: { to: usdc, functionName: 'approve', args: [vault, amountMicros.toString()] } }
       : {}),
     deposit: { to: vault, functionName: 'deposit' as const, args: [amountMicros.toString()] },
   };

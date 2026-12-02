@@ -1,4 +1,4 @@
-/** USDG money helpers. Amounts are bigint micros internally and decimal integer strings at the API edge. */
+/** USDC money helpers. Amounts are bigint micros internally and decimal integer strings at the API edge. */
 
 export function parseMicros(s: string, opts: { signed?: boolean } = {}): bigint {
   const re = opts.signed ? /^-?\d+$/ : /^\d+$/;

@@ -28,7 +28,7 @@ beforeAll(async () => {
   t = await setupTestDb();
   dbRef.db = t.db;
   addressOverride.current = {
-    usdg: '0x5fc5360d0400a0fd4f2af552add042d716f1d168',
+    usdc: '0x5fc5360d0400a0fd4f2af552add042d716f1d168',
     vault: '0x969aa7de33fdfdab7c11ade6a0288ec79f12fb19',
     permit2: '0x000000000022d473030f116ddee9f6b43ac78ba3',
   };

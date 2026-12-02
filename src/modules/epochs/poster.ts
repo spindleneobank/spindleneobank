@@ -19,7 +19,7 @@ export interface PosterChain {
   lastEpoch(): Promise<bigint>;
   root(epoch: bigint): Promise<OnchainRoot>;
   maxEpochIncrease(): Promise<bigint>;
-  /** USDG.balanceOf(claims) */
+  /** USDC.balanceOf(claims) */
   poolBalance(): Promise<bigint>;
   totalClaimed(): Promise<bigint>;
   keeperEth(): Promise<bigint>;
@@ -42,7 +42,7 @@ export const POSTING_STALE_MS = 15 * 60_000;
 
 export function defaultPosterDeps(): PosterDeps {
   const claims = requireAddress('claims');
-  const usdg = requireAddress('usdg');
+  const usdc = requireAddress('usdc');
   const read = <T>(functionName: string, args: unknown[] = []) =>
     publicClient.readContract({
       address: claims,
@@ -65,7 +65,7 @@ export function defaultPosterDeps(): PosterDeps {
       maxEpochIncrease: () => read<bigint>('maxEpochIncrease'),
       poolBalance: () =>
         publicClient.readContract({
-          address: usdg,
+          address: usdc,
           abi: erc20Abi,
           functionName: 'balanceOf',
           args: [claims],
@@ -104,7 +104,7 @@ export async function buildHeadroom(deps: PosterDeps = defaultPosterDeps()): Pro
   const retired = await dbRef.db
     .update(epochs)
     .set({ status: 'vetoed' })
-    .where(and(inArray(epochs.status, ['built', 'failed']), gt(epochs.totalEarnedUsdgMicros, limit)))
+    .where(and(inArray(epochs.status, ['built', 'failed']), gt(epochs.totalEarnedUsdcMicros, limit)))
     .returning({ epoch: epochs.epoch });
   for (const { epoch } of retired) {
     logger.warn(
@@ -119,7 +119,7 @@ export async function buildHeadroom(deps: PosterDeps = defaultPosterDeps()): Pro
     });
   }
   const [base] = await dbRef.db
-    .select({ total: epochs.totalEarnedUsdgMicros })
+    .select({ total: epochs.totalEarnedUsdcMicros })
     .from(epochs)
     .where(ne(epochs.status, 'vetoed'))
     .orderBy(desc(epochs.epoch))
@@ -276,7 +276,7 @@ export async function postEpoch(epoch: bigint, deps: PosterDeps = defaultPosterD
     );
     return { kind: 'noop', reason: 'chain read failed' };
   }
-  const total = row.totalEarnedUsdgMicros;
+  const total = row.totalEarnedUsdcMicros;
   const info = {
     totalEarned: total.toString(),
     prevTotal: pre.prevTotal.toString(),

@@ -208,8 +208,8 @@ beforeEach(async () => {
     gpuClass: 3,
     lane: 'sealed',
     unitKind: 'gpu_hour',
-    buyerUsdgMicrosPerUnit: PER_HOUR,
-    providerUsdgMicrosPerUnit: (PER_HOUR * 8n) / 10n,
+    buyerUsdcMicrosPerUnit: PER_HOUR,
+    providerUsdcMicrosPerUnit: (PER_HOUR * 8n) / 10n,
   });
   // attest the node (SYNTHETIC evidence)
   const { bundle, hpkePrivateKey } = await env.makeBundle(nodeKey);
@@ -223,7 +223,7 @@ afterEach(async () => {
   // background settlement (finishJob -> B7) must finish before the next truncate
   for (let i = 0; i < 150; i++) {
     const [b] = await t.db.select().from(buyerBalances);
-    if (!b || b.reservedUsdgMicros === 0n) break;
+    if (!b || b.reservedUsdcMicros === 0n) break;
     await new Promise((r) => setTimeout(r, 20));
   }
   env.restore();
@@ -311,8 +311,8 @@ describe('sealed relay', () => {
     const charges = await t.db.select().from(buyerLedger).where(eq(buyerLedger.kind, 'charge'));
     expect(charges).toHaveLength(1);
     // gateway-observed time (a few ms) + 2 s slack caps the claimed 2 s: at most 20_000 micros, more than 0
-    expect(-(charges[0]?.usdgMicros ?? 0n)).toBeGreaterThan(0n);
-    expect(-(charges[0]?.usdgMicros ?? 0n)).toBeLessThanOrEqual(20_000n);
+    expect(-(charges[0]?.usdcMicros ?? 0n)).toBeGreaterThan(0n);
+    expect(-(charges[0]?.usdcMicros ?? 0n)).toBeLessThanOrEqual(20_000n);
   });
 
   test('stream: SSE frames are opaque, then a final frame with spindle meta', async () => {

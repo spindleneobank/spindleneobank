@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
-/** USDG money helpers. Amounts are bigint micros internally and decimal integer strings at the API edge. */
+/** USDC money helpers. Amounts are bigint micros internally and decimal integer strings at the API edge. */
 
-export const USDG_DECIMALS = 6;
-const SCALE = 10n ** BigInt(USDG_DECIMALS);
+export const USDC_DECIMALS = 6;
+const SCALE = 10n ** BigInt(USDC_DECIMALS);
 
 /** Non-negative integer micros as a decimal string (<= 78 digits, the uint256 range). */
 export const MicrosString = z.string().regex(/^\d{1,78}$/, 'expected a non-negative integer string');
@@ -13,10 +13,10 @@ export const SignedMicrosString = z.string().regex(/^-?\d{1,78}$/, 'expected an 
 export type SignedMicrosString = z.infer<typeof SignedMicrosString>;
 
 /** "12.5" -> 12500000n. Rejects negatives, exponents and more than 6 decimal places. */
-export function toMicros(usdg: string): bigint {
-  const m = /^(\d+)(?:\.(\d{1,6}))?$/.exec(usdg);
-  if (!m) throw new RangeError(`invalid USDG amount: ${usdg}`);
-  const frac = (m[2] ?? '').padEnd(USDG_DECIMALS, '0');
+export function toMicros(usdc: string): bigint {
+  const m = /^(\d+)(?:\.(\d{1,6}))?$/.exec(usdc);
+  if (!m) throw new RangeError(`invalid USDC amount: ${usdc}`);
+  const frac = (m[2] ?? '').padEnd(USDC_DECIMALS, '0');
   return BigInt(m[1] as string) * SCALE + BigInt(frac || '0');
 }
 
@@ -25,16 +25,16 @@ export function fromMicros(b: bigint): string {
   const neg = b < 0n;
   const abs = neg ? -b : b;
   const whole = abs / SCALE;
-  const frac = (abs % SCALE).toString().padStart(USDG_DECIMALS, '0').replace(/0+$/, '');
+  const frac = (abs % SCALE).toString().padStart(USDC_DECIMALS, '0').replace(/0+$/, '');
   return `${neg ? '-' : ''}${whole}${frac ? `.${frac}` : ''}`;
 }
 
-/** USD cents -> USDG micros (1 cent = 10_000 micros). */
+/** USD cents -> USDC micros (1 cent = 10_000 micros). */
 export function centsToMicros(cents: bigint): bigint {
   return cents * 10_000n;
 }
 
-/** USDG micros -> USD cents, floored. */
+/** USDC micros -> USD cents, floored. */
 export function microsToCents(micros: bigint): bigint {
   return micros / 10_000n;
 }

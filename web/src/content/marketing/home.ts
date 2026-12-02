@@ -8,16 +8,16 @@ export const CTA_API: Cta = { label: 'Use the API', to: '/developers', variant: 
 export const homeMeta: PageMeta = {
   title: 'Spindle: a neobank for GPU work',
   description:
-    'Spindle connects GPU supply to AI demand on Robinhood Chain. Nodes serve jobs, signed receipts record the work, and verified earnings are claimed in USDG to your wallet.',
+    'Spindle connects GPU supply to AI demand on Robinhood Chain. Nodes serve jobs, signed receipts record the work, and verified earnings are claimed in USDC to your wallet.',
   path: '/',
 };
 
 export const hero = {
   eyebrow: 'Compute meets payout choice',
   title: 'A neobank for GPU work.',
-  subtitle: 'Earn in USDG. Choose how you get paid.',
+  subtitle: 'Earn in USDC. Choose how you get paid.',
   image: '/assets/graphics/dashboard-overview-v9.png',
-  imageAlt: 'Illustrative Spindle dashboard with sample data: USDG balance, virtual card, recent activity',
+  imageAlt: 'Illustrative Spindle dashboard with sample data: USDC balance, virtual card, recent activity',
   lead: 'Register a node, serve AI jobs, and claim verified earnings to your own wallet. From there, fund a virtual card or swap into a Stock Token.',
   ctas: [CTA_DASHBOARD, CTA_NODE],
 };
@@ -40,7 +40,7 @@ export const capabilities = {
     {
       icon: 'routes',
       title: 'Claim to your wallet, then choose.',
-      body: 'Claims land in your wallet in USDG. From there you can fund a virtual card or swap into a Stock Token, each as a separate step you sign.',
+      body: 'Claims land in your wallet in USDC. From there you can fund a virtual card or swap into a Stock Token, each as a separate step you sign.',
     },
     {
       icon: 'stack',
@@ -53,11 +53,11 @@ export const capabilities = {
 export const claimFlow = {
   eyebrow: 'Claim flow',
   title: 'From completed work to your chosen route.',
-  lead: 'Signed receipts feed the ledger. Claim USDG to your wallet first, then fund a virtual card or quote a Stock Token swap.',
+  lead: 'Signed receipts feed the ledger. Claim USDC to your wallet first, then fund a virtual card or quote a Stock Token swap.',
   nodes: [
     { label: 'Receipt', note: 'on job complete' },
     { label: 'Verify', note: 'hourly root, 1h claim delay' },
-    { label: 'Claim to wallet', note: 'USDG, you pay gas' },
+    { label: 'Claim to wallet', note: 'USDC, you pay gas' },
   ],
   branches: [
     { label: 'Fund a virtual card', note: 'separate step, you sign' },
@@ -102,7 +102,7 @@ export const roles = {
       bullets: [
         'Chat, embeddings and image endpoints',
         'Pick the lane with a request header',
-        'USDG balance or per-call x402 payment',
+        'USDC balance or per-call x402 payment',
       ],
       cta: CTA_API,
       media: 'pink-cloud-eye-brand-v8',
@@ -130,7 +130,7 @@ export const roles = {
       bullets: [
         'Choose sealed or open in the request header',
         'Retrieve the signed receipt for a completed job',
-        'Use a USDG balance or a per-call payment flow',
+        'Use a USDC balance or a per-call payment flow',
       ],
       cta: CTA_API,
       media: 'stone-retro-computer-brand-v8',
@@ -156,7 +156,7 @@ export const howItWorks = {
     {
       icon: 'wallet',
       title: 'Claim, then choose',
-      body: 'Claim USDG to your wallet. Then fund a virtual card in one flow, or quote a Stock Token swap in your own wallet.',
+      body: 'Claim USDC to your wallet. Then fund a virtual card in one flow, or quote a Stock Token swap in your own wallet.',
     },
   ] satisfies Step[],
 };
@@ -179,7 +179,7 @@ export const flows = {
     },
     {
       tag: 'Epoch to wallet',
-      body: 'After the 1h claim delay, prove your entitlement and claim USDG to your wallet.',
+      body: 'After the 1h claim delay, prove your entitlement and claim USDC to your wallet.',
       image: null,
       stat: null,
     },
@@ -231,7 +231,7 @@ export const specNotes = {
   eyebrow: 'Build notes',
   title: 'Inside the specification',
   items: [
-    { tag: 'Claims', title: 'Wallet claims', body: 'Claim USDG to your wallet, then fund a card or swap.' },
+    { tag: 'Claims', title: 'Wallet claims', body: 'Claim USDC to your wallet, then fund a card or swap.' },
     { tag: 'Receipts', title: 'Signed receipts', body: 'Each job links its metering to a signed receipt.' },
     {
       tag: 'Lanes',
@@ -251,7 +251,7 @@ export const faq = {
   items: [
     {
       q: 'What does Spindle do?',
-      a: 'Spindle is a GPU compute network on Robinhood Chain. Providers register GPU nodes and serve AI jobs. Each job emits a signed receipt and verified earnings accrue in USDG. You claim USDG to your own wallet, then optionally fund a virtual card or swap into a Stock Token. This site shows an illustrative dashboard; it does not display live earnings or guarantee demand.',
+      a: 'Spindle is a GPU compute network on Robinhood Chain. Providers register GPU nodes and serve AI jobs. Each job emits a signed receipt and verified earnings accrue in USDC. You claim USDC to your own wallet, then optionally fund a virtual card or swap into a Stock Token. This site shows an illustrative dashboard; it does not display live earnings or guarantee demand.',
     },
     {
       q: 'Which GPUs and APIs are supported?',
@@ -288,12 +288,12 @@ export const closing = {
 
 export const marquee = [
   'Sealed lane (in testing)',
-  'USDG',
+  'USDC',
   'Receipts',
   'Open lane',
   'Stock Tokens',
   'Virtual card',
-  'USDG',
+  'USDC',
 ];
 
 export const featureTabs = [
@@ -318,7 +318,7 @@ export const featureTabs = [
     label: 'Claim Routing',
     icon: 'routes',
     title: 'Claim to your wallet, then choose.',
-    body: 'Claims land in your wallet in USDG. Then fund a virtual card or swap into a Stock Token, each as a separate step you sign.',
+    body: 'Claims land in your wallet in USDC. Then fund a virtual card or swap into a Stock Token, each as a separate step you sign.',
     panel: 'claim',
   },
   {
@@ -336,11 +336,11 @@ export const receiptDemo = {
   tag: 'Illustrative flow',
   question: 'How does completed work become a payout?',
   answer:
-    'Each completed job emits a signed receipt. Verified earnings accrue in USDG and enter an hourly Merkle root.',
+    'Each completed job emits a signed receipt. Verified earnings accrue in USDC and enter an hourly Merkle root.',
   input: 'Which payout?',
 };
 
 export const howVisuals = {
   receipt: ['receipt.cose', 'Job proof', 'epoch.root', 'Merkle proof'],
-  payout: ['Claim USDG to wallet', 'Fund a virtual card', 'Swap to a Stock Token'],
+  payout: ['Claim USDC to wallet', 'Fund a virtual card', 'Swap to a Stock Token'],
 };

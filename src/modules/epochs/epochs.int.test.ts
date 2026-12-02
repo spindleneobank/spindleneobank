@@ -63,14 +63,14 @@ describe.skipIf(!healthy)('epochs on anvil', () => {
   setDefaultTimeout(120_000);
   test('build -> postRoot via keeper -> warp 1h -> claim succeeds, double claim reverts', async () => {
     const claims = requireAddress('claims');
-    const usdg = requireAddress('usdg');
+    const usdc = requireAddress('usdc');
     const user = account(4);
     const amount = 5_000_000n;
 
     // The claims pool must be solvent: treasury (account 0) tops it up.
     await pub.waitForTransactionReceipt({
       hash: await wallet(0).writeContract({
-        address: usdg,
+        address: usdc,
         abi: erc20Abi,
         functionName: 'transfer',
         args: [claims, 50_000_000n],
@@ -84,7 +84,7 @@ describe.skipIf(!healthy)('epochs on anvil', () => {
       nodeId: '00000000-0000-4000-8000-000000000001',
       owner: user.address.toLowerCase(),
       kind: 'job',
-      usdgMicros: amount,
+      usdcMicros: amount,
     });
     const built = await buildEpoch(
       BigInt(Math.floor(Number(block.timestamp) / epochSettings.epochSeconds) - 1) +
@@ -148,7 +148,7 @@ describe.skipIf(!healthy)('epochs on anvil', () => {
       BigInt(p.claimableMicros),
     ] as const;
     const before = (await pub.readContract({
-      address: usdg,
+      address: usdc,
       abi: erc20Abi,
       functionName: 'balanceOf',
       args: [user.address],
@@ -163,7 +163,7 @@ describe.skipIf(!healthy)('epochs on anvil', () => {
     });
     expect(rc.status).toBe('success');
     const after = (await pub.readContract({
-      address: usdg,
+      address: usdc,
       abi: erc20Abi,
       functionName: 'balanceOf',
       args: [user.address],

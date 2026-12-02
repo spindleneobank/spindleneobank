@@ -83,7 +83,7 @@ export async function listReports(status: JobReportStatus) {
       kind: job.kind,
       lane: job.lane,
       units: job.units,
-      chargeMicros: job.buyerUsdgMicros.toString(),
+      chargeMicros: job.buyerUsdcMicros.toString(),
       createdAt: job.createdAt.toISOString(),
     },
     receipt: receipt

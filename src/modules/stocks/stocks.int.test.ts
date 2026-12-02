@@ -33,7 +33,7 @@ describe.skipIf(!healthy)('stocks on the RHC fork', () => {
     }
   });
 
-  test('NVDA verifies against the deepest USDG pool', async () => {
+  test('NVDA verifies against the deepest USDC pool', async () => {
     const v = await verifyStockToken(NVDA);
     expect(v.ok).toBe(true);
     if (v.ok) {
@@ -43,7 +43,7 @@ describe.skipIf(!healthy)('stocks on the RHC fork', () => {
     }
   });
 
-  test('quote 20 USDG -> NVDA, approve + swap executes, NVDA balance > 0', async () => {
+  test('quote 20 USDC -> NVDA, approve + swap executes, NVDA balance > 0', async () => {
     const v = await verifyStockToken(NVDA);
     if (!v.ok) throw new Error(v.reason);
     const row = {
@@ -56,7 +56,7 @@ describe.skipIf(!healthy)('stocks on the RHC fork', () => {
       enabled: true,
     };
 
-    // Fund the test account: ETH for gas, 100 USDG moved from the (impersonated) pool.
+    // Fund the test account: ETH for gas, 100 USDC moved from the (impersonated) pool.
     await test_.setBalance({ address: account.address, value: parseEther('10') });
     await test_.setBalance({ address: v.poolAddress as Address, value: parseEther('1') });
     await test_.impersonateAccount({ address: v.poolAddress as Address });
@@ -66,7 +66,7 @@ describe.skipIf(!healthy)('stocks on the RHC fork', () => {
       transport: http(rpcUrl),
     });
     const fundHash = await pool.writeContract({
-      address: a.usdg,
+      address: a.usdc,
       abi: erc20Abi,
       functionName: 'transfer',
       args: [account.address, 100_000_000n],
@@ -94,7 +94,7 @@ describe.skipIf(!healthy)('stocks on the RHC fork', () => {
       args: [account.address],
     });
     const approveHash = await wallet.writeContract({
-      address: a.usdg,
+      address: a.usdc,
       abi: erc20Abi,
       functionName: 'approve',
       args: [q.approve?.args[0] as Address, BigInt(q.approve?.args[1] as string)],
@@ -120,11 +120,11 @@ describe.skipIf(!healthy)('stocks on the RHC fork', () => {
     expect(after).toBeGreaterThan(0n);
   }, 60_000);
 
-  test('a non-curated address (USDG itself) is never quoted', async () => {
+  test('a non-curated address (USDC itself) is never quoted', async () => {
     const err = await quote(
       chainQuoteDeps(async () => undefined),
       {
-        token: a.usdg,
+        token: a.usdc,
         amountInMicros: '1000000',
         user: account.address,
       },

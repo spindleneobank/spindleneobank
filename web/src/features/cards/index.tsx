@@ -40,7 +40,7 @@ export default function CardsTab() {
   return (
     <div className="sd-overview">
       <PageHead eyebrow="VIRTUAL CARD" line1="Spend your earnings." line2="Anywhere Mastercard works.">
-        Create a virtual card, fund it with USDG, <br />
+        Create a virtual card, fund it with USDC, <br />
         and add it to Apple Pay.
       </PageHead>
 
@@ -110,8 +110,8 @@ function EmptyCards({ onCreate, defaultFinish }: { onCreate: () => void; default
         }
       >
         {fee
-          ? `A one-time issue fee of $${formatCents(fee)} applies, paid in USDG.`
-          : 'Pay the issue fee in USDG.'}{' '}
+          ? `A one-time issue fee of $${formatCents(fee)} applies, paid in USDC.`
+          : 'Pay the issue fee in USDC.'}{' '}
         Add it to Apple Pay once it is issued.
       </EmptyState>
     </section>

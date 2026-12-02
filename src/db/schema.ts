@@ -200,7 +200,7 @@ export const apiKeys = pgTable('api_keys', {
   createdAt: createdAt(),
   lastUsedAt: ts('last_used_at'),
   revokedAt: ts('revoked_at'),
-  monthlyCapUsdgMicros: micros('monthly_cap_usdg_micros'),
+  monthlyCapUsdcMicros: micros('monthly_cap_usdc_micros'),
 });
 
 export const buyerLedger = pgTable(
@@ -211,7 +211,7 @@ export const buyerLedger = pgTable(
       .notNull()
       .references(() => buyers.id),
     kind: text('kind').notNull(),
-    usdgMicros: micros('usdg_micros').notNull(),
+    usdcMicros: micros('usdc_micros').notNull(),
     jobId: uuid('job_id'),
     txHash: text('tx_hash'),
     logIndex: integer('log_index'),
@@ -230,13 +230,13 @@ export const buyerBalances = pgTable(
     buyerId: uuid('buyer_id')
       .primaryKey()
       .references(() => buyers.id),
-    balanceUsdgMicros: micros('balance_usdg_micros').notNull().default(sql`0`),
-    reservedUsdgMicros: micros('reserved_usdg_micros').notNull().default(sql`0`),
+    balanceUsdcMicros: micros('balance_usdc_micros').notNull().default(sql`0`),
+    reservedUsdcMicros: micros('reserved_usdc_micros').notNull().default(sql`0`),
     updatedAt: ts('updated_at').notNull().defaultNow(),
   },
   (t) => [
-    check('buyer_balances_reserved_chk', sql`${t.reservedUsdgMicros} >= 0`),
-    check('buyer_balances_available_chk', sql`${t.balanceUsdgMicros} - ${t.reservedUsdgMicros} >= 0`),
+    check('buyer_balances_reserved_chk', sql`${t.reservedUsdcMicros} >= 0`),
+    check('buyer_balances_available_chk', sql`${t.balanceUsdcMicros} - ${t.reservedUsdcMicros} >= 0`),
   ],
 );
 
@@ -289,8 +289,8 @@ export const jobs = pgTable(
     unitKind: text('unit_kind').notNull(),
     promptTokens: integer('prompt_tokens'),
     completionTokens: integer('completion_tokens'),
-    buyerUsdgMicros: micros('buyer_usdg_micros').notNull().default(sql`0`),
-    providerUsdgMicros: micros('provider_usdg_micros').notNull().default(sql`0`),
+    buyerUsdcMicros: micros('buyer_usdc_micros').notNull().default(sql`0`),
+    providerUsdcMicros: micros('provider_usdc_micros').notNull().default(sql`0`),
     payMode: text('pay_mode').notNull(),
     x402PaymentId: uuid('x402_payment_id').references(() => x402Payments.id),
     status: text('status').notNull(),
@@ -340,7 +340,7 @@ export const earningEvents = pgTable(
     owner: text('owner').notNull(),
     jobId: uuid('job_id'),
     kind: text('kind').notNull(),
-    usdgMicros: micros('usdg_micros').notNull(),
+    usdcMicros: micros('usdc_micros').notNull(),
     epoch: bigint('epoch', { mode: 'bigint' }),
   },
   (t) => [
@@ -358,8 +358,8 @@ export const rateCard = pgTable(
     gpuClass: smallint('gpu_class').notNull(),
     lane: text('lane').notNull(),
     unitKind: text('unit_kind').notNull(),
-    providerUsdgMicrosPerUnit: micros('provider_usdg_micros_per_unit').notNull(),
-    buyerUsdgMicrosPerUnit: micros('buyer_usdg_micros_per_unit').notNull(),
+    providerUsdcMicrosPerUnit: micros('provider_usdc_micros_per_unit').notNull(),
+    buyerUsdcMicrosPerUnit: micros('buyer_usdc_micros_per_unit').notNull(),
   },
   (t) => [
     primaryKey({ columns: [t.day, t.gpuClass, t.lane, t.unitKind] }),
@@ -387,7 +387,7 @@ export const epochs = pgTable(
   {
     epoch: bigint('epoch', { mode: 'bigint' }).primaryKey(),
     root: text('root').notNull(),
-    totalEarnedUsdgMicros: micros('total_earned_usdg_micros').notNull(),
+    totalEarnedUsdcMicros: micros('total_earned_usdc_micros').notNull(),
     owners: integer('owners').notNull(),
     treePath: text('tree_path').notNull(),
     txHash: text('tx_hash'),
@@ -403,7 +403,7 @@ export const epochBalances = pgTable(
   {
     epoch: bigint('epoch', { mode: 'bigint' }).notNull(),
     owner: text('owner').notNull(),
-    cumulativeUsdgMicros: micros('cumulative_usdg_micros').notNull(),
+    cumulativeUsdcMicros: micros('cumulative_usdc_micros').notNull(),
   },
   (t) => [primaryKey({ columns: [t.epoch, t.owner] }), check('epoch_balances_owner_chk', isAddress(t.owner))],
 );
@@ -414,7 +414,7 @@ export const claims = pgTable(
     id: id(),
     owner: text('owner').notNull(),
     epoch: bigint('epoch', { mode: 'bigint' }).notNull(),
-    amountUsdgMicros: micros('amount_usdg_micros').notNull(),
+    amountUsdcMicros: micros('amount_usdc_micros').notNull(),
     txHash: text('tx_hash').unique(),
     blockNumber: bigint('block_number', { mode: 'bigint' }),
     status: text('status').notNull(),
@@ -668,7 +668,7 @@ export const floorPayments = pgTable(
     nodeId: uuid('node_id')
       .notNull()
       .references(() => nodes.id),
-    usdgMicros: micros('usdg_micros').notNull(),
+    usdcMicros: micros('usdc_micros').notNull(),
   },
   (t) => [primaryKey({ columns: [t.epoch, t.nodeId] })],
 );

@@ -60,7 +60,7 @@ export function useX402Session(address: Address | undefined) {
   const abort = useRef<AbortController | null>(null);
 
   const allowance = useReadContract({
-    address: env.addresses.usdg,
+    address: env.addresses.usdc,
     abi: erc20Abi,
     functionName: 'allowance',
     args: address ? [address, env.addresses.permit2] : undefined,
@@ -155,7 +155,7 @@ export function useX402Session(address: Address | undefined) {
         const typed = validateSessionTypedData(created.typedData, {
           chainId: chain.id,
           permit2: env.addresses.permit2,
-          token: env.addresses.usdg,
+          token: env.addresses.usdc,
           spender: env.addresses.vault,
           capMicros,
           sessionId: created.sessionId,
@@ -166,7 +166,7 @@ export function useX402Session(address: Address | undefined) {
           id: created.sessionId,
           account: address,
           chainId: chain.id,
-          token: env.addresses.usdg,
+          token: env.addresses.usdc,
           spender: env.addresses.vault,
           capMicros: capMicros.toString(),
         });

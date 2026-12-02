@@ -4,7 +4,7 @@ export const spindleClaimsAbi = [
     type: 'constructor',
     inputs: [
       {
-        name: 'usdg_',
+        name: 'usdc_',
         type: 'address',
         internalType: 'contract IERC20',
       },
@@ -297,7 +297,7 @@ export const spindleClaimsAbi = [
   },
   {
     type: 'function',
-    name: 'usdg',
+    name: 'usdc',
     inputs: [],
     outputs: [
       {

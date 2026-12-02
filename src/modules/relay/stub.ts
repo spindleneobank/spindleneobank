@@ -31,7 +31,7 @@ export function rewriteForStub(quote: RelayQuote): ServedStep[] {
   const chainId = cardSettings.appChainId;
   const token = (
     (quote.details.currencyIn.currency as { address?: string } | undefined)?.address ??
-    cardSettings.usdgAddress
+    cardSettings.usdcAddress
   ).toLowerCase() as `0x${string}`;
   return [
     {

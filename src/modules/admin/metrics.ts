@@ -4,7 +4,7 @@ import { dbRef } from '../auth/constants';
 import { floorSettings } from '../floor/service';
 
 const DAY_MS = 86_400_000;
-/** Kill thresholds from the Overview (section 7). Spend in USDG micros. */
+/** Kill thresholds from the Overview (section 7). Spend in USDC micros. */
 export const KILL = {
   day14: { liveNodes: 150, sealedNodes: 25 },
   day30: { spendMicros: 15_000_000_000n, cardStockBps: 3000 },
@@ -44,7 +44,7 @@ export async function computeKillMetrics(now = new Date()): Promise<KillMetrics>
     );
 
   const [ledger] = await db
-    .select({ s: sql<string>`coalesce(-sum(${buyerLedger.usdgMicros}), 0)` })
+    .select({ s: sql<string>`coalesce(-sum(${buyerLedger.usdcMicros}), 0)` })
     .from(buyerLedger)
     .where(and(inArray(buyerLedger.kind, ['charge', 'refund']), gte(buyerLedger.createdAt, since30)));
   const [x402] = await db
@@ -59,8 +59,8 @@ export async function computeKillMetrics(now = new Date()): Promise<KillMetrics>
 
   const [pay] = await db
     .select({
-      total: sql<string>`coalesce(sum(${earningEvents.usdgMicros}) filter (where ${earningEvents.kind} in ('job','floor') and ${earningEvents.usdgMicros} > 0), 0)`,
-      floor: sql<string>`coalesce(sum(${earningEvents.usdgMicros}) filter (where ${earningEvents.kind} = 'floor' and ${earningEvents.usdgMicros} > 0), 0)`,
+      total: sql<string>`coalesce(sum(${earningEvents.usdcMicros}) filter (where ${earningEvents.kind} in ('job','floor') and ${earningEvents.usdcMicros} > 0), 0)`,
+      floor: sql<string>`coalesce(sum(${earningEvents.usdcMicros}) filter (where ${earningEvents.kind} = 'floor' and ${earningEvents.usdcMicros} > 0), 0)`,
     })
     .from(earningEvents)
     .where(gte(earningEvents.ts, since30));
@@ -73,7 +73,7 @@ export async function computeKillMetrics(now = new Date()): Promise<KillMetrics>
     buyerSpend30dMicros: BigInt(ledger?.s ?? '0') + BigInt(x402?.s ?? '0'),
     cardStockShareBps: null,
     cardStockNote:
-      'n/a: claims are plain USDG transfers to the owner wallet; card top-ups and stock swaps are funded from the wallet afterwards and cannot be attributed to a claim.',
+      'n/a: claims are plain USDC transfers to the owner wallet; card top-ups and stock swaps are funded from the wallet afterwards and cannot be attributed to a claim.',
     floorShareBps: total === 0n ? 0 : Number((floor * 10_000n) / total),
     providerPayouts30dMicros: total,
     floorPayouts30dMicros: floor,
@@ -100,7 +100,7 @@ export function evaluateKill(
 ): KillCheck[] {
   const age = startDate ? Math.floor((now.getTime() - Date.parse(`${startDate}T00:00:00Z`)) / DAY_MS) : null;
   const due = (d: number) => age !== null && age >= d;
-  const usd = (micros: bigint) => `${micros / 1_000_000n} USDG`;
+  const usd = (micros: bigint) => `${micros / 1_000_000n} USDC`;
   return [
     {
       id: 'live-nodes',

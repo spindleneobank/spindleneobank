@@ -120,7 +120,7 @@ export async function listClaims(owner: string, q: { cursor?: string; limit: num
     items: page.map((r) => ({
       id: r.id,
       epoch: Number(r.epoch),
-      amountMicros: r.amountUsdgMicros.toString(),
+      amountMicros: r.amountUsdcMicros.toString(),
       txHash: r.txHash,
       blockNumber: r.blockNumber === null ? null : Number(r.blockNumber),
       status: r.status as 'submitted' | 'confirmed' | 'failed',

@@ -20,13 +20,13 @@ export const MAX_TIMEOUT_SEC = 300;
 export const challengeKey = (paymentId: string) => `x402:challenge:${paymentId.toLowerCase()}`;
 
 /** Resolved contract addresses (config, falling back to the known RHC deployments). */
-export type X402Addresses = { usdg: Address; vault: Address; permit2: Address };
+export type X402Addresses = { usdc: Address; vault: Address; permit2: Address };
 /** Test seam: set to bypass config for the contract addresses. */
 export const addressOverride: { current?: X402Addresses } = {};
 export function x402Addresses(): X402Addresses {
   if (addressOverride.current) return addressOverride.current;
   return {
-    usdg: ((config.USDG_ADDRESS as Address | undefined) ?? KNOWN.USDG).toLowerCase() as Address,
+    usdc: ((config.USDC_ADDRESS as Address | undefined) ?? KNOWN.USDC).toLowerCase() as Address,
     vault: requireAddress('vault').toLowerCase() as Address,
     permit2: ((config.PERMIT2_ADDRESS as Address | undefined) ?? KNOWN.PERMIT2).toLowerCase() as Address,
   };
@@ -55,7 +55,7 @@ export type BuildChallengeInput = {
   priceBasis: { unitKind: string; buyerMicrosPerUnit: bigint; maxTokens?: number };
   now?: number;
   redis?: Redis;
-  addresses?: { usdg: Address; vault: Address; permit2: Address };
+  addresses?: { usdc: Address; vault: Address; permit2: Address };
 };
 
 /** Builds the 402 challenge (payments-x402.md), stores it in Redis for 10 min and returns header + body. */
@@ -74,7 +74,7 @@ export async function buildChallenge(i: BuildChallengeInput): Promise<{
     validAfter: String(now - VALID_AFTER_SKEW_SEC),
     deadline: String(now + CHALLENGE_DEADLINE_SEC),
     nonce: randomNonce().toString(),
-    token: a.usdg,
+    token: a.usdc,
     spender: a.vault,
   };
   const body: X402Challenge = {
@@ -84,7 +84,7 @@ export async function buildChallenge(i: BuildChallengeInput): Promise<{
       {
         scheme: 'exact',
         network: networkFor(config.CHAIN_ID),
-        asset: a.usdg,
+        asset: a.usdc,
         amount: stored.cap,
         payTo: a.vault,
         maxTimeoutSeconds: MAX_TIMEOUT_SEC,

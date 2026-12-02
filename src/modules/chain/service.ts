@@ -9,7 +9,7 @@ export type KeeperLevel = 'ok' | 'low' | 'critical';
 export type KeeperState = {
   address: Address;
   balanceWei: string;
-  /** USDG micros per ETH; null = unknown (consumers such as x402 must treat null as disabled/conservative). */
+  /** USDC micros per ETH; null = unknown (consumers such as x402 must treat null as disabled/conservative). */
   ethUsdMicros: string | null;
   gasPriceWei: string;
   level: KeeperLevel;

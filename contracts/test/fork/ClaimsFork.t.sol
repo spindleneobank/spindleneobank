@@ -6,7 +6,7 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SpindleClaims} from "../../src/SpindleClaims.sol";
 
 contract ClaimsForkTest is Test {
-    IERC20 constant USDG = IERC20(0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168);
+    IERC20 constant USDC = IERC20(0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168);
     address constant POOL = 0x69BfaF19C9f377BB306a89aEd9F6B07e2c1a8d9a;
 
     function test_fork_postWarpClaim() public {
@@ -15,16 +15,16 @@ contract ClaimsForkTest is Test {
         address guardian = makeAddr("guardian");
         address alice = makeAddr("alice");
         address bob = makeAddr("bob");
-        SpindleClaims claims = new SpindleClaims(USDG, poster, guardian, 5_000e6, 3600);
+        SpindleClaims claims = new SpindleClaims(USDC, poster, guardian, 5_000e6, 3600);
 
         uint256 funded = 1_000e6;
-        deal(address(USDG), address(claims), funded);
-        if (USDG.balanceOf(address(claims)) != funded) {
+        deal(address(USDC), address(claims), funded);
+        if (USDC.balanceOf(address(claims)) != funded) {
             vm.prank(POOL);
-            USDG.transfer(address(claims), funded);
+            USDC.transfer(address(claims), funded);
         }
-        emit log_named_uint("deal worked (1=yes)", USDG.balanceOf(address(claims)) == funded ? 1 : 0);
-        assertEq(USDG.balanceOf(address(claims)), funded);
+        emit log_named_uint("deal worked (1=yes)", USDC.balanceOf(address(claims)) == funded ? 1 : 0);
+        assertEq(USDC.balanceOf(address(claims)), funded);
 
         uint256 ca = 100e6;
         uint256 cb = 50e6;
@@ -46,7 +46,7 @@ contract ClaimsForkTest is Test {
         uint256 used = g - gasleft();
         emit log_named_uint("fork claim gas", used);
         assertLe(used, 150_000);
-        assertEq(USDG.balanceOf(alice), ca);
-        assertEq(USDG.balanceOf(address(claims)), funded - ca);
+        assertEq(USDC.balanceOf(alice), ca);
+        assertEq(USDC.balanceOf(address(claims)), funded - ca);
     }
 }

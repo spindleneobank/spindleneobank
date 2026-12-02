@@ -85,12 +85,12 @@ export async function verifyDeployment(
   }
 
   const checks: [string, string, unknown, (readonly unknown[])?][] = [
-    ['claims', 'function usdg() view returns (address)', a.usdg],
+    ['claims', 'function usdc() view returns (address)', a.usdc],
     ['claims', 'function poster() view returns (address)', args.keeper],
     ['claims', 'function guardian() view returns (address)', args.guardian],
     ['claims', 'function maxEpochIncrease() view returns (uint256)', args.maxEpochIncrease],
     ['claims', 'function claimDelay() view returns (uint64)', args.claimDelay],
-    ['vault', 'function usdg() view returns (address)', a.usdg],
+    ['vault', 'function usdc() view returns (address)', a.usdc],
     ['vault', 'function permit2() view returns (address)', a.permit2],
     ['vault', 'function claims() view returns (address)', a.claims],
     ['vault', 'function treasury() view returns (address)', args.treasury],

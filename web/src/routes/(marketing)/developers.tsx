@@ -92,7 +92,7 @@ type Model = {
 };
 type Rate = { gpuClass: string; lane: string; unitKind: string; buyerMicrosPerUnit: string };
 
-const usdg = (micros: string) => {
+const usdc = (micros: string) => {
   const n = Number(micros) / 1e6;
   return n.toLocaleString('en-US', { maximumFractionDigits: 6 });
 };
@@ -144,7 +144,7 @@ function LivePricing() {
               <th scope="col">Model</th>
               <th scope="col">Kind</th>
               <th scope="col">Lanes</th>
-              <th scope="col">Price (USDG)</th>
+              <th scope="col">Price (USDC)</th>
               <th scope="col">Status</th>
             </tr>
           </thead>
@@ -160,7 +160,7 @@ function LivePricing() {
                   <td>{m.kind}</td>
                   <td>{m.lanes.join(', ')}</td>
                   <td>
-                    {usdg(m.pricing.buyerMicrosPerUnit)} {UNIT[m.pricing.unitKind] ?? m.pricing.unitKind}
+                    {usdc(m.pricing.buyerMicrosPerUnit)} {UNIT[m.pricing.unitKind] ?? m.pricing.unitKind}
                   </td>
                   <td>{m.available ? 'available' : 'no node online'}</td>
                 </tr>
@@ -177,7 +177,7 @@ function LivePricing() {
             <tr>
               <th scope="col">GPU class</th>
               <th scope="col">Lane</th>
-              <th scope="col">Price (USDG)</th>
+              <th scope="col">Price (USDC)</th>
             </tr>
           </thead>
           <tbody>
@@ -191,7 +191,7 @@ function LivePricing() {
                   <td>{r.gpuClass}</td>
                   <td>{r.lane}</td>
                   <td>
-                    {usdg(r.buyerMicrosPerUnit)} {UNIT[r.unitKind] ?? r.unitKind}
+                    {usdc(r.buyerMicrosPerUnit)} {UNIT[r.unitKind] ?? r.unitKind}
                   </td>
                 </tr>
               ))
@@ -314,7 +314,7 @@ function Developers() {
             <Section id="x402" title="x402 per-call payment">
               <p>
                 No key to create: send the request, receive a price, sign it with your wallet and retry.
-                Payment uses Permit2 on USDG with a Spindle witness, on chain 4663.
+                Payment uses Permit2 on USDC with a Spindle witness, on chain 4663.
               </p>
               <h3>1. The challenge</h3>
               <p>
@@ -324,7 +324,7 @@ function Developers() {
               <Code title="PAYMENT-REQUIRED (decoded)" code={X402_CHALLENGE} />
               <h3>2. Approve Permit2 once</h3>
               <p>
-                Approve USDG to Permit2 (<code>0x000000000022D473030F116dDEE9F6B43aC78BA3</code>) from your
+                Approve USDC to Permit2 (<code>0x000000000022D473030F116dDEE9F6B43aC78BA3</code>) from your
                 wallet. It is a normal transaction, so you pay the gas, and it is needed once per wallet. See{' '}
                 <code>ensurePermit2Allowance</code> in <code>x402-lib.ts</code> below.
               </p>

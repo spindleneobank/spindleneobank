@@ -135,7 +135,7 @@ function CreateForm({
         <CardFinishPicker value={finish} onChange={setFinish} />
       </div>
       <p className="cd-fee">
-        Issue fee <strong>${formatCents(chosen.issueFeeUsdCents)}</strong>, paid in USDG through Relay.
+        Issue fee <strong>${formatCents(chosen.issueFeeUsdCents)}</strong>, paid in USDC through Relay.
         Top-ups come after the card is issued.
       </p>
       {create.isError ? (

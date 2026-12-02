@@ -5,7 +5,7 @@ export const SOLUTIONS: SubItem[] = [
   { title: 'AI builders', desc: 'Choose your compute lane', to: '/solutions#ai-builders' },
   { title: 'Node operators', desc: 'Manage verified work', to: '/solutions#node-operators' },
   { title: 'Developers', desc: 'Build with the API', to: '/developers' },
-  { title: 'Payout choice', desc: 'USDG, stocks or a card', to: '/solutions#claims' },
+  { title: 'Payout choice', desc: 'USDC, stocks or a card', to: '/solutions#claims' },
 ];
 export const COMPANY_A: SubItem[] = [
   { title: 'About', desc: 'The compute and payout design', to: '/about' },

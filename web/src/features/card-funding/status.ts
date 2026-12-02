@@ -26,7 +26,7 @@ export function describeFunding(
 ): FundingView {
   const rs = relay?.status;
   if (rs === 'refund' && op.status !== 'completed') {
-    return { phase: 'refund', text: 'Bridge refunded USDG to your wallet', tone: 'warn', terminal: false };
+    return { phase: 'refund', text: 'Bridge refunded USDC to your wallet', tone: 'warn', terminal: false };
   }
   switch (op.status) {
     case 'completed':
@@ -88,6 +88,6 @@ export function describeFunding(
           terminal: false,
         };
       }
-      return { phase: 'pay', text: 'Invoice ready — pay with USDG', tone: 'neutral', terminal: false };
+      return { phase: 'pay', text: 'Invoice ready — pay with USDC', tone: 'neutral', terminal: false };
   }
 }

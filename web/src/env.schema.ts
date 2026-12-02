@@ -19,7 +19,7 @@ export const envSchema = z.object({
   VITE_RPC_URL: url,
   VITE_REOWN_PROJECT_ID: z.string().min(1),
   VITE_EXPLORER_URL: url,
-  VITE_USDG_ADDRESS: address,
+  VITE_USDC_ADDRESS: address,
   VITE_PERMIT2_ADDRESS: address,
   VITE_REGISTRY_ADDRESS: address,
   /** Staking is optional at launch (contracts deployed with NO_STAKING=1): leave it empty. Needs VITE_SPDL_ADDRESS. */
@@ -52,7 +52,7 @@ export function parseEnv(raw: Record<string, unknown>) {
     reownProjectId: e.VITE_REOWN_PROJECT_ID,
     explorerUrl: e.VITE_EXPLORER_URL.replace(/\/$/, ''),
     addresses: {
-      usdg: e.VITE_USDG_ADDRESS.toLowerCase() as `0x${string}`,
+      usdc: e.VITE_USDC_ADDRESS.toLowerCase() as `0x${string}`,
       permit2: e.VITE_PERMIT2_ADDRESS.toLowerCase() as `0x${string}`,
       registry: e.VITE_REGISTRY_ADDRESS.toLowerCase() as `0x${string}`,
       staking: e.VITE_STAKING_ADDRESS?.toLowerCase() as `0x${string}` | undefined,

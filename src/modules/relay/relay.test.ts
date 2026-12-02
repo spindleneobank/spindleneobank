@@ -22,7 +22,7 @@ import { assertQuoteIsSafe, chainDeps, createRelayQuote, markSubmitted, pollRela
 import { stubAbi } from './stub';
 
 const STUB = '0x11dc91d71c05d82f0232493d814a6af41a229b4c';
-const USDG = '0x5fc5360d0400a0fd4f2af552add042d716f1d168';
+const USDC = '0x5fc5360d0400a0fd4f2af552add042d716f1d168';
 let seq = 0;
 let REQ = `0x${'ab'.repeat(32)}`;
 let kit: Kit;
@@ -52,7 +52,7 @@ function relayQuoteBody(amountIn = '10715531') {
       {
         id: 'approve',
         kind: 'transaction',
-        items: [{ data: { to: USDG, data: approveData(amountIn), value: '0', chainId: 4663 } }],
+        items: [{ data: { to: USDC, data: approveData(amountIn), value: '0', chainId: 4663 } }],
       },
       {
         id: 'deposit',
@@ -72,7 +72,7 @@ function relayQuoteBody(amountIn = '10715531') {
     ],
     fees: { gas: { amountUsd: '0.005466' }, relayer: { amountUsd: '0.725147' } },
     details: {
-      currencyIn: { amount: amountIn, currency: { address: USDG } },
+      currencyIn: { amount: amountIn, currency: { address: USDC } },
       currencyOut: { amount: '10000000' },
       timeEstimate: 4,
     },
@@ -88,7 +88,7 @@ beforeAll(async () => {
     const r = relayReply(path);
     return Response.json(r.body, { status: r.status });
   }) as typeof relayDeps.fetch;
-  Object.assign(cardSettings, { relayStubAddress: STUB, usdgAddress: USDG, originChainId: 4663 });
+  Object.assign(cardSettings, { relayStubAddress: STUB, usdcAddress: USDC, originChainId: 4663 });
 });
 afterAll(async () => {
   relayDeps.fetch = realFetch;
@@ -131,7 +131,7 @@ describe('relay client', () => {
       user: '0x1',
       recipient: 'x',
       originChainId: 4663,
-      originCurrency: USDG,
+      originCurrency: USDC,
       destinationChainId: 56,
       destinationCurrency: '0x55',
       amount: '1',
@@ -147,7 +147,7 @@ describe('relay client', () => {
         user: '0x1',
         recipient: 'x',
         originChainId: 4663,
-        originCurrency: USDG,
+        originCurrency: USDC,
         destinationChainId: 56,
         destinationCurrency: '0x55',
         amount: '1',
@@ -160,7 +160,7 @@ describe('relay client', () => {
         user: '0x1',
         recipient: 'x',
         originChainId: 4663,
-        originCurrency: USDG,
+        originCurrency: USDC,
         destinationChainId: 56,
         destinationCurrency: '0x55',
         amount: '1',
@@ -175,7 +175,7 @@ describe('relay client', () => {
         user: '0x1',
         recipient: 'x',
         originChainId: 4663,
-        originCurrency: USDG,
+        originCurrency: USDC,
         destinationChainId: 56,
         destinationCurrency: '0x55',
         amount: '1',
@@ -187,7 +187,7 @@ describe('relay client', () => {
         user: '0x1',
         recipient: 'x',
         originChainId: 4663,
-        originCurrency: USDG,
+        originCurrency: USDC,
         destinationChainId: 56,
         destinationCurrency: '0x55',
         amount: '1',
@@ -209,7 +209,7 @@ describe('relay orders', () => {
     expect(sent.refundTo).toBe(addr);
     expect(sent.destinationChainId).toBe(56);
     expect(sent.destinationCurrency).toBe('0x55d398326f99059ff775485246999027b3197955');
-    expect(sent.originCurrency).toBe(USDG);
+    expect(sent.originCurrency).toBe(USDC);
     expect(sent.amount).toBe((BigInt(Math.round(Number(inv?.payAmount) * 1e6)) * 10n ** 12n).toString());
     expect(q.originAmountMicros).toBe('10715531');
     expect(q.feesUsd).toBe('0.730613');
@@ -271,13 +271,13 @@ describe('relay orders', () => {
     Object.assign(cardSettings, { relayMode: 'stub' });
     const { u, opId } = await waitingIssue();
     const q = (await (await u.call('POST', `/v1/app/card-operations/${opId}/relay-quote`)).json()) as any;
-    expect(q.steps[0].items[0].to).toBe(USDG);
+    expect(q.steps[0].items[0].to).toBe(USDC);
     expect(q.steps[1].items[0].to).toBe(STUB);
     const dec = decodeFunctionData({ abi: stubAbi, data: q.steps[1].items[0].data });
     expect(dec.functionName).toBe('deposit');
     expect([dec.args[0], String(dec.args[1]).toLowerCase(), dec.args[2]]).toEqual([
       q.requestId,
-      USDG,
+      USDC,
       10715531n,
     ]);
   });
@@ -421,7 +421,7 @@ describe('relay orders', () => {
         {
           address: STUB,
           topics,
-          data: encodeAbiParameters([{ type: 'address' }, { type: 'uint256' }], [USDG, 10715531n]),
+          data: encodeAbiParameters([{ type: 'address' }, { type: 'uint256' }], [USDC, 10715531n]),
           blockNumber: 1n,
           transactionHash: dep,
           logIndex: 0,
@@ -528,7 +528,7 @@ describe('L-6: a live quote is checked before the user signs it', () => {
     refused((q) => {
       app(q).data = approveData('10715532');
     }));
-  test('a USDG call that is not approve', () =>
+  test('a USDC call that is not approve', () =>
     refused((q) => {
       app(q).data = '0xaaaa';
     }));

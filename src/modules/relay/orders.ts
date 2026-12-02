@@ -61,11 +61,11 @@ export async function createRelayQuote(userId: string, address: string, operatio
 }
 
 /** Most a quote may ask from the user beyond what the invoice needs, as a share and a flat amount for fees. */
-const MAX_QUOTE_OVERHEAD = { bps: 1_000n, usdgMicros: 5_000_000n };
+const MAX_QUOTE_OVERHEAD = { bps: 1_000n, usdcMicros: 5_000_000n };
 
 /**
  * The user signs what a live quote returns, so a compromised or wrong Relay response must not reach them: only
- * `approve` on USDG for an allowed spender up to the quoted amount, and calls to allowed contracts, with no value,
+ * `approve` on USDC for an allowed spender up to the quoted amount, and calls to allowed contracts, with no value,
  * on our chain, for an amount in line with the invoice.
  */
 export function assertQuoteIsSafe(quote: RelayQuote, destAmount: string, destDecimals: number): void {
@@ -78,18 +78,18 @@ export function assertQuoteIsSafe(quote: RelayQuote, destAmount: string, destDec
   };
   const amountIn = BigInt(quote.details.currencyIn.amount);
   const needed = (BigInt(destAmount) * 1_000_000n) / 10n ** BigInt(destDecimals);
-  const most = needed + (needed * MAX_QUOTE_OVERHEAD.bps) / 10_000n + MAX_QUOTE_OVERHEAD.usdgMicros;
+  const most = needed + (needed * MAX_QUOTE_OVERHEAD.bps) / 10_000n + MAX_QUOTE_OVERHEAD.usdcMicros;
   if (amountIn > most) refuse('amount above the invoice');
-  const usdg = cardSettings.usdgAddress.toLowerCase();
+  const usdc = cardSettings.usdcAddress.toLowerCase();
   const allowed = cardSettings.relayAllowedTargets;
   for (const step of quote.steps) {
     for (const { data: tx } of step.items) {
       const to = tx.to.toLowerCase();
       if (tx.chainId !== cardSettings.originChainId) refuse('wrong chain');
       if (BigInt(tx.value || '0') !== 0n) refuse('sends native value');
-      if (to === usdg) {
+      if (to === usdc) {
         const call = decodeApprove(tx.data);
-        if (!call) refuse('USDG call other than approve');
+        if (!call) refuse('USDC call other than approve');
         else if (!allowed.includes(call.spender)) refuse('approve for an unknown spender');
         else if (call.amount > amountIn) refuse('approve above the quoted amount');
       } else if (!allowed.includes(to)) refuse('call to an unknown contract');
@@ -131,7 +131,7 @@ async function quoteLocked(dtx: DbTx, userId: string, address: string, operation
     user: address,
     recipient: invoice.payAddress,
     originChainId: cardSettings.originChainId,
-    originCurrency: cardSettings.usdgAddress,
+    originCurrency: cardSettings.usdcAddress,
     destinationChainId: dest.chainId,
     destinationCurrency: dest.currency,
     amount: destAmount,

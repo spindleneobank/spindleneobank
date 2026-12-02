@@ -170,7 +170,7 @@ function PayPanel({ opId }: { opId: string }) {
         <div>
           <dt>You pay</dt>
           <dd>
-            <Money micros={q.originAmountMicros} unit="USDG" />
+            <Money micros={q.originAmountMicros} unit="USDC" />
           </dd>
         </div>
         <div>
@@ -199,7 +199,7 @@ function PayPanel({ opId }: { opId: string }) {
             <li key={x.key}>
               <span className="cd-txn">{n + 1}</span>
               <RawTxButton
-                label={x.id === 'approve' ? 'Approve USDG' : 'Send payment'}
+                label={x.id === 'approve' ? 'Approve USDC' : 'Send payment'}
                 tx={x.it}
                 disabled={!prevDone(x.id) || !!done[x.id]}
                 onConfirmed={(h) => report(x.id === 'approve' ? 'approve' : 'deposit', h)}

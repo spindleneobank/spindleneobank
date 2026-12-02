@@ -39,14 +39,14 @@ export function BalanceDeposit() {
 
   const micros = parseAmount(amount);
   const walletBal = useReadContract({
-    address: env.addresses.usdg,
+    address: env.addresses.usdc,
     abi: erc20Abi,
     functionName: 'balanceOf',
     args: address ? [address] : undefined,
     query: { enabled: !!address },
   });
   const allowance = useReadContract({
-    address: env.addresses.usdg,
+    address: env.addresses.usdc,
     abi: erc20Abi,
     functionName: 'allowance',
     args: address ? [address, env.addresses.vault] : undefined,
@@ -73,7 +73,7 @@ export function BalanceDeposit() {
     micros === null && amount !== ''
       ? 'Enter a positive amount with up to 6 decimals.'
       : !enough
-        ? 'Amount exceeds your wallet USDG balance.'
+        ? 'Amount exceeds your wallet USDC balance.'
         : null;
 
   return (
@@ -119,13 +119,13 @@ export function BalanceDeposit() {
           </Boundary>
           <p className="dv-note">
             Your full deposit becomes API credit, spent at the listed prices. Credit is non-refundable: on
-            deposit, the USDG moves on-chain, 80% to the provider claims pool and 20% to Spindle.
+            deposit, the USDC moves on-chain, 80% to the provider claims pool and 20% to Spindle.
           </p>
         </div>
 
         <div className="dv-deposit">
           <label className="dv-input">
-            <span className="sd-label">Deposit USDG</span>
+            <span className="sd-label">Deposit USDC</span>
             <input
               inputMode="decimal"
               value={amount}
@@ -145,18 +145,18 @@ export function BalanceDeposit() {
           >
             {error ??
               (typeof walletBal.data === 'bigint'
-                ? `Wallet balance: ${formatUnits(walletBal.data, 6)} USDG`
+                ? `Wallet balance: ${formatUnits(walletBal.data, 6)} USDC`
                 : 'Wallet balance unavailable. Connect your wallet.')}
           </p>
           <div className="dv-tx">
             {micros !== null && !approved ? (
               <TxButton
                 key={`approve-${micros}`}
-                label={`1. Approve ${amount} USDG`}
+                label={`1. Approve ${amount} USDC`}
                 variant="secondary"
                 disabled={!!error || !address}
                 request={{
-                  address: env.addresses.usdg,
+                  address: env.addresses.usdc,
                   abi: erc20Abi,
                   functionName: 'approve',
                   args: [env.addresses.vault, micros],

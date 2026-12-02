@@ -7,7 +7,7 @@ const base = {
   VITE_RPC_URL: 'http://127.0.0.1:7245',
   VITE_REOWN_PROJECT_ID: 'x',
   VITE_EXPLORER_URL: 'https://e.test',
-  VITE_USDG_ADDRESS: '0x0000000000000000000000000000000000000001',
+  VITE_USDC_ADDRESS: '0x0000000000000000000000000000000000000001',
   VITE_PERMIT2_ADDRESS: '0x0000000000000000000000000000000000000002',
   VITE_REGISTRY_ADDRESS: '0x0000000000000000000000000000000000000003',
   VITE_STAKING_ADDRESS: '0x0000000000000000000000000000000000000004',
@@ -33,7 +33,7 @@ describe('parseEnv', () => {
     expect(() => parseEnv(rest)).toThrow(/VITE_API_URL/);
   });
   it('rejects bad addresses and mock flag', () => {
-    expect(() => parseEnv({ ...base, VITE_USDG_ADDRESS: 'nope' })).toThrow(/VITE_USDG_ADDRESS/);
+    expect(() => parseEnv({ ...base, VITE_USDC_ADDRESS: 'nope' })).toThrow(/VITE_USDC_ADDRESS/);
     expect(() => parseEnv({ ...base, VITE_API_MOCK: 'yes' })).toThrow(/VITE_API_MOCK/);
   });
   it('staking is optional: both addresses empty turns it off, staking without the token is refused', () => {

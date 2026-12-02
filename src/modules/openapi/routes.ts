@@ -46,7 +46,7 @@ const jobHeaders = {
   'X-Spindle-Job-Id': { description: 'Job id', schema: { type: 'string' as const } },
   'X-Spindle-Receipt': { description: 'Relative receipt URL', schema: { type: 'string' as const } },
   'X-Spindle-Charge-Micros': {
-    description: 'Exact charge in USDG micros',
+    description: 'Exact charge in USDC micros',
     schema: { type: 'string' as const },
   },
 };

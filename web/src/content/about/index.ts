@@ -26,7 +26,7 @@ export const ROLES: Role[] = [
       // approved exception (/about/senior-full-stack-engineer): sealed lane is not live
       'Choose the open compute lane for a request',
       'Call chat, embedding or image endpoints',
-      'Use a USDG balance or per-call x402 payment design',
+      'Use a USDC balance or per-call x402 payment design',
       'Retrieve the signed receipt for a completed job',
     ],
     considerations: [
@@ -67,7 +67,7 @@ export const ROLES: Role[] = [
       'Install the Docker node agent on suitable hardware',
       'Benchmark GPU capability and available VRAM',
       'Serve work matched to the node’s compute lane',
-      'Inspect USDG work records and intended payout steps',
+      'Inspect USDC work records and intended payout steps',
     ],
     considerations: [
       'Consumer GPUs belong in the non-private open lane',
@@ -82,7 +82,7 @@ export const ROLES: Role[] = [
     chips: ['Payout routes', 'Claim design'],
     list: { design: 'Claim design', state: 'Preview', category: 'Payout routes' },
     about:
-      'The payout explorer follows a claim from verified USDG earnings to the route selected by its owner. This is a network role in the v1.1 design, not an employment opening. It covers quotes, claim signatures, delivery status and program conditions.',
+      'The payout explorer follows a claim from verified USDC earnings to the route selected by its owner. This is a network role in the v1.1 design, not an employment opening. It covers quotes, claim signatures, delivery status and program conditions.',
     flow: [
       'Inspect the cumulative entitlement for a receipt epoch',
       // approved exception (/about/customer-engineer)
@@ -91,7 +91,7 @@ export const ROLES: Role[] = [
       'Follow the intended claim status and delivery flow',
     ],
     considerations: [
-      'Earnings accrue in USDG rather than the SPDL token',
+      'Earnings accrue in USDC rather than the SPDL token',
       'Card regions, limits and terms belong to its program',
       'Stock Token availability depends on eligibility and liquidity',
       // approved exception (/about/customer-engineer)
@@ -101,7 +101,7 @@ export const ROLES: Role[] = [
 ];
 
 export const PRIMITIVES = [
-  'Signed job receipts and USDG metering',
+  'Signed job receipts and USDC metering',
   'A shared ledger across payout routes',
   'Hourly cumulative Merkle roots',
   'A defined path from verified work to claim',
@@ -110,7 +110,7 @@ export const PRIMITIVES = [
 /** Idea paragraphs (two blocks). Second carries approved exceptions (/about, Network roles). */
 export const ABOUT_IDEA = [
   'Spindle connects GPU supply to AI demand. Providers register a bonded node, serve suitable jobs and receive a signed record of the work.',
-  'Verified earnings accrue in USDG. Hourly receipt roots support claims, while providers claim USDG, then choose a Stock Token or card. The design keeps compute lanes, evidence and payout choice visible.',
+  'Verified earnings accrue in USDC. Hourly receipt roots support claims, while providers claim USDC, then choose a Stock Token or card. The design keeps compute lanes, evidence and payout choice visible.',
 ];
 
 export const ABOUT_BUILD = [
@@ -127,7 +127,7 @@ export const ABOUT_BUILD = [
   {
     n: 'M4',
     title: 'Payout routes',
-    body: 'Claim USDG, then quote a Stock Token or fund a card with your wallet.',
+    body: 'Claim USDC, then quote a Stock Token or fund a card with your wallet.',
   },
   {
     n: 'M6',
@@ -150,7 +150,7 @@ export const ABOUT_VALUES = [
   {
     icon: 'split',
     title: 'Keep payout choice clear',
-    body: 'Earnings accrue in USDG. Providers claim to a wallet, then pick a Stock Token or card.',
+    body: 'Earnings accrue in USDC. Providers claim to a wallet, then pick a Stock Token or card.',
   },
   {
     icon: 'limit',

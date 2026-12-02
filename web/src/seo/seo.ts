@@ -35,7 +35,7 @@ export function organizationJsonLd(base: string): Record<string, unknown> {
     url: b,
     logo: `${b}/assets/brand/mark.svg`,
     description:
-      'Spindle connects GPU supply to AI demand, records verified work, and pays providers in USDG.',
+      'Spindle connects GPU supply to AI demand, records verified work, and pays providers in USDC.',
     sameAs: SOCIALS.map((s) => s.href),
   };
 }

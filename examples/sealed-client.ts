@@ -115,5 +115,5 @@ if (import.meta.main) {
     `sealing to node ${node.nodeKey}\n  attestation ${node.attestationRef} expires ${node.expiresAt}\n  TCB ${node.attestationSummary.tcbStatus}, GPU ${node.attestationSummary.gpuArch}, compose ${node.attestationSummary.composeHash}`,
   );
   const r = await sealedChat({ node, prompt, onToken: (t) => process.stdout.write(t) });
-  console.error(`\njob ${r.jobId}, charged ${r.chargeMicros} USDG micros (GPU-hour billing)`);
+  console.error(`\njob ${r.jobId}, charged ${r.chargeMicros} USDC micros (GPU-hour billing)`);
 }

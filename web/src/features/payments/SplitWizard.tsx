@@ -5,7 +5,7 @@ import { CTA } from '../../components/CTA';
 import { formatMicros } from '../../components/Money';
 import { Skeleton } from '../../components/Skeleton';
 import { StatusPill } from '../../components/StatusPill';
-import { useCardOperation, useUsdgBalance } from '../card-funding/api';
+import { useCardOperation, useUsdcBalance } from '../card-funding/api';
 import { formatUnitsTrim, parseAmount } from '../card-funding/lib';
 import { useCards, useSummary } from '../shell/queries';
 import { ClaimForm } from './ClaimForm';
@@ -19,7 +19,7 @@ export type Plan = {
   cardId: string;
   cardUsd: string;
   token: string;
-  stockUsdg: string;
+  stockUsdc: string;
 };
 export type Progress = { plan: Plan; claimHash?: Hash; swapHash?: Hash };
 
@@ -52,19 +52,19 @@ export function checkPlan(
   const errors: string[] = [];
   const total = parseAmount(plan.total, 6);
   const card = plan.cardUsd.trim() === '' ? 0n : parseAmount(plan.cardUsd, 2);
-  const stock = plan.stockUsdg.trim() === '' ? 0n : parseAmount(plan.stockUsdg, 6);
+  const stock = plan.stockUsdc.trim() === '' ? 0n : parseAmount(plan.stockUsdc, 6);
   if (total === null || total <= 0n) errors.push('Enter a total amount.');
   if (card === null) errors.push('Card amount is not a valid USD amount.');
-  if (stock === null) errors.push('Stock amount is not a valid USDG amount.');
+  if (stock === null) errors.push('Stock amount is not a valid USDC amount.');
   if (total === null || card === null || stock === null) return { ok: false, errors, keptMicros: null };
   const parts = card * 10_000n + stock;
   if (parts === 0n) errors.push('Add an amount for the card or for a Stock Token.');
   if (parts > total) errors.push('The card and stock amounts add up to more than your total.');
   if (plan.claim) {
-    if (total > ctx.claimable) errors.push(`You can claim at most ${formatMicros(ctx.claimable)} USDG.`);
-    if (total < ctx.min) errors.push(`Minimum claim is ${formatMicros(ctx.min)} USDG.`);
+    if (total > ctx.claimable) errors.push(`You can claim at most ${formatMicros(ctx.claimable)} USDC.`);
+    if (total < ctx.min) errors.push(`Minimum claim is ${formatMicros(ctx.min)} USDC.`);
   } else if (ctx.wallet !== undefined && total > ctx.wallet) {
-    errors.push(`Your wallet has ${formatMicros(ctx.wallet)} USDG.`);
+    errors.push(`Your wallet has ${formatMicros(ctx.wallet)} USDC.`);
   }
   if (card > 0n && !plan.cardId) errors.push('Pick a card.');
   if (stock > 0n && !plan.token) errors.push('Pick a Stock Token.');
@@ -92,14 +92,14 @@ function Setup({ onStart }: { onStart: (p: Progress) => void }) {
   const summary = useSummary();
   const cards = useCards();
   const stocks = useStocks();
-  const bal = useUsdgBalance();
+  const bal = useUsdcBalance();
   const [plan, setPlan] = useState<Plan>({
     claim: true,
     total: '',
     cardId: '',
     cardUsd: '',
     token: '',
-    stockUsdg: '',
+    stockUsdc: '',
   });
   const set = (patch: Partial<Plan>) => setPlan((p) => ({ ...p, ...patch }));
   if (summary.isPending || cards.isPending || stocks.isPending) return <Skeleton height={260} />;
@@ -113,7 +113,7 @@ function Setup({ onStart }: { onStart: (p: Progress) => void }) {
     token: plan.token || list[0]?.address || '',
   };
   const check = checkPlan(eff, { claimable, min, wallet: bal.data });
-  const showErrors = plan.total !== '' || plan.cardUsd !== '' || plan.stockUsdg !== '';
+  const showErrors = plan.total !== '' || plan.cardUsd !== '' || plan.stockUsdc !== '';
   return (
     <div className="sd-split-setup">
       <p className="sd-sub">
@@ -123,12 +123,12 @@ function Setup({ onStart }: { onStart: (p: Progress) => void }) {
       <label className="sd-check">
         <input type="checkbox" checked={plan.claim} onChange={(e) => set({ claim: e.target.checked })} />
         <span>
-          Claim first (up to {formatMicros(claimable)} USDG claimable) — otherwise I use USDG already in my
+          Claim first (up to {formatMicros(claimable)} USDC claimable) — otherwise I use USDC already in my
           wallet{bal.data !== undefined ? ` (${formatMicros(bal.data)})` : ''}
         </span>
       </label>
       <div className="sd-field">
-        <label htmlFor="split-total">Total to split (USDG)</label>
+        <label htmlFor="split-total">Total to split (USDC)</label>
         <input
           id="split-total"
           className="sd-input"
@@ -164,14 +164,14 @@ function Setup({ onStart }: { onStart: (p: Progress) => void }) {
           </select>
         </div>
         <div className="sd-field">
-          <label htmlFor="split-stock">To Stock Token (USDG)</label>
+          <label htmlFor="split-stock">To Stock Token (USDC)</label>
           <input
             id="split-stock"
             className="sd-input"
             inputMode="decimal"
             placeholder="0.00"
-            value={plan.stockUsdg}
-            onChange={(e) => set({ stockUsdg: e.target.value })}
+            value={plan.stockUsdc}
+            onChange={(e) => set({ stockUsdc: e.target.value })}
           />
           <select
             className="sd-input"
@@ -192,7 +192,7 @@ function Setup({ onStart }: { onStart: (p: Progress) => void }) {
         Kept in wallet:{' '}
         <strong>
           {check.keptMicros !== null && check.keptMicros >= 0n
-            ? `${formatMicros(check.keptMicros)} USDG`
+            ? `${formatMicros(check.keptMicros)} USDC`
             : '—'}
         </strong>
         . Card top-ups add izipay and Relay fees on top; the exact cost is shown before you pay.
@@ -239,7 +239,7 @@ export function SplitWizard({
 
   const { plan } = progress;
   const cardOn = parseAmount(plan.cardUsd || '0', 2) !== 0n;
-  const stockOn = parseAmount(plan.stockUsdg || '0', 6) !== 0n;
+  const stockOn = parseAmount(plan.stockUsdc || '0', 6) !== 0n;
   const stateOf = (kind: 'claim' | 'card' | 'swap'): StepState => {
     if (kind === 'claim')
       return claimTx === 'none'
@@ -263,9 +263,9 @@ export function SplitWizard({
     return 'pending';
   };
   const steps = [
-    ...(plan.claim ? [{ kind: 'claim' as const, label: 'Claim USDG to your wallet' }] : []),
+    ...(plan.claim ? [{ kind: 'claim' as const, label: 'Claim USDC to your wallet' }] : []),
     ...(cardOn ? [{ kind: 'card' as const, label: `Fund card with $${plan.cardUsd}` }] : []),
-    ...(stockOn ? [{ kind: 'swap' as const, label: `Swap ${plan.stockUsdg} USDG to a Stock Token` }] : []),
+    ...(stockOn ? [{ kind: 'swap' as const, label: `Swap ${plan.stockUsdc} USDC to a Stock Token` }] : []),
   ].map((s) => ({ ...s, state: stateOf(s.kind) }));
   const currentIdx = steps.findIndex((s) => s.state !== 'confirmed');
   const allDone = currentIdx === -1;
@@ -325,7 +325,7 @@ export function SplitWizard({
             <SwapForm
               locked
               initialToken={plan.token}
-              initialAmount={plan.stockUsdg}
+              initialAmount={plan.stockUsdc}
               onSwapped={(h) => update({ ...progress, swapHash: h })}
             />
           ) : null}
@@ -346,10 +346,10 @@ export function SplitWizard({
         {formatUnitsTrim(
           BigInt(parseAmount(plan.total, 6) ?? 0n) -
             (parseAmount(plan.cardUsd || '0', 2) ?? 0n) * 10_000n -
-            (parseAmount(plan.stockUsdg || '0', 6) ?? 0n),
+            (parseAmount(plan.stockUsdc || '0', 6) ?? 0n),
           6,
         )}{' '}
-        USDG
+        USDC
       </p>
     </div>
   );

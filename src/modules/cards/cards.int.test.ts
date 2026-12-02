@@ -24,7 +24,7 @@ import { bootCards, type Kit } from './testkit';
 const healthy = await forkHealthy();
 if (!healthy) console.warn(`[skip] ${import.meta.file}: ${FORK_SKIP_MESSAGE}`);
 
-const USDG = '0x5fc5360d0400a0fd4f2af552add042d716f1d168' as const;
+const USDC = '0x5fc5360d0400a0fd4f2af552add042d716f1d168' as const;
 const POOL = '0x69bfaf19c9f377bb306a89aed9f6b07e2c1a8d9a' as const;
 const stubEnv = readFileSync(
   new URL('../../../../../../docs/deploy/backend.env.dev', import.meta.url),
@@ -54,13 +54,13 @@ beforeAll(async () => {
     .stdout.toString()
     .trim();
   await rpc('anvil_setCode', [STUB, code]);
-  // fund the test user with USDG from the pool (bootstrap approach)
+  // fund the test user with USDC from the pool (bootstrap approach)
   await rpc('anvil_setBalance', [POOL, '0x56bc75e2d63100000']);
   await rpc('anvil_impersonateAccount', [POOL]);
   const hash = await rpc<string>('eth_sendTransaction', [
     {
       from: POOL,
-      to: USDG,
+      to: USDC,
       data: encodeFunctionData({ abi: erc20, functionName: 'transfer', args: [user.address, 500_000_000n] }),
     },
   ]);
@@ -74,7 +74,7 @@ beforeAll(async () => {
   Object.assign(cardSettings, {
     relayMode: 'stub',
     relayStubAddress: STUB,
-    usdgAddress: USDG,
+    usdcAddress: USDC,
     originChainId: 4663,
     relayApiUrl: 'https://api.relay.link',
     relayApiKey: '',

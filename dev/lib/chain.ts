@@ -24,7 +24,7 @@ export const ANVIL_URL = process.env.ANVIL_URL ?? 'http://127.0.0.1:7245';
 export const FORK_URL = process.env.FORK_URL ?? 'https://rpc.mainnet.chain.robinhood.com';
 const POOL = '0x69bfaf19c9f377bb306a89aed9f6b07e2c1a8d9a' as const;
 
-export const USDG_TARGET = 10_000_000_000n; // 10,000 USDG (6 decimals)
+export const USDC_TARGET = 10_000_000_000n; // 10,000 USDC (6 decimals)
 export const SPDL_TARGET = 100_000n * 10n ** 18n;
 export const ETH_TARGET = 10n * 10n ** 18n;
 
@@ -78,7 +78,7 @@ export interface Deployment {
   deployBlock: number;
   commit: string;
   addresses: {
-    usdg: Address;
+    usdc: Address;
     permit2: Address;
     spdl: Address;
     erc8004Identity: Address;
@@ -99,7 +99,7 @@ export function readDeployment(): Deployment | null {
 /** True when the fork's pinned upstream block is no longer served (public RPC keeps ~10 minutes of state). */
 export async function forkStateAvailable(): Promise<boolean> {
   try {
-    await publicClient.readContract({ address: KNOWN.USDG, abi: erc20, functionName: 'decimals' });
+    await publicClient.readContract({ address: KNOWN.USDC, abi: erc20, functionName: 'decimals' });
     return true;
   } catch {
     return false;
@@ -123,7 +123,7 @@ export async function warmFork(): Promise<void> {
   const accounts = ALL_ACCOUNTS.map((a) => a.address);
   await Promise.allSettled([
     ...[
-      KNOWN.USDG,
+      KNOWN.USDC,
       KNOWN.PERMIT2,
       KNOWN.ERC8004_IDENTITY,
       KNOWN.UNISWAP_V3_FACTORY,
@@ -132,9 +132,9 @@ export async function warmFork(): Promise<void> {
       POOL,
     ].map((address) => publicClient.getCode({ address })),
     ...[POOL, ...accounts].map((a) =>
-      publicClient.readContract({ address: KNOWN.USDG, abi: erc20, functionName: 'balanceOf', args: [a] }),
+      publicClient.readContract({ address: KNOWN.USDC, abi: erc20, functionName: 'balanceOf', args: [a] }),
     ),
-    publicClient.readContract({ address: KNOWN.USDG, abi: erc20, functionName: 'symbol' }),
+    publicClient.readContract({ address: KNOWN.USDC, abi: erc20, functionName: 'symbol' }),
   ]);
 }
 
@@ -145,7 +145,7 @@ export function deployContracts(): void {
     ...(process.env as Record<string, string>),
     FORK: '1',
     DEPLOY_DEV_STUBS: 'true',
-    USDG: KNOWN.USDG,
+    USDC: KNOWN.USDC,
     PERMIT2: KNOWN.PERMIT2,
     ERC8004_IDENTITY: KNOWN.ERC8004_IDENTITY,
     TREASURY: gs,
@@ -229,22 +229,22 @@ export async function seedSpdl(spdl: Address): Promise<number> {
   return n;
 }
 
-export type UsdgMethod = 'none' | 'impersonate' | 'storage';
+export type UsdcMethod = 'none' | 'impersonate' | 'storage';
 
 /**
- * Tops accounts 0-9 up to 10,000 USDG. Primary: impersonate the USDG/WETH pool and transfer.
- * Fallback: find USDG's balance mapping slot by probing slots 0-20 and write balances with anvil_setStorageAt.
+ * Tops accounts 0-9 up to 10,000 USDC. Primary: impersonate the USDC/WETH pool and transfer.
+ * Fallback: find USDC's balance mapping slot by probing slots 0-20 and write balances with anvil_setStorageAt.
  */
-export async function seedUsdg(): Promise<{ method: UsdgMethod; accounts: number }> {
+export async function seedUsdc(): Promise<{ method: UsdcMethod; accounts: number }> {
   const todo: { address: Address; need: bigint }[] = [];
   for (const a of ALL_ACCOUNTS) {
-    const b = await bal(KNOWN.USDG, a.address);
-    if (b < USDG_TARGET) todo.push({ address: a.address, need: USDG_TARGET - b });
+    const b = await bal(KNOWN.USDC, a.address);
+    if (b < USDC_TARGET) todo.push({ address: a.address, need: USDC_TARGET - b });
   }
   if (!todo.length) return { method: 'none', accounts: 0 };
   const total = todo.reduce((s, t) => s + t.need, 0n);
 
-  if ((await bal(KNOWN.USDG, POOL)) >= total) {
+  if ((await bal(KNOWN.USDC, POOL)) >= total) {
     await rpc('anvil_setBalance', [POOL, toHex(ETH_TARGET)]);
     await rpc('anvil_impersonateAccount', [POOL]);
     try {
@@ -252,7 +252,7 @@ export async function seedUsdg(): Promise<{ method: UsdgMethod; accounts: number
       for (const t of todo) {
         await mineWait(
           await wallet.writeContract({
-            address: KNOWN.USDG,
+            address: KNOWN.USDC,
             abi: erc20,
             functionName: 'transfer',
             args: [t.address, t.need],
@@ -265,12 +265,12 @@ export async function seedUsdg(): Promise<{ method: UsdgMethod; accounts: number
     return { method: 'impersonate', accounts: todo.length };
   }
 
-  const slot = await findBalanceSlot(KNOWN.USDG);
+  const slot = await findBalanceSlot(KNOWN.USDC);
   for (const t of todo) {
     const key = keccak256(
       encodeAbiParameters([{ type: 'address' }, { type: 'uint256' }], [t.address, BigInt(slot)]),
     );
-    await rpc('anvil_setStorageAt', [KNOWN.USDG, key, pad(toHex(USDG_TARGET), { size: 32 })]);
+    await rpc('anvil_setStorageAt', [KNOWN.USDC, key, pad(toHex(USDC_TARGET), { size: 32 })]);
   }
   return { method: 'storage', accounts: todo.length };
 }
@@ -288,7 +288,7 @@ async function findBalanceSlot(token: Address): Promise<number> {
     await rpc('anvil_setStorageAt', [token, key, old]);
     if (seen === sentinel) return slot;
   }
-  throw new Error('USDG balance slot not found in slots 0-20');
+  throw new Error('USDC balance slot not found in slots 0-20');
 }
 
 /**

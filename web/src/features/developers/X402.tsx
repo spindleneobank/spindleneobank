@@ -13,7 +13,7 @@ export function X402Panel() {
   const buyer = useBuyer();
   const { address } = useAccount();
   const allowance = useReadContract({
-    address: env.addresses.usdg,
+    address: env.addresses.usdc,
     abi: erc20Abi,
     functionName: 'allowance',
     args: address ? [address, env.addresses.permit2] : undefined,
@@ -66,16 +66,16 @@ export function X402Panel() {
       {needsPermit2 ? (
         <div className="dv-permit">
           <p>
-            One-time setup: x402 payments move USDG through Permit2. Approving the maximum amount lets Permit2
-            pull USDG only for payments you sign; each payment is capped by your signature. You can revoke it
+            One-time setup: x402 payments move USDC through Permit2. Approving the maximum amount lets Permit2
+            pull USDC only for payments you sign; each payment is capped by your signature. You can revoke it
             any time from your wallet.
           </p>
           <TxButton
-            label="Approve USDG for Permit2 (max)"
+            label="Approve USDC for Permit2 (max)"
             variant="secondary"
             disabled={!address}
             request={{
-              address: env.addresses.usdg,
+              address: env.addresses.usdc,
               abi: erc20Abi,
               functionName: 'approve',
               args: [env.addresses.permit2, maxUint256],
