@@ -11,8 +11,8 @@ import {
 import { memKv } from './testing';
 
 const silent = { warn: () => {}, error: () => {}, info: () => {} };
-const MIN = BigInt(config.KEEPER_MIN_ETH_WEI);
-const CRIT = BigInt(config.KEEPER_CRITICAL_ETH_WEI);
+const MIN = BigInt(config.KEEPER_MIN_NATIVE_WEI);
+const CRIT = BigInt(config.KEEPER_CRITICAL_NATIVE_WEI);
 
 beforeEach(() => resetGuardMemo());
 
@@ -78,7 +78,7 @@ describe('x402State', () => {
       ),
     ).toEqual({ enabled: false, reason: 'keeper_unknown' });
   });
-  test('unknown ETH price (null surcharge) disables x402', async () => {
+  test('unknown native price (null surcharge) disables x402', async () => {
     expect(await x402State(base(memKv(), { surcharge: async () => null }))).toEqual({
       enabled: false,
       reason: 'price_unknown',

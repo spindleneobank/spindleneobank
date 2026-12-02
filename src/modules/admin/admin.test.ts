@@ -49,7 +49,7 @@ const deps: AdminDeps = {
   keeper: async () => ({
     address: KEEPER,
     balanceWei: '5000000000000000',
-    ethUsdMicros: null,
+    nativeUsdMicros: null,
     gasPriceWei: '1',
     level: 'ok',
     checkedAt: new Date().toISOString(),
@@ -385,7 +385,7 @@ describe('overview', () => {
     expect(o.errors).toEqual([]);
     expect(o.balances).toEqual({
       treasuryUsdcMicros: '9000000',
-      keeperEthWei: '5000000000000000',
+      keeperNativeWei: '5000000000000000',
       keeperUsdcMicros: '42',
       claimsPoolUsdcMicros: '1000000',
       claimsOwedMicros: '700000',
@@ -415,7 +415,7 @@ describe('overview', () => {
     const res = await failing.request('/v1/admin/overview', { headers: { ...adminH, origin: ORIGIN } });
     expect(res.status).toBe(200);
     const o = await json(res);
-    expect(o.balances.keeperEthWei).toBeNull();
+    expect(o.balances.keeperNativeWei).toBeNull();
     expect(o.errors.join()).toContain('rpc down');
   });
 });

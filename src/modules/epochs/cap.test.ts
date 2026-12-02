@@ -35,7 +35,7 @@ let lastEpoch: bigint;
 let sent: bigint[];
 const deps = (): PosterDeps => ({
   claims: '0x0000000000000000000000000000000000000c1a',
-  criticalEthWei: 0n,
+  criticalNativeWei: 0n,
   now: () => new Date(),
   send: async ({ data }) => {
     const { args } = decodeFunctionData({ abi: spindleClaimsAbi, data: data as Hex });
@@ -54,7 +54,7 @@ const deps = (): PosterDeps => ({
     maxEpochIncrease: async () => CAP,
     poolBalance: async () => 10n ** 15n,
     totalClaimed: async () => 0n,
-    keeperEth: async () => 10n ** 18n,
+    keeperNative: async () => 10n ** 18n,
     receiptStatus: async () => null,
   },
 });
@@ -121,7 +121,7 @@ test('M-2: the PoC state (an oversized epoch that already failed) recovers', asy
 
 test('headroom counts built but unposted epochs, so roots behind a blocked post still fit', async () => {
   await earn(100, 3_000n * USDC);
-  await buildEpoch(100n, { now: at(100) }); // built, not posted (say, keeper out of ETH)
+  await buildEpoch(100n, { now: at(100) }); // built, not posted (say, keeper out of gas)
   // limit is 0 + 5000; the unposted base already uses 3000 of it
   expect(await buildHeadroom(deps())).toBe(2_000n * USDC);
 });

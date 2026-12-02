@@ -105,7 +105,7 @@ describe.skipIf(!healthy)('epochs on anvil', () => {
     const out = await postEpoch(built.epoch, {
       ...base,
       send: keeper.sendKeeperTx,
-      chain: { ...base.chain, keeperEth: () => pub.getBalance({ address: account(1).address }) },
+      chain: { ...base.chain, keeperNative: () => pub.getBalance({ address: account(1).address }) },
     });
     expect(out.kind).toBe('posted');
     if (out.kind === 'posted') console.log(`postRoot gasUsed=${out.gasUsed}`);

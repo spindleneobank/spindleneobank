@@ -1,16 +1,16 @@
 import type { Address } from 'viem';
 import { config } from '../../config';
 import { sql } from '../../db/client';
-import { getEthUsdMicros } from '../../lib/ethPrice';
 import { keeperAccount, keeperBalance } from '../../lib/keeper';
+import { getNativeUsdMicros } from '../../lib/nativePrice';
 import { publicClient } from '../../lib/viem';
 
 export type KeeperLevel = 'ok' | 'low' | 'critical';
 export type KeeperState = {
   address: Address;
   balanceWei: string;
-  /** USDC micros per ETH; null = unknown (consumers such as x402 must treat null as disabled/conservative). */
-  ethUsdMicros: string | null;
+  /** USDC micros per native token (HYPE); null = unknown (consumers such as x402 must treat null as disabled/conservative). */
+  nativeUsdMicros: string | null;
   gasPriceWei: string;
   level: KeeperLevel;
   checkedAt: string;
@@ -19,8 +19,8 @@ export type KeeperState = {
 export const KEEPER_KV_KEY = 'keeper';
 
 export function keeperLevel(balanceWei: bigint): KeeperLevel {
-  if (balanceWei < BigInt(config.KEEPER_CRITICAL_ETH_WEI)) return 'critical';
-  if (balanceWei < BigInt(config.KEEPER_MIN_ETH_WEI)) return 'low';
+  if (balanceWei < BigInt(config.KEEPER_CRITICAL_NATIVE_WEI)) return 'critical';
+  if (balanceWei < BigInt(config.KEEPER_MIN_NATIVE_WEI)) return 'low';
   return 'ok';
 }
 
@@ -45,28 +45,28 @@ export const pgKv: KvStore = {
 export const KEEPER_STATE_MAX_AGE_MS = 15 * 60_000;
 
 /** On price failure keep the previous value if it is under 15 minutes old, else null (never a silent 0). */
-export function resolveEthUsd(
+export function resolveNativeUsd(
   fresh: bigint | null,
   previous: KeeperState | undefined,
   now: Date,
 ): string | null {
   if (fresh !== null) return fresh.toString();
-  if (previous?.ethUsdMicros && now.getTime() - Date.parse(previous.checkedAt) < KEEPER_STATE_MAX_AGE_MS) {
-    return previous.ethUsdMicros;
+  if (previous?.nativeUsdMicros && now.getTime() - Date.parse(previous.checkedAt) < KEEPER_STATE_MAX_AGE_MS) {
+    return previous.nativeUsdMicros;
   }
   return null;
 }
 
 export async function computeKeeperState(now = new Date(), previous?: KeeperState): Promise<KeeperState> {
-  const [balance, gasPrice, ethUsd] = await Promise.all([
+  const [balance, gasPrice, nativeUsd] = await Promise.all([
     keeperBalance(),
     publicClient.getGasPrice(),
-    getEthUsdMicros().catch(() => null),
+    getNativeUsdMicros().catch(() => null),
   ]);
   return {
     address: keeperAccount().address,
     balanceWei: balance.toString(),
-    ethUsdMicros: resolveEthUsd(ethUsd, previous, now),
+    nativeUsdMicros: resolveNativeUsd(nativeUsd, previous, now),
     gasPriceWei: gasPrice.toString(),
     level: keeperLevel(balance),
     checkedAt: now.toISOString(),

@@ -1,3 +1,4 @@
+import { NATIVE_CURRENCY } from '@spindle/shared/chain';
 import { config } from '../../config';
 import { sendAlert } from '../../lib/alerts';
 import { keeperBalance } from '../../lib/keeper';
@@ -17,7 +18,7 @@ export type KeeperStatus = {
 };
 
 /**
- * One guard run (every 5 min): read the keeper's ETH balance and persist kv('keeper:status').
+ * One guard run (every 5 min): read the keeper's gas balance and persist kv('keeper:status').
  * `ok` -> enabled; `low` -> warning only; `critical` -> x402 disabled. There is deliberately no refill logic:
  * the owner tops the keeper up manually.
  */
@@ -42,14 +43,15 @@ export async function runKeeperGuard(
   if (level === 'critical')
     log.error(
       { balanceWei: status.balanceWei },
-      'keeper ETH critical: x402 disabled until the owner refills',
+      `keeper is critically low on ${NATIVE_CURRENCY.symbol}: x402 disabled until the owner refills`,
     );
-  else if (level === 'low') log.warn({ balanceWei: status.balanceWei }, 'keeper ETH low: please refill');
+  else if (level === 'low')
+    log.warn({ balanceWei: status.balanceWei }, `keeper is low on ${NATIVE_CURRENCY.symbol}: please refill`);
   if (level !== 'ok') {
     await sendAlert(
       `keeper:${level}`,
       level === 'critical' ? 'critical' : 'warning',
-      `Keeper ETH is ${level}`,
+      `Keeper is ${level} on ${NATIVE_CURRENCY.symbol}`,
       {
         balanceWei: status.balanceWei,
       },

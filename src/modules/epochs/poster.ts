@@ -22,7 +22,7 @@ export interface PosterChain {
   /** USDC.balanceOf(claims) */
   poolBalance(): Promise<bigint>;
   totalClaimed(): Promise<bigint>;
-  keeperEth(): Promise<bigint>;
+  keeperNative(): Promise<bigint>;
   /** null = not found (yet) */
   receiptStatus(hash: Hex): Promise<'success' | 'reverted' | null>;
 }
@@ -31,7 +31,7 @@ export interface PosterDeps {
   chain: PosterChain;
   send(input: KeeperTxInput): Promise<KeeperTxResult>;
   claims: Address;
-  criticalEthWei: bigint;
+  criticalNativeWei: bigint;
   now(): Date;
 }
 
@@ -52,7 +52,7 @@ export function defaultPosterDeps(): PosterDeps {
     } as never) as Promise<T>;
   return {
     claims,
-    criticalEthWei: BigInt(config.KEEPER_CRITICAL_ETH_WEI),
+    criticalNativeWei: BigInt(config.KEEPER_CRITICAL_NATIVE_WEI),
     now: () => new Date(),
     send: sendKeeperTx,
     chain: {
@@ -71,7 +71,7 @@ export function defaultPosterDeps(): PosterDeps {
           args: [claims],
         }) as Promise<bigint>,
       totalClaimed: () => read<bigint>('totalClaimed'),
-      keeperEth: () => publicClient.getBalance({ address: keeperAccount().address }),
+      keeperNative: () => publicClient.getBalance({ address: keeperAccount().address }),
       async receiptStatus(hash) {
         try {
           return (await publicClient.getTransactionReceipt({ hash })).status;
@@ -256,18 +256,25 @@ export async function postEpoch(epoch: bigint, deps: PosterDeps = defaultPosterD
   if (row.status === 'posting') return reconcilePosting(row, deps);
 
   const c = deps.chain;
-  let pre: { maxPosted: bigint; prevTotal: bigint; cap: bigint; pool: bigint; claimed: bigint; eth: bigint };
+  let pre: {
+    maxPosted: bigint;
+    prevTotal: bigint;
+    cap: bigint;
+    pool: bigint;
+    claimed: bigint;
+    native: bigint;
+  };
   try {
-    const [maxPosted, last, cap, pool, claimed, eth] = await Promise.all([
+    const [maxPosted, last, cap, pool, claimed, nativeBal] = await Promise.all([
       c.maxPostedEpoch(),
       c.lastEpoch(),
       c.maxEpochIncrease(),
       c.poolBalance(),
       c.totalClaimed(),
-      c.keeperEth(),
+      c.keeperNative(),
     ]);
     const prevTotal = last === 0n ? 0n : (await c.root(last)).totalEarned;
-    pre = { maxPosted, prevTotal, cap, pool, claimed, eth };
+    pre = { maxPosted, prevTotal, cap, pool, claimed, native: nativeBal };
   } catch (err) {
     // Cannot verify -> do not post. Status unchanged, next run retries.
     logger.error(
@@ -295,8 +302,8 @@ export async function postEpoch(epoch: bigint, deps: PosterDeps = defaultPosterD
       owed: owed.toString(),
       shortfall: (owed - pre.pool).toString(),
     });
-  if (pre.eth < deps.criticalEthWei)
-    return fail(epoch, 'keeper ETH below critical', { ...info, keeperEth: pre.eth.toString() });
+  if (pre.native < deps.criticalNativeWei)
+    return fail(epoch, 'keeper gas below critical', { ...info, keeperNative: pre.native.toString() });
 
   await setStatus(epoch, ['built', 'failed'], { status: 'posting' });
   await markPostingSince(epoch, deps.now());

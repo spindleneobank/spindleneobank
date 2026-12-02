@@ -138,7 +138,7 @@ export async function overview(deps: AdminDeps = defaultAdminDeps) {
     generatedAt: now.toISOString(),
     balances: {
       treasuryUsdcMicros: str(treasuryUsdc),
-      keeperEthWei: keeper?.balanceWei ?? null,
+      keeperNativeWei: keeper?.balanceWei ?? null,
       keeperUsdcMicros: str(keeperUsdc),
       claimsPoolUsdcMicros: str(pool),
       /** totalEarned (latest posted root) − totalClaimed, as the contract sees it. */

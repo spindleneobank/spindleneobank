@@ -193,7 +193,7 @@ function mkChain(over: Partial<Record<keyof PosterChain, unknown>> = {}) {
     maxEpochIncrease: async () => 5_000_000_000n,
     poolBalance: async () => 10_000_000_000n,
     totalClaimed: async () => 0n,
-    keeperEth: async () => 10n ** 18n,
+    keeperNative: async () => 10n ** 18n,
     receiptStatus: async () => null,
     ...(over as Partial<PosterChain>),
   };
@@ -204,7 +204,7 @@ function mkDeps(chain: PosterChain, send?: (i: KeeperTxInput) => Promise<KeeperT
   const deps: PosterDeps = {
     chain,
     claims: CLAIMS,
-    criticalEthWei: 1000n,
+    criticalNativeWei: 1000n,
     now: () => NOW,
     send:
       send ??
@@ -245,7 +245,7 @@ describe('poster', () => {
       '',
     ],
     ['cap exceeded', { maxEpochIncrease: async () => 10n }, 'maxEpochIncrease'],
-    ['keeper ETH critical', { keeperEth: async () => 999n }, 'keeper ETH'],
+    ['keeper gas critical', { keeperNative: async () => 999n }, 'keeper gas'],
     ['epoch not above maxPostedEpoch', { maxPostedEpoch: async () => 100n }, 'maxPostedEpoch'],
   ];
   for (const [name, over, match] of failing) {
@@ -275,7 +275,7 @@ describe('poster', () => {
     const [item] = (await listEpochs({ limit: 10 })).items;
     expect(item?.status).toBe('failed');
     expect(item?.waitingFor).toBe('settlement');
-    expect(waitingFor('keeper ETH below critical')).toBe('keeper_gas');
+    expect(waitingFor('keeper gas below critical')).toBe('keeper_gas');
     expect(waitingFor('maxEpochIncrease exceeded; post in steps')).toBe('epoch_cap');
     expect(waitingFor(undefined)).toBe('other');
   });

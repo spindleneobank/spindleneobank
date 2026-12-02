@@ -3,9 +3,9 @@ import { type Address, encodeFunctionData, type Hex, toHex } from 'viem';
 import gas from '../../../contracts/gas/settle-gas.json';
 import { config } from '../../config';
 import { requireAddress } from '../../lib/contracts';
-import { getEthUsdMicros } from '../../lib/ethPrice';
 import { keeperAccount } from '../../lib/keeper';
 import { logger } from '../../lib/logger';
+import { getNativeUsdMicros } from '../../lib/nativePrice';
 import { publicClient } from '../../lib/viem';
 import { type KvStore, pgKv } from '../chain/service';
 
@@ -27,24 +27,24 @@ const WEI = 10n ** 18n;
 
 const ceilDiv = (a: bigint, b: bigint) => (a + b - 1n) / b;
 
-/** `max(min, 2 x gasPerItem x gasPrice x ethUsd)` in USDC micros (rounded up). Pure. */
+/** `max(min, 2 x gasPerItem x gasPrice x nativeUsd)` in USDC micros (rounded up). Pure. */
 export function surchargeFormula(i: {
   gasPerItem: bigint;
   gasPriceWei: bigint;
-  ethUsdMicros: bigint;
+  nativeUsdMicros: bigint;
   minMicros: bigint;
 }): bigint {
-  const raw = ceilDiv(2n * i.gasPerItem * i.gasPriceWei * i.ethUsdMicros, WEI);
+  const raw = ceilDiv(2n * i.gasPerItem * i.gasPriceWei * i.nativeUsdMicros, WEI);
   // biome-ignore lint/complexity/useMathMinMax: Math.max does not accept bigint
   return raw > i.minMicros ? raw : i.minMicros;
 }
 
 export type SurchargeRecord = {
-  /** null = ETH price unknown and no recent value: x402 must stay off. */
+  /** null = native price unknown and no recent value: x402 must stay off. */
   surchargeMicros: string | null;
   gasPerItem: string;
   gasPriceWei: string;
-  ethUsdMicros: string | null;
+  nativeUsdMicros: string | null;
   gasSource: 'estimate' | 'measured';
   checkedAt: string;
 };
@@ -70,7 +70,7 @@ export function sampleSettleCalldata(n: number, vaultToken: Address, payer: Addr
 export type SurchargeDeps = {
   kv: KvStore;
   now: () => Date;
-  ethUsdMicros: () => Promise<bigint>;
+  nativeUsdMicros: () => Promise<bigint>;
   gasPriceWei: () => Promise<bigint>;
   /** eth_estimateGas (total gas, includes the L1 component on Arbitrum chains) for a batch of n sample items. */
   estimateBatchGas: (n: number) => Promise<bigint>;
@@ -80,7 +80,7 @@ export type SurchargeDeps = {
 export const defaultSurchargeDeps: SurchargeDeps = {
   kv: pgKv,
   now: () => new Date(),
-  ethUsdMicros: getEthUsdMicros,
+  nativeUsdMicros: getNativeUsdMicros,
   gasPriceWei: () => publicClient.getGasPrice(),
   estimateBatchGas: (n) =>
     publicClient.estimateGas({
@@ -116,27 +116,28 @@ export async function gasPerItem(deps: Pick<SurchargeDeps, 'estimateBatchGas'>):
 export async function refreshSurcharge(deps: SurchargeDeps = defaultSurchargeDeps): Promise<SurchargeRecord> {
   const now = deps.now();
   const prev = (await deps.kv.get(SURCHARGE_KV_KEY).catch(() => undefined)) as SurchargeRecord | undefined;
-  const [gasPrice, ethUsd, g] = await Promise.all([
+  const [gasPrice, nativeUsd, g] = await Promise.all([
     deps.gasPriceWei().catch(() => null),
-    deps.ethUsdMicros().catch(() => null),
+    deps.nativeUsdMicros().catch(() => null),
     gasPerItem(deps),
   ]);
-  const prevFresh = prev?.ethUsdMicros && now.getTime() - Date.parse(prev.checkedAt) < SURCHARGE_MAX_AGE_MS;
-  const eth = ethUsd ?? (prevFresh ? BigInt(prev.ethUsdMicros as string) : null);
+  const prevFresh =
+    prev?.nativeUsdMicros && now.getTime() - Date.parse(prev.checkedAt) < SURCHARGE_MAX_AGE_MS;
+  const native = nativeUsd ?? (prevFresh ? BigInt(prev.nativeUsdMicros as string) : null);
   const price = gasPrice ?? (prevFresh ? BigInt(prev.gasPriceWei) : null);
   const rec: SurchargeRecord = {
     surchargeMicros:
-      eth !== null && price !== null
+      native !== null && price !== null
         ? surchargeFormula({
             gasPerItem: g.value,
             gasPriceWei: price,
-            ethUsdMicros: eth,
+            nativeUsdMicros: native,
             minMicros: deps.minMicros,
           }).toString()
         : null,
     gasPerItem: g.value.toString(),
     gasPriceWei: (price ?? 0n).toString(),
-    ethUsdMicros: eth === null ? null : eth.toString(),
+    nativeUsdMicros: native === null ? null : native.toString(),
     gasSource: g.source,
     checkedAt: now.toISOString(),
   };

@@ -282,7 +282,7 @@ export async function runSettle(deps: SettleDeps = defaultSettleDeps): Promise<S
     // postRoot has priority: settlement runs on a critical keeper (it is cheap) but leaves half the critical
     // threshold untouched for the next postRoot.
     const bal = await deps.keeperBalanceWei();
-    if (bal < BigInt(config.KEEPER_CRITICAL_ETH_WEI) / 2n) {
+    if (bal < BigInt(config.KEEPER_CRITICAL_NATIVE_WEI) / 2n) {
       return { ...sum, skipped: 'keeper_balance_reserved_for_post_root' };
     }
 

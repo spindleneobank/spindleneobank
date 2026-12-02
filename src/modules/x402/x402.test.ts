@@ -131,7 +131,7 @@ beforeAll(async () => {
   Object.assign(defaultSurchargeDeps, {
     kv,
     minMicros: SURCHARGE,
-    ethUsdMicros: async () => 3000n * 1_000_000n,
+    nativeUsdMicros: async () => 3000n * 1_000_000n,
     gasPriceWei: async () => 1_000_000n,
     estimateBatchGas: async () => {
       throw new Error('no chain in unit tests');

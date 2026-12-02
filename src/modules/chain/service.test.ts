@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { runGasMonitor } from './jobs';
-import { type KeeperState, type KvStore, keeperLevel, keeperState, resolveEthUsd } from './service';
+import { type KeeperState, type KvStore, keeperLevel, keeperState, resolveNativeUsd } from './service';
 
 const memKv = (): KvStore & { data: Map<string, unknown> } => {
   const data = new Map<string, unknown>();
@@ -13,19 +13,19 @@ const stateFor = (
 ): KeeperState => ({
   address: '0x000000000000000000000000000000000000dEaD',
   balanceWei: balanceWei.toString(),
-  ethUsdMicros: '2400000000',
+  nativeUsdMicros: '2400000000',
   gasPriceWei: '100000000',
   level,
   checkedAt,
 });
 
 describe('gas monitor levels', () => {
-  test('level thresholds (defaults 0.003 / 0.0015 ETH)', () => {
-    expect(keeperLevel(10n ** 16n)).toBe('ok');
-    expect(keeperLevel(3_000_000_000_000_000n)).toBe('ok');
-    expect(keeperLevel(2_999_999_999_999_999n)).toBe('low');
-    expect(keeperLevel(1_500_000_000_000_000n)).toBe('low');
-    expect(keeperLevel(1_499_999_999_999_999n)).toBe('critical');
+  test('level thresholds (defaults 0.2 / 0.02 native token)', () => {
+    expect(keeperLevel(10n ** 18n)).toBe('ok');
+    expect(keeperLevel(200_000_000_000_000_000n)).toBe('ok');
+    expect(keeperLevel(199_999_999_999_999_999n)).toBe('low');
+    expect(keeperLevel(20_000_000_000_000_000n)).toBe('low');
+    expect(keeperLevel(19_999_999_999_999_999n)).toBe('critical');
     expect(keeperLevel(0n)).toBe('critical');
   });
 
@@ -55,13 +55,13 @@ describe('gas monitor levels', () => {
     expect(await keeperState(kv)).toEqual(s);
   });
 
-  test('ethUsd never silently 0: keep recent previous, else null', () => {
+  test('nativeUsd never silently 0: keep recent previous, else null', () => {
     const now = new Date('2026-01-01T01:00:00Z');
     const recent = stateFor(1n, 'ok', new Date(now.getTime() - 60_000).toISOString());
     const old = stateFor(1n, 'ok', new Date(now.getTime() - 16 * 60_000).toISOString());
-    expect(resolveEthUsd(5n, undefined, now)).toBe('5');
-    expect(resolveEthUsd(null, recent, now)).toBe('2400000000');
-    expect(resolveEthUsd(null, old, now)).toBeNull();
-    expect(resolveEthUsd(null, undefined, now)).toBeNull();
+    expect(resolveNativeUsd(5n, undefined, now)).toBe('5');
+    expect(resolveNativeUsd(null, recent, now)).toBe('2400000000');
+    expect(resolveNativeUsd(null, old, now)).toBeNull();
+    expect(resolveNativeUsd(null, undefined, now)).toBeNull();
   });
 });

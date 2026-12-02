@@ -32,7 +32,7 @@ export const GetAdminOverviewRes = z.object({
   generatedAt: IsoTime.optional(),
   balances: z.object({
     treasuryUsdcMicros: MicrosString.nullable(),
-    keeperEthWei: z.string().nullable(),
+    keeperNativeWei: z.string().nullable(),
     keeperUsdcMicros: MicrosString.nullable(),
     claimsPoolUsdcMicros: MicrosString.nullable(),
     claimsOwedMicros: MicrosString.nullable(),

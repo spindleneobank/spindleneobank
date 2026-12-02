@@ -130,8 +130,11 @@ const envSchema = z.object({
   /** Extra credit per settled micro, in bps. Must stay under 2000: see `creditPerSettledBps`. */
   X402_CREDIT_PER_SETTLED_BPS: z.coerce.number().int().min(0).max(1999).default(1000),
   X402_MAX_NEW_PAYERS_PER_IP_DAY: positiveInt(5),
-  KEEPER_MIN_ETH_WEI: intString('3000000000000000'),
-  KEEPER_CRITICAL_ETH_WEI: intString('1500000000000000'),
+  KEEPER_MIN_NATIVE_WEI: intString('200000000000000000'),
+  KEEPER_CRITICAL_NATIVE_WEI: intString('20000000000000000'),
+  /** Key of the gas token in Hyperliquid's allMids answer. */
+  NATIVE_PRICE_SYMBOL: z.string().min(1).default('HYPE'),
+  HYPERLIQUID_API_URL: z.string().default('https://api.hyperliquid.xyz'),
   TREES_DIR: z.string().default('data/trees'),
   TOKENIZER_CACHE_DIR: z.string().default('data/tokenizers'),
   ADMIN_ADDRESSES: addressList,

@@ -19,7 +19,11 @@ export const x402Jobs: JobModule = async (ctx) => {
   ctx.process('x402', 'x402-surcharge', async () => {
     const r = await refreshSurcharge();
     if (r.surchargeMicros === null) {
-      await sendAlert('oracle:eth-price', 'warning', 'ETH price unavailable: x402 surcharge unknown');
+      await sendAlert(
+        'oracle:native-price',
+        'warning',
+        'native gas price unavailable: x402 surcharge unknown',
+      );
     }
     return r;
   });

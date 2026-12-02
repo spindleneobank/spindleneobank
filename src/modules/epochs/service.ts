@@ -85,7 +85,7 @@ export async function epochTreePath(epoch: bigint): Promise<string> {
 /** Maps the poster's precheck reason to the public "waiting for" code. */
 export function waitingFor(reason: string | undefined): 'settlement' | 'keeper_gas' | 'epoch_cap' | 'other' {
   if (reason?.startsWith('insolvent')) return 'settlement';
-  if (reason?.startsWith('keeper ETH')) return 'keeper_gas';
+  if (reason?.startsWith('keeper gas')) return 'keeper_gas';
   if (reason?.startsWith('maxEpochIncrease')) return 'epoch_cap';
   return 'other';
 }
