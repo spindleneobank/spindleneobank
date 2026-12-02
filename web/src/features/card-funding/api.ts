@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { erc20Abi } from 'viem';
 import { useAccount, useReadContract } from 'wagmi';
 import { apiFetch } from '../../api/client';
-import { env } from '../../config';
+import { chain, env } from '../../config';
 import { dk } from '../shell/queries';
 
 export const fk = {
@@ -18,6 +18,8 @@ export function useUsdcBalance() {
     abi: erc20Abi,
     functionName: 'balanceOf',
     args: address ? [address] : undefined,
+    // the app chain even while the wallet is on another network (stock sells)
+    chainId: chain.id,
     query: { enabled: !!address },
   });
   return { connected: !!address, address, ...q };

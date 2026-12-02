@@ -1,3 +1,4 @@
+import { stocksChain } from '@spindle/shared/stocksChain';
 import { useAccount, useSwitchChain } from 'wagmi';
 import { CTA } from '../../components/CTA';
 import { useToast } from '../../components/Toast';
@@ -11,12 +12,17 @@ export function useWrongChain() {
 
 export function WrongChainBanner() {
   const wrong = useWrongChain();
+  const { chainId } = useAccount();
   const { switchChainAsync, isPending } = useSwitchChain();
   const { toast } = useToast();
   if (!wrong) return null;
   return (
     <div className="sd-banner" role="alert">
-      <span>Your wallet is on the wrong network. Wallet actions are paused until you switch.</span>
+      <span>
+        {chainId === stocksChain.id
+          ? `Your wallet is on ${stocksChain.name}, which is only used to sell Stock Tokens. Switch back for everything else.`
+          : 'Your wallet is on the wrong network. Wallet actions are paused until you switch.'}
+      </span>
       <CTA
         variant="secondary"
         icon=""
@@ -36,9 +42,10 @@ export function WrongChainBanner() {
 /** Chain status for the crumb bar: ok on the app chain, warning otherwise. */
 export function ChainStatus() {
   const wrong = useWrongChain();
+  const { chainId } = useAccount();
   return (
     <span className={`sd-chain${wrong ? ' is-wrong' : ''}`}>
-      {wrong ? 'Wrong network' : chain.name}
+      {wrong ? (chainId === stocksChain.id ? stocksChain.name : 'Wrong network') : chain.name}
     </span>
   );
 }

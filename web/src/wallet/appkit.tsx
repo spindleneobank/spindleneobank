@@ -3,6 +3,7 @@ import './buffer-polyfill';
 import { createAppKit } from '@reown/appkit/react';
 import { WagmiAdapter } from '@reown/appkit-adapter-wagmi';
 import { createSIWEConfig } from '@reown/appkit-siwe';
+import { stocksChain } from '@spindle/shared/stocksChain';
 import { SIWE_STATEMENT_LOGIN, SIWE_STATEMENT_REAUTH } from '@spindle/shared/api';
 import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useEffect } from 'react';
@@ -29,8 +30,11 @@ function QueryClientBridge() {
   return null;
 }
 
+/** The app chain first (the default); the stocks chain is only used to sign stock sells. */
+const networks: [typeof chain, typeof stocksChain] = [chain, stocksChain];
+
 export const wagmiAdapter = new WagmiAdapter({
-  networks: [chain],
+  networks,
   projectId: env.reownProjectId,
   ssr: true,
 });
@@ -93,7 +97,7 @@ export const siweConfig = createSIWEConfig({
 
 const modal = createAppKit({
   adapters: [wagmiAdapter],
-  networks: [chain],
+  networks,
   defaultNetwork: chain,
   projectId: env.reownProjectId,
   siweConfig,

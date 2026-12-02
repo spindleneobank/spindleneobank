@@ -3,6 +3,7 @@ import type { Address, Hash, Hex, TransactionReceipt } from 'viem';
 import { useSendTransaction, useWaitForTransactionReceipt } from 'wagmi';
 import { CTA } from '../../components/CTA';
 import { deriveTxState } from '../../components/TxButton';
+import { stocksChain, stocksExplorerTx } from '@spindle/shared/stocksChain';
 import { explorerTx } from '../../config';
 
 export type RawTx = { to: Address; data: Hex; value: string; chainId: number };
@@ -45,7 +46,7 @@ export function TxStepButton({
   variant?: 'primary' | 'secondary';
 }) {
   const send = useSendTransaction();
-  const wait = useWaitForTransactionReceipt({ hash: send.data });
+  const wait = useWaitForTransactionReceipt({ hash: send.data, chainId: tx.chainId });
   const state = deriveTxState({
     isSigning: send.isPending,
     writeError: rejectionAware(send.error),
@@ -92,7 +93,12 @@ export function TxStepButton({
         <small className="sp-tx-note">Signature rejected. Nothing was sent.</small>
       ) : null}
       {send.data ? (
-        <a className="sp-tx-link" href={explorerTx(send.data)} target="_blank" rel="noreferrer noopener">
+        <a
+          className="sp-tx-link"
+          href={tx.chainId === stocksChain.id ? stocksExplorerTx(send.data) : explorerTx(send.data)}
+          target="_blank"
+          rel="noreferrer noopener"
+        >
           View transaction
         </a>
       ) : null}
