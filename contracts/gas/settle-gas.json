@@ -1,9 +1,9 @@
 {
-  "perItem": 58413,
-  "base": 76702,
-  "batch1": 187004,
-  "batch5": 368756,
-  "batch25": 1537027,
-  "forkBlock": 95810209,
-  "measuredAt": "2026-10-23"
+  "perItem": 50806,
+  "base": 66427,
+  "batch1": 169110,
+  "batch5": 320450,
+  "batch25": 1336577,
+  "forkBlock": 14400000,
+  "measuredAt": "2026-12-01"
 }
