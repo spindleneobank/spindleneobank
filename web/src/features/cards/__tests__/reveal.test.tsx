@@ -28,10 +28,13 @@ describe('RevealBody', () => {
     render(<RevealBody cardId="c1" onClose={onClose} reveal={vi.fn().mockResolvedValue(DATA)} />);
     await waitFor(() => expect(screen.getByText('482')).toBeInTheDocument());
     Object.defineProperty(document, 'hidden', { configurable: true, value: true });
-    act(() => {
-      document.dispatchEvent(new Event('visibilitychange'));
+    // The listener is attached in a passive effect that may flush after the text renders under load: retry the event.
+    await waitFor(() => {
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      expect(onClose).toHaveBeenCalled();
     });
-    expect(onClose).toHaveBeenCalled();
     Object.defineProperty(document, 'hidden', { configurable: true, value: false });
   });
 
