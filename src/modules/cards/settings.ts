@@ -25,6 +25,9 @@ export const cardSettings = {
   relayApiKey: secrets.RELAY_API_KEY,
   relayStubAddress: config.RELAY_STUB_ADDRESS as string | undefined,
   relayAllowedTargets: config.RELAY_ALLOWED_TARGETS.split(',').map((a) => a.trim().toLowerCase()),
+  /** Solvers and solver chains a stock trade's Relay order may name; empty accepts any. */
+  relaySolvers: [...config.RELAY_SOLVERS] as string[],
+  relaySolverChains: [...config.RELAY_SOLVER_CHAINS] as string[],
   usdcAddress: config.USDC_ADDRESS,
   /** Real chain id for Relay quotes; independent of CHAIN_ID (31337 on the dev fork). */
   originChainId: config.RELAY_ORIGIN_CHAIN_ID,

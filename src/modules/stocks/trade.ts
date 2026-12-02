@@ -182,6 +182,8 @@ export async function buy(
     calls,
     topupGas,
     allowedTargets: cardSettings.relayAllowedTargets,
+    solvers: cardSettings.relaySolvers,
+    solverChains: cardSettings.relaySolverChains,
   });
   const topup = (quote.details as { currencyGasTopup?: { amount?: string; amountUsd?: string } })
     .currencyGasTopup;
@@ -342,6 +344,8 @@ export async function sendBack(deps: QuoteDeps, input: { user: string; amountMic
     calls: [],
     topupGas: false,
     allowedTargets: cardSettings.relayAllowedTargets,
+    solvers: cardSettings.relaySolvers,
+    solverChains: cardSettings.relaySolverChains,
   });
   const pay = verifiedOrder(quote as { protocol?: unknown })?.orderData.output.payments[0];
   return {

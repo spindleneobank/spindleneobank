@@ -98,6 +98,29 @@ const envSchema = z.object({
     .default(
       '0x4cd00e387622c35bddb9b4c962c136462338bc31,0x0729e2a4716d9f7dd17858d5d504426d228697f7,0x5567954cd026cebfe486062cb75848e0f1c12e58,0xb92fe925dc43a0ecde6c8b1a2709c170ec4fff4f,0xccc88a9d1b4ed6b0eaba998850414b24f1c315be',
     ),
+  /**
+   * Solver addresses a stock trade's Relay order may name (comma-separated). Default: the solver every live quote
+   * named on 2026-12-01. Set it to the new address if Relay rotates its solver, or to an empty string to accept any.
+   */
+  RELAY_SOLVERS: z
+    .string()
+    .default('0xf70da97812cb96acdf810712aa562db8dfa3dbef')
+    .transform((v) =>
+      v
+        .split(',')
+        .map((a) => a.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  /** Relay chain names a stock trade's solver may settle on (comma-separated; default `base`, empty accepts any). */
+  RELAY_SOLVER_CHAINS: z
+    .string()
+    .default('base')
+    .transform((v) =>
+      v
+        .split(',')
+        .map((a) => a.trim())
+        .filter(Boolean),
+    ),
   IZIPAY_MODE: z.enum(['mock', 'live']).default('mock'),
   IZIPAY_LIVE_WRITES: boolean(false),
   IZIPAY_RATE_BUDGET_PER_MIN: positiveInt(30),

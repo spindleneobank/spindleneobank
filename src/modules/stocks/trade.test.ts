@@ -32,6 +32,8 @@ const ROUTER = STOCKS_UNISWAP.SWAP_ROUTER_02;
 const DEPOSITORY = '0x4cd00e387622c35bddb9b4c962c136462338bc31';
 const ALLOWED = cardSettings.relayAllowedTargets;
 const NOW = Date.UTC(2026, 11, 1, 12);
+/** The solver every live quote named (the RELAY_SOLVERS default). */
+const SOLVER = '0xf70da97812cb96acdf810712aa562db8dfa3dbef';
 
 const parse = (raw: unknown) => RelayQuoteResponse.parse(structuredClone(raw)) as RelayQuote;
 const fixtureCalls = () => buyCalls({ token: NVDA, fee: 500, user: USER, amount: 5_000_000n, minOut: 1n });
@@ -47,6 +49,8 @@ const buyExpect = (over: Partial<ExpectedRelayOrder> = {}): ExpectedRelayOrder =
   calls: fixtureCalls(),
   topupGas: true,
   allowedTargets: ALLOWED,
+  solvers: [SOLVER],
+  solverChains: ['base'],
   now: NOW,
   ...over,
 });
@@ -59,6 +63,8 @@ const sellExpect = (over: Partial<ExpectedRelayOrder> = {}): ExpectedRelayOrder 
   calls: [],
   topupGas: false,
   allowedTargets: ALLOWED,
+  solvers: [SOLVER],
+  solverChains: ['base'],
   now: NOW,
   ...over,
 });
@@ -253,6 +259,139 @@ describe('assertStockOrderIsSafe on live quotes', () => {
   });
 });
 
+describe('assertStockOrderIsSafe on tampered but re-hashed orders', () => {
+  type Order = Mutable['protocol']['v2']['orderData'];
+  const tamper = (raw: unknown, edit: (o: Order) => void) => {
+    const q = parse(raw) as Mutable;
+    edit(q.protocol.v2.orderData);
+    return rehash(q);
+  };
+
+  test('refunds: none, only on the destination chain, a far deadline or a minimum above the input are refused', () => {
+    expect(
+      refused(
+        tamper(buyV3, (o) => (o.inputs[0] as Order['inputs'][0]).refunds.splice(0)),
+        buyExpect(),
+      ),
+    ).toBe('UPSTREAM_UNAVAILABLE');
+    expect(
+      refused(
+        tamper(buyV3, (o) => (o.inputs[0] as Order['inputs'][0]).refunds.splice(0, 1)),
+        buyExpect(),
+      ),
+    ).toBe('UPSTREAM_UNAVAILABLE');
+    expect(
+      refused(
+        tamper(sellV3, (o) => (o.inputs[0] as Order['inputs'][0]).refunds.splice(0, 1)),
+        sellExpect(),
+      ),
+    ).toBe('UPSTREAM_UNAVAILABLE');
+    const far = Math.floor(NOW / 1000) + 30 * 24 * 3600;
+    expect(
+      refused(
+        tamper(buyV3, (o) => {
+          for (const r of o.inputs[0]?.refunds ?? []) r.deadline = far;
+        }),
+        buyExpect(),
+      ),
+    ).toBe('UPSTREAM_UNAVAILABLE');
+    expect(
+      refused(
+        tamper(buyV3, (o) => {
+          const r = o.inputs[0]?.refunds[0];
+          if (r) r.minimumAmount = '99999999';
+        }),
+        buyExpect(),
+      ),
+    ).toBe('UPSTREAM_UNAVAILABLE');
+    // dropping only the destination-chain refund keeps the origin one: still fine
+    expect(
+      refused(
+        tamper(buyV3, (o) => (o.inputs[0] as Order['inputs'][0]).refunds.splice(1, 1)),
+        buyExpect(),
+      ),
+    ).toBeNull();
+  });
+
+  test('solver: unknown when the allowlist is set, accepted when it is empty; solver chain pinned', () => {
+    const foreign = tamper(buyV3, (o) => {
+      o.solver = DEPOSITORY;
+    });
+    expect(refused(foreign, buyExpect())).toBe('UPSTREAM_UNAVAILABLE');
+    expect(refused(foreign, buyExpect({ solvers: [] }))).toBeNull(); // the escape hatch after a rotation
+    expect(refused(foreign, buyExpect({ solvers: [DEPOSITORY, SOLVER] }))).toBeNull();
+    const chain = tamper(sellV3, (o) => {
+      o.solverChainId = 'ethereum';
+    });
+    expect(refused(chain, sellExpect())).toBe('UPSTREAM_UNAVAILABLE');
+    expect(refused(chain, sellExpect({ solverChains: [] }))).toBeNull();
+  });
+
+  test('extra data other than an allowed router (or empty), an expected output below the minimum, another version', () => {
+    const word = (a: string) => `0x${'0'.repeat(24)}${a.slice(2)}`;
+    expect(
+      refused(
+        tamper(buyV3, (o) => {
+          o.output.extraData = word(USER);
+        }),
+        buyExpect(),
+      ),
+    ).toBe('UPSTREAM_UNAVAILABLE');
+    expect(
+      refused(
+        tamper(buyV3, (o) => {
+          const r = o.inputs[0]?.refunds[0];
+          if (r) r.extraData = '0x1234';
+        }),
+        buyExpect(),
+      ),
+    ).toBe('UPSTREAM_UNAVAILABLE');
+    expect(
+      refused(
+        tamper(buyV3, (o) => {
+          o.output.extraData = '0x';
+        }),
+        buyExpect(),
+      ),
+    ).toBeNull();
+    expect(
+      refused(
+        tamper(sellV3, (o) => {
+          const p = o.output.payments[0];
+          if (p) p.expectedAmount = String(BigInt(p.minimumAmount) - 1n);
+        }),
+        sellExpect(),
+      ),
+    ).toBe('UPSTREAM_UNAVAILABLE');
+    expect(
+      refused(
+        tamper(sellV3, (o) => {
+          o.version = 'v2';
+        }),
+        sellExpect(),
+      ),
+    ).toBe('UPSTREAM_UNAVAILABLE');
+    expect(
+      refused(
+        tamper(sellV3, (o) => {
+          const i = o.inputs[0];
+          if (i) i.payment.weight = '0';
+        }),
+        sellExpect(),
+      ),
+    ).toBe('UPSTREAM_UNAVAILABLE');
+  });
+
+  test('a gas top-up above the USD cap is refused even when asked for', () => {
+    const q = parse(buyV3) as Mutable & { details: { currencyGasTopup: { amountUsd: string } } };
+    q.details.currencyGasTopup.amountUsd = '3.50';
+    expect(refused(q, buyExpect())).toBe('UPSTREAM_UNAVAILABLE');
+    const missing = parse(buyV3) as Mutable & { details: { currencyGasTopup: { amountUsd?: string } } };
+    delete missing.details.currencyGasTopup.amountUsd;
+    expect(refused(missing, buyExpect())).toBe('UPSTREAM_UNAVAILABLE');
+  });
+});
+
 // ------------------------------------------------------------- buy / sell / send back with fake reads
 
 const row: StockRow = {
@@ -285,7 +424,9 @@ function fakeRelay(captured: QuoteParams[]) {
     captured.push(p);
     const base = parse(p.originChainId === STOCKS_CHAIN_ID ? sellV3 : p.topupGas ? buyV3 : buyV2) as Mutable;
     base.protocol.v2.orderData.output.calls = (p.txs ?? []).map(encodeCall);
-    base.protocol.v2.orderData.output.deadline = Math.floor(Date.now() / 1000) + 600;
+    const deadline = Math.floor(Date.now() / 1000) + 600;
+    base.protocol.v2.orderData.output.deadline = deadline;
+    for (const r of base.protocol.v2.orderData.inputs[0]?.refunds ?? []) r.deadline = deadline;
     return { quote: rehash(base), endpoint: 'v3' as const };
   };
 }

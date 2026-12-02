@@ -31,6 +31,10 @@ export type ExpectedRelayOrder = {
   topupGas: boolean;
   /** Contracts the user may approve or pay into, and that may receive the funds for the destination calls. */
   allowedTargets: readonly string[];
+  /** Solver addresses an order may name (`RELAY_SOLVERS`); empty accepts any, the escape hatch for a rotation. */
+  solvers?: readonly string[];
+  /** Relay chain names an order's solver may settle on (`RELAY_SOLVER_CHAINS`); empty accepts any. */
+  solverChains?: readonly string[];
   now?: number;
 };
 
@@ -40,8 +44,22 @@ export const BUY_OVERHEAD = { bps: 200n, flatMicros: 500_000n };
 export const MAX_TOPUP_USD_MICROS = 3_000_000n;
 /** Most a sell's guaranteed output may fall below the amount sent, as a share and a flat amount. */
 export const SELL_SHORTFALL = { bps: 300n, flatMicros: 500_000n };
+/** Latest an order or refund deadline may be. Live quotes set about 7 days. */
+export const MAX_DEADLINE_SEC = 14 * 24 * 3600;
+/** The only order format whose hashing `order-id.ts` implements. */
+export const ORDER_VERSION = 'v1';
 
 const lc = (a: string) => a.toLowerCase();
+
+/**
+ * `extraData` on the output and on refunds. Live orders carry one word holding Relay's ERC-20 router (an allowed
+ * target); empty is accepted too. Anything else is refused.
+ */
+function extraDataOk(raw: string, allowed: readonly string[]): boolean {
+  if (raw === '0x') return true;
+  if (!/^0x0{24}[0-9a-fA-F]{40}$/.test(raw)) return false;
+  return allowed.includes(`0x${raw.slice(-40).toLowerCase()}`);
+}
 
 const usdMicros = (v: unknown): bigint | null => {
   if (typeof v !== 'string' || !/^\d+(\.\d+)?$/.test(v)) return null;
@@ -81,7 +99,11 @@ export function decodeOrderCall(raw: string): DestinationCall | null {
  *   allowed contract; all on the origin chain, with no native value;
  * - the order pays out on the destination chain in the destination token: a buy delivers exactly `amount` to an
  *   allowed Relay contract that runs exactly our calls; a sell pays the user, with no calls;
- * - refunds only go to the user, app fees are empty, the cost is bounded and a gas top-up only appears when asked.
+ * - there is a refund to the user on the origin chain in the origin token, and every refund goes to the user;
+ * - the order names a known solver (when `solvers` is set), app fees are empty, deadlines are near, the cost is
+ *   bounded and a gas top-up only appears when asked, under a USD cap.
+ * The gas top-up itself is not in the order data (only `details.currencyGasTopup` describes it), so its recipient
+ * cannot be checked here; its cost is bounded by the input cap.
  */
 export function assertStockOrderIsSafe(quote: RelayQuote, x: ExpectedRelayOrder): void {
   const refuse: (why: string) => never = (why) => {
@@ -113,26 +135,42 @@ export function assertStockOrderIsSafe(quote: RelayQuote, x: ExpectedRelayOrder)
   if (!v2) refuse('order data missing or not matching the order id');
   const order = v2.orderData;
   const orderId = lc(v2.orderId);
+  const nowSec = Math.floor((x.now ?? Date.now()) / 1000);
+  const deadlineOk = (d: number) => d > nowSec && d <= nowSec + MAX_DEADLINE_SEC;
+  if (order.version !== ORDER_VERSION) refuse('unknown order version');
+  if (x.solvers?.length && !x.solvers.map(lc).includes(lc(order.solver))) refuse('unknown solver');
+  if (x.solverChains?.length && !x.solverChains.includes(order.solverChainId))
+    refuse('solver on an unknown chain');
   if (order.inputs.length !== 1) refuse('more than one input');
   const input = order.inputs[0];
   if (!input) refuse('no input');
   if (input.payment.chainId !== x.origin.slug) refuse('order input on the wrong chain');
   if (lc(input.payment.currency) !== originToken) refuse('order input in the wrong token');
   if (BigInt(input.payment.amount) !== amountIn) refuse('order input differs from the quote');
+  if (BigInt(input.payment.weight) <= 0n) refuse('order input without weight');
+  let originRefund = false;
   for (const r of input.refunds) {
     if (lc(r.recipient) !== user) refuse('refund to someone else');
     const side =
       r.chainId === x.origin.slug ? x.origin : r.chainId === x.destination.slug ? x.destination : null;
     if (!side) refuse('refund on another chain');
     else if (lc(r.currency) !== lc(side.token)) refuse('refund in another token');
+    // Live refunds carry minimumAmount 0; a minimum above what was paid in could never be honoured.
+    if (BigInt(r.minimumAmount) > amountIn) refuse('refund minimum above the input');
+    if (!deadlineOk(r.deadline)) refuse('refund deadline out of range');
+    if (!extraDataOk(r.extraData, allowed)) refuse('refund extra data not recognised');
+    if (side === x.origin) originRefund = true;
   }
+  if (!originRefund) refuse('no refund to the user on the origin chain');
   if (order.fees.length) refuse('order carries fees');
   if (order.output.chainId !== x.destination.slug) refuse('order output on the wrong chain');
-  if (order.output.deadline * 1000 <= (x.now ?? Date.now())) refuse('order already expired');
+  if (!deadlineOk(order.output.deadline)) refuse('order deadline out of range');
+  if (!extraDataOk(order.output.extraData, allowed)) refuse('order extra data not recognised');
   if (order.output.payments.length !== 1) refuse('not exactly one output payment');
   const pay = order.output.payments[0];
   if (!pay) refuse('no output payment');
   if (lc(pay.currency) !== destToken) refuse('order output in the wrong token');
+  if (BigInt(pay.expectedAmount) < BigInt(pay.minimumAmount)) refuse('expected output below the minimum');
 
   const gasTopup = BigInt(details.currencyGasTopup?.amount ?? '0');
   if (x.kind === 'buy') {

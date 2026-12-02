@@ -41,6 +41,8 @@ const PutBody = z.object({
 const byUser = (c: Context<Env>) => c.get('user')?.address ?? c.get('session')?.address ?? '';
 /** Each buy, sell or send-back quote asks Relay or the stocks chain; a person needs a handful per trade. */
 const tradeLimit = rateLimit({ name: 'stocks_trade', key: byUser, points: 60, windowSec: 600 });
+/** The web polls a request every 3 s while a trade is in flight (about 200 calls in 10 minutes). */
+const statusLimit = rateLimit({ name: 'stocks_status', key: byUser, points: 400, windowSec: 600 });
 
 const enabled: MiddlewareHandler<Env> = async (_c, next) => {
   requireStocksEnabled();
@@ -82,7 +84,7 @@ export function stockRoutes(auth: StockAuth) {
       return c.json(await sendBack(chainQuoteDeps(getStock), { ...b, user: sessionAddress(c) }));
     });
 
-    app.get('/v1/app/stocks/requests/:requestId', auth.session, enabled, async (c) => {
+    app.get('/v1/app/stocks/requests/:requestId', auth.session, enabled, statusLimit, async (c) => {
       const tx = c.req.query('tx');
       const out = await requestStatus(c.req.param('requestId'), {
         user: sessionAddress(c),
