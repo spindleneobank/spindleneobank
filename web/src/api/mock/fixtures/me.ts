@@ -13,6 +13,8 @@ export const meFixtures: MockFixtures = {
       prefs,
       isAdmin: new URLSearchParams(location.search).has('admin'),
       buyer: mode === 'empty' ? null : { id: 'buyer_mock_1', balanceMicros: '12500000' },
+      // ?stocks=off previews the server's STOCKS_ENABLED=false
+      features: { stocks: new URLSearchParams(location.search).get('stocks') !== 'off' },
     };
   },
   'PATCH /v1/app/me': ({ body }) => {

@@ -14,6 +14,7 @@ import { StatusPill } from '../../components/StatusPill';
 import { useToast } from '../../components/Toast';
 import { downloadStatement, useCards, useRecentReceipts, useSummary } from '../shell/queries';
 import { SettlementStages } from '../shell/Settlement';
+import { useStocksEnabled } from '../stocks/api';
 import { Boundary, fmtTime, PageHead } from '../shell/ui';
 
 function ReceiveDialog({ open, onClose, address }: { open: boolean; onClose: () => void; address: string }) {
@@ -53,6 +54,7 @@ function ReceiveDialog({ open, onClose, address }: { open: boolean; onClose: () 
 
 function Balance() {
   const summary = useSummary();
+  const stocksOn = useStocksEnabled();
   const auth = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -101,10 +103,12 @@ function Balance() {
                   <PixelIcon name="cards" size={20} />
                   <span>Fund card</span>
                 </button>
-                <button type="button" onClick={go('swap')}>
-                  <PixelIcon name="swap" size={20} />
-                  <span>Swap</span>
-                </button>
+                {stocksOn ? (
+                  <button type="button" onClick={go('swap')}>
+                    <PixelIcon name="swap" size={20} />
+                    <span>Stocks</span>
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   disabled={busy}
@@ -331,6 +335,7 @@ function Compute() {
 }
 
 export default function OverviewTab() {
+  const stocksOn = useStocksEnabled();
   return (
     <div className="sd-overview">
       <PageHead eyebrow="COMPUTE TO CAPITAL" line1="Your money." line2="A different kind of energy.">
@@ -361,7 +366,7 @@ export default function OverviewTab() {
           <span>
             <PixelIcon name="payouts" size={25} />
             <b>CHOOSE</b>
-            <small>USDC, stock tokens or a card</small>
+            <small>{stocksOn ? 'USDC, stock tokens or a card' : 'USDC or a card'}</small>
           </span>
         </div>
       </div>

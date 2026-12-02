@@ -3,6 +3,7 @@ import { useAuth } from '../../auth/useAuth';
 import { formatMicros } from '../../components/Money';
 import { PixelIcon } from '../../components/PixelIcon';
 import { useUsdcBalance } from '../card-funding/api';
+import { useStocksEnabled } from '../stocks/api';
 import { PageHead } from '../shell/ui';
 import { ClaimForm } from './ClaimForm';
 import { FundForm } from './FundForm';
@@ -15,7 +16,7 @@ type Action = 'claim' | 'card' | 'swap' | 'split';
 const TABS: { id: Action; label: string; icon: string }[] = [
   { id: 'claim', label: 'Claim', icon: 'claim' },
   { id: 'card', label: 'Fund card', icon: 'cards' },
-  { id: 'swap', label: 'Swap to stock', icon: 'swap' },
+  { id: 'swap', label: 'Stocks', icon: 'swap' },
   { id: 'split', label: 'Split', icon: 'payouts' },
 ];
 
@@ -38,18 +39,22 @@ export default function PaymentsTab() {
   const go = usePaymentsNav();
   const auth = useAuth();
   const bal = useUsdcBalance();
-  const action: Action = search.action ?? 'claim';
+  const stocksOn = useStocksEnabled();
+  const tabs = stocksOn ? TABS : TABS.filter((t) => t.id !== 'swap');
+  const asked: Action = search.action ?? 'claim';
+  const action: Action = asked === 'swap' && !stocksOn ? 'claim' : asked;
   const setOp = (op: string | undefined) => go({ action, op }, true);
 
   return (
     <div className="sd-overview sd-payments">
       <PageHead eyebrow="PAYMENTS" line1="Turn earnings" line2="into money.">
-        Claim USDC to your wallet, then fund your card or swap to a Stock Token. You sign and pay gas for
-        every step.
+        {stocksOn
+          ? 'Claim USDC to your wallet, then fund your card or buy a Stock Token. You sign and pay gas for every step.'
+          : 'Claim USDC to your wallet, then fund your card. You sign and pay gas for every step.'}
       </PageHead>
       <div className="sd-pay-bar">
         <div className="sd-seg" role="group" aria-label="Payments">
-          {TABS.map((t) => (
+          {tabs.map((t) => (
             <button
               key={t.id}
               type="button"
@@ -83,12 +88,12 @@ export default function PaymentsTab() {
         </Panel>
       ) : null}
       {action === 'swap' ? (
-        <Panel eyebrow="WALLET USDC TO STOCK TOKEN" title="Swap to stock">
+        <Panel eyebrow="WALLET USDC TO STOCK TOKEN" title="Buy or sell stocks">
           <SwapForm />
         </Panel>
       ) : null}
       {action === 'split' ? (
-        <Panel eyebrow="CLAIM, CARD, STOCK" title="Split wizard">
+        <Panel eyebrow={stocksOn ? 'CLAIM, CARD, STOCK' : 'CLAIM, CARD'} title="Split wizard">
           <SplitWizard opId={search.op} onOp={setOp} />
         </Panel>
       ) : null}

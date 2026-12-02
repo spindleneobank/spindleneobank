@@ -140,3 +140,32 @@ ul.sd-warn {
   justify-self: start;
   max-width: 100%;
 }
+
+/* stocks: buy / sell */
+.sd-stock-side {
+  margin-bottom: 14px;
+}
+.sd-stock-note {
+  border: 1px solid #e0cdd6;
+  padding: 10px 12px;
+  margin: 0 0 12px;
+}
+.sd-stocks-home {
+  max-width: 64ch;
+}
+.sd-stock-side {
+  align-self: flex-start;
+  width: fit-content;
+}
+.sd-buy-sent,
+.sd-sell-sent {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.sd-buy-sent > .sd-done,
+.sd-sell-sent > .sd-done,
+.sd-buy-sent > .sd-warn,
+.sd-sell-sent > .sd-warn {
+  justify-self: stretch;
+}

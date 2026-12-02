@@ -8,13 +8,14 @@ import { Skeleton } from '../../components/Skeleton';
 import { useToast } from '../../components/Toast';
 import { chain } from '../../config';
 import { useSavePrefs } from '../shell/queries';
+import { useStocksEnabled } from '../stocks/api';
 import { PageHead } from '../shell/ui';
 
 const LS_KEYS = ['spindle:tab', 'spindle:card-finish', 'spindle:chat-history'];
 const AFTER = [
   ['keep', 'Keep in wallet'],
   ['card', 'Fund my card'],
-  ['stock', 'Swap to stock'],
+  ['stock', 'Buy a Stock Token'],
 ] as const;
 
 export default function SettingsTab() {
@@ -22,6 +23,11 @@ export default function SettingsTab() {
   const me = useMe();
   const save = useSavePrefs();
   const { toast } = useToast();
+  const stocksOn = useStocksEnabled();
+  const after = stocksOn ? AFTER : AFTER.filter(([v]) => v !== 'stock');
+  const savedAfter = me.data?.prefs.afterClaim ?? 'keep';
+  // a saved "stock" default shows (and acts) as keep while Stock Tokens are off
+  const afterClaim = savedAfter === 'stock' && !stocksOn ? 'keep' : savedAfter;
   const [finishLocal, setFinishLocal] = useState<string | null>(null);
 
   const update = (prefs: Parameters<typeof save.mutate>[0]) =>
@@ -74,12 +80,12 @@ export default function SettingsTab() {
             <fieldset className="sd-field">
               <legend>After a claim</legend>
               <div className="sd-seg" role="radiogroup" aria-label="After a claim">
-                {AFTER.map(([v, label]) => (
+                {after.map(([v, label]) => (
                   <button
                     key={v}
                     type="button"
                     role="radio"
-                    aria-checked={(me.data.prefs.afterClaim ?? 'keep') === v}
+                    aria-checked={afterClaim === v}
                     onClick={() => update({ afterClaim: v })}
                   >
                     {label}

@@ -16,7 +16,6 @@ export function useDebounced<T>(value: T, ms: number): T {
 export const pk = {
   proof: (amount: string) => ['app', 'claim-proof', amount] as const,
   stocks: ['app', 'stocks'] as const,
-  quote: (token: string, micros: string) => ['app', 'stocks-quote', token, micros] as const,
 };
 
 export function useClaimProof(enabled: boolean, amountKey: string) {
@@ -36,24 +35,6 @@ export function useStocks() {
     retry: false,
     staleTime: 60_000,
     queryFn: () => apiFetch('/v1/app/stocks', { schema: api.GetStocksRes }),
-  });
-}
-
-export function useStockQuote(token: string | undefined, micros: bigint | null) {
-  const key = micros === null ? '' : micros.toString();
-  return useQuery({
-    queryKey: pk.quote(token ?? '', key),
-    enabled: !!token && micros !== null && micros > 0n,
-    retry: false,
-    staleTime: 0,
-    gcTime: 0,
-    refetchOnWindowFocus: false,
-    queryFn: () =>
-      apiFetch('/v1/app/stocks/quote', {
-        schema: api.PostStocksQuoteRes,
-        method: 'POST',
-        body: { token, amountInMicros: key },
-      }),
   });
 }
 

@@ -7,7 +7,9 @@ import { Skeleton } from '../../components/Skeleton';
 import { StatusPill } from '../../components/StatusPill';
 import { useCardOperation, useUsdcBalance } from '../card-funding/api';
 import { formatUnitsTrim, parseAmount } from '../card-funding/lib';
+import { chain } from '../../config';
 import { useCards, useSummary } from '../shell/queries';
+import { useStocksEnabled } from '../stocks/api';
 import { ClaimForm } from './ClaimForm';
 import { FundForm } from './FundForm';
 import { useStocks } from './queries';
@@ -81,7 +83,7 @@ const PILL: Record<StepState, { tone: 'ok' | 'warn' | 'danger' | 'info' | 'neutr
 };
 
 function useTxStatus(hash: Hash | undefined): 'none' | 'pending' | 'confirmed' | 'failed' {
-  const r = useWaitForTransactionReceipt({ hash, query: { enabled: !!hash } });
+  const r = useWaitForTransactionReceipt({ hash, chainId: chain.id, query: { enabled: !!hash } });
   if (!hash) return 'none';
   if (r.data) return r.data.status === 'success' ? 'confirmed' : 'failed';
   if (r.isError) return 'failed';
@@ -92,6 +94,7 @@ function Setup({ onStart }: { onStart: (p: Progress) => void }) {
   const summary = useSummary();
   const cards = useCards();
   const stocks = useStocks();
+  const stocksOn = useStocksEnabled();
   const bal = useUsdcBalance();
   const [plan, setPlan] = useState<Plan>({
     claim: true,
@@ -109,6 +112,7 @@ function Setup({ onStart }: { onStart: (p: Progress) => void }) {
   const min = BigInt(summary.data?.minClaimMicros ?? '0');
   const eff: Plan = {
     ...plan,
+    stockUsdc: stocksOn ? plan.stockUsdc : '',
     cardId: plan.cardId || usable[0]?.id || '',
     token: plan.token || list[0]?.address || '',
   };
@@ -117,8 +121,8 @@ function Setup({ onStart }: { onStart: (p: Progress) => void }) {
   return (
     <div className="sd-split-setup">
       <p className="sd-sub">
-        Split an amount between your card, a Stock Token and your wallet. Each step is a separate transaction
-        that you sign and pay gas for; they run one at a time.
+        Split an amount between your card, {stocksOn ? 'a Stock Token ' : ''}and your wallet. Each step is a
+        separate transaction that you sign and pay gas for; they run one at a time.
       </p>
       <label className="sd-check">
         <input type="checkbox" checked={plan.claim} onChange={(e) => set({ claim: e.target.checked })} />
@@ -163,6 +167,7 @@ function Setup({ onStart }: { onStart: (p: Progress) => void }) {
             ))}
           </select>
         </div>
+        {stocksOn ? (
         <div className="sd-field">
           <label htmlFor="split-stock">To Stock Token (USDC)</label>
           <input
@@ -187,6 +192,7 @@ function Setup({ onStart }: { onStart: (p: Progress) => void }) {
             ))}
           </select>
         </div>
+        ) : null}
       </div>
       <p className="sd-sub">
         Kept in wallet:{' '}
@@ -231,6 +237,7 @@ export function SplitWizard({
 
   const claimTx = useTxStatus(progress?.claimHash);
   const swapTx = useTxStatus(progress?.swapHash);
+  const stocksOn = useStocksEnabled();
   const op = useCardOperation(opId);
   const opStatus = op.data?.operation.status;
 
@@ -239,7 +246,7 @@ export function SplitWizard({
 
   const { plan } = progress;
   const cardOn = parseAmount(plan.cardUsd || '0', 2) !== 0n;
-  const stockOn = parseAmount(plan.stockUsdc || '0', 6) !== 0n;
+  const stockOn = stocksOn && parseAmount(plan.stockUsdc || '0', 6) !== 0n;
   const stateOf = (kind: 'claim' | 'card' | 'swap'): StepState => {
     if (kind === 'claim')
       return claimTx === 'none'
@@ -265,7 +272,7 @@ export function SplitWizard({
   const steps = [
     ...(plan.claim ? [{ kind: 'claim' as const, label: 'Claim USDC to your wallet' }] : []),
     ...(cardOn ? [{ kind: 'card' as const, label: `Fund card with $${plan.cardUsd}` }] : []),
-    ...(stockOn ? [{ kind: 'swap' as const, label: `Swap ${plan.stockUsdc} USDC to a Stock Token` }] : []),
+    ...(stockOn ? [{ kind: 'swap' as const, label: `Buy a Stock Token for ${plan.stockUsdc} USDC` }] : []),
   ].map((s) => ({ ...s, state: stateOf(s.kind) }));
   const currentIdx = steps.findIndex((s) => s.state !== 'confirmed');
   const allDone = currentIdx === -1;
@@ -346,10 +353,10 @@ export function SplitWizard({
         {formatUnitsTrim(
           BigInt(parseAmount(plan.total, 6) ?? 0n) -
             (parseAmount(plan.cardUsd || '0', 2) ?? 0n) * 10_000n -
-            (parseAmount(plan.stockUsdc || '0', 6) ?? 0n),
+            (stockOn ? (parseAmount(plan.stockUsdc || '0', 6) ?? 0n) : 0n),
           6,
         )}{' '}
-        USDC
+        USDC{stockOn ? ", before Relay's fee for the stock buy" : ''}
       </p>
     </div>
   );

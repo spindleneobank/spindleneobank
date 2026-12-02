@@ -9,6 +9,7 @@ import { Skeleton } from '../../components/Skeleton';
 import { TxButton } from '../../components/TxButton';
 import { env, explorerTx } from '../../config';
 import { formatUnitsTrim, parseAmount } from '../card-funding/lib';
+import { useStocksEnabled } from '../stocks/api';
 import { dk, useSummary } from '../shell/queries';
 import { SettlementStages } from '../shell/Settlement';
 import { Boundary } from '../shell/ui';
@@ -20,12 +21,16 @@ type Summary = NonNullable<ReturnType<typeof useSummary>['data']>;
 function WhatNext() {
   const me = useMe();
   const go = usePaymentsNav();
-  const pref = me.data?.prefs.afterClaim ?? 'keep';
-  const opts = [
+  const stocksOn = useStocksEnabled();
+  const saved = me.data?.prefs.afterClaim ?? 'keep';
+  // a saved "stock" default falls back to keep while Stock Tokens are off
+  const pref = saved === 'stock' && !stocksOn ? 'keep' : saved;
+  const all = [
     { id: 'keep', title: 'Keep in wallet', text: 'Your USDC stays in your wallet. Nothing more to do.' },
     { id: 'card', title: 'Fund a card', text: 'Top up your virtual card from this USDC.' },
-    { id: 'stock', title: 'Swap to a Stock Token', text: 'Buy a curated Stock Token with this USDC.' },
+    { id: 'stock', title: 'Buy a Stock Token', text: 'Buy a curated Stock Token with this USDC.' },
   ] as const;
+  const opts = stocksOn ? all : all.filter((o) => o.id !== 'stock');
   return (
     <section className="sd-next">
       <h3 className="sd-sub-h">What next?</h3>
@@ -44,7 +49,7 @@ function WhatNext() {
             ) : null}
             {o.id === 'stock' ? (
               <CTA variant="secondary" icon="" onClick={() => go({ action: 'swap' })}>
-                Swap
+                Buy
               </CTA>
             ) : null}
           </li>
@@ -66,6 +71,7 @@ function Body({
   onClaimed?: (hash: `0x${string}`) => void;
 }) {
   const qc = useQueryClient();
+  const stocksOn = useStocksEnabled();
   const claimable = BigInt(s.claimableMicros);
   const min = BigInt(s.minClaimMicros);
   const [text, setText] = useState(initialAmount ?? formatUnitsTrim(claimable, 6).replaceAll(',', ''));
@@ -144,8 +150,8 @@ function Body({
         </div>
       </div>
       <p className="sd-sub">
-        USDC is sent to your wallet first and you pay the gas for the claim. From there you can fund a card or
-        swap.
+        USDC is sent to your wallet first and you pay the gas for the claim. From there you can fund a card
+        {stocksOn ? ' or buy a Stock Token' : ''}.
       </p>
       {note ? (
         <p className="sd-warn" role="status">
