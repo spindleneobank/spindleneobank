@@ -10,7 +10,7 @@ export const STOCKS_CHAIN_NAME = 'Robinhood Chain';
 /** Relay's name for this chain in a quote's order data (`protocol.v2.orderData`). */
 export const STOCKS_RELAY_SLUG = 'robinhood';
 export const STOCKS_RPC_URL = 'https://rpc.mainnet.chain.robinhood.com';
-export const STOCKS_EXPLORER_URL = 'https://explorer.mainnet.chain.robinhood.com';
+export const STOCKS_EXPLORER_URL = 'https://robin.etherscan.io';
 export const STOCKS_NATIVE_CURRENCY = { name: 'Ether', symbol: 'ETH', decimals: 18 } as const;
 export const STOCKS_MULTICALL3 = '0xcA11bde05977b3631167028862bE2a173976CA11' as const;
 
