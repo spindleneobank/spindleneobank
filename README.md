@@ -44,11 +44,11 @@ Elysium (chain ID `99901`, gas in HYPE). Addresses are published after deploymen
 History: Spindle first ran on Robinhood Chain in Nov 2026. The old deployment record is kept in
 [`contracts/deployments/4663.json`](contracts/deployments/4663.json) and is wound down.
 
-| Contract          | Address                      | Role                                                                                     |
-| ----------------- | ---------------------------- | ---------------------------------------------------------------------------------------- |
-| `SpindleRegistry` | published after deployment   | Binds each node key to its owner wallet; the node key consents with an EIP-712 signature |
-| `SpindleClaims`   | published after deployment   | Cumulative Merkle payouts: epoch roots, guardian veto window, USDC claims                |
-| `BuyerVault`      | published after deployment   | Takes buyer deposits and x402 settlements, splits them 80/20 to claims and treasury      |
+| Contract          | Address                    | Role                                                                                     |
+| ----------------- | -------------------------- | ---------------------------------------------------------------------------------------- |
+| `SpindleRegistry` | published after deployment | Binds each node key to its owner wallet; the node key consents with an EIP-712 signature |
+| `SpindleClaims`   | published after deployment | Cumulative Merkle payouts: epoch roots, guardian veto window, USDC claims                |
+| `BuyerVault`      | published after deployment | Takes buyer deposits and x402 settlements, splits them 80/20 to claims and treasury      |
 
 `SpindleStaking` ($SPDL staking per node) is in this repository but is not deployed yet.
 
@@ -59,11 +59,11 @@ role can and can't do is in [`SECURITY.md`](SECURITY.md#privileged-roles)).
 
 **External contracts used** (Elysium):
 
-| Contract          | Address                                                                                                                         |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Contract          | Address                                                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | USDC              | [`0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65`](https://elysium.kinetiq.xyz/address/0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65) |
 | Permit2           | [`0x000000000022D473030F116dDEE9F6B43aC78BA3`](https://elysium.kinetiq.xyz/address/0x000000000022D473030F116dDEE9F6B43aC78BA3) |
-| ERC-8004 Identity | not deployed on Elysium; identity linking is off (`identityRegistry = address(0)`)                                              |
+| ERC-8004 Identity | not deployed on Elysium; identity linking is off (`identityRegistry = address(0)`)                                             |
 
 Robinhood stock tokens are held on Robinhood Chain and are bought from Elysium through Relay.
 
