@@ -143,7 +143,7 @@ export const foundation: { eyebrow: string; title: string; cards: FoundationCard
       note: 'Ready for a claim route',
       status: 'Preview',
       title: 'A visible claim choice',
-      body: 'The provider chooses the route and signs. Stock swaps show price and impact before execution.',
+      body: 'The provider chooses the route and signs. Stock purchases show price and impact before execution.',
     },
   ],
 };
@@ -170,7 +170,7 @@ export const roles: Role[] = [
     title: 'Put your GPU to work, with a clear payout path.',
     lead: 'The node agent benchmarks a GPU, detects confidential-compute capability and registers its node identity.',
     bullets: [
-      'A node key linked to its bonded identity',
+      'A node key linked to its node registration',
       'A compute lane matched to GPU capability',
       'Signed receipts for completed AI work',
     ],
@@ -232,7 +232,7 @@ export const roles: Role[] = [
     id: 'claims',
     eyebrow: 'Payout choice',
     title: 'One earnings balance. Different payout paths.',
-    // exception: old "Route a claim to a wallet, a canonical Stock Token or a virtual card."
+    // exception: old "Route a claim to a wallet, a Robinhood stock token or a virtual card."
     lead: 'Verified work accrues in USDC. Claim to a wallet, then pick a Stock Token or a virtual card.',
     bullets: [
       'One shared entitlement across claim routes',

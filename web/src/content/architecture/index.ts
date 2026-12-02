@@ -22,7 +22,7 @@ export const COMPONENTS: Component[] = [
     oldSlug: 'attio',
     icon: 'registry',
     title: 'Node registry',
-    lead: 'The node registry links node keys, GPU class and identity on Elysium.',
+    lead: 'The node registry links node keys, GPU class and owner wallet on Elysium.',
     category: 'Registry',
     records: 'Spec preview',
     flow: 'Specification',
@@ -205,7 +205,7 @@ export const COMPONENTS: Component[] = [
       'A cumulative entitlement supports every claim. The service returns the epoch, cumulative amount and Merkle proof, and the owner submits the claim from their own wallet. Claims always pay the wallet, never a card or a swap directly.',
     boundary:
       'Earnings depend on buyer demand and verified completed work. The owner pays gas for the claim transaction. A claim cannot exceed the cumulative entitlement already posted on-chain.',
-    fits: 'Claim in the dashboard, then optionally fund a card or swap to a stock token as separate wallet steps. This website does not send a transaction.',
+    fits: 'Claim in the dashboard, then optionally fund a card or buy a Robinhood stock token through Relay as separate wallet steps. This website does not send a transaction.',
     lifecycle: LIFECYCLE,
   },
 ];

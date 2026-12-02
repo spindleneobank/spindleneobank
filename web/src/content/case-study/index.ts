@@ -168,7 +168,7 @@ export const FLOWS: Flow[] = [
       },
       {
         t: 'p',
-        text: 'Illustrative flow: a GPU provider has verified USDC earnings and wants to choose a payout destination. Selling a separate earnings token is not part of the proposed flow. The provider instead claims USDC to a wallet, then compares a Stock Token swap and virtual card funding, subject to route conditions.',
+        text: 'Illustrative flow: a GPU provider has verified USDC earnings and wants to choose a payout destination. Selling a separate earnings token is not part of the proposed flow. The provider instead claims USDC to a wallet, then compares a Robinhood stock token purchase through Relay and virtual card funding, subject to route conditions.',
       },
       {
         t: 'img',

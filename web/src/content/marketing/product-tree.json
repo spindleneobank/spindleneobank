@@ -2345,7 +2345,7 @@
               [
                 "p",
                 { "dir": "auto", "className": "framer-text framer-styles-preset-19rt131" },
-                "Spindle is a GPU compute network design built on Elysium. Providers register GPU nodes and serve AI jobs in a sealed or open lane. Each job emits a signed receipt and verified earnings accrue in USDC. The payout design offers USDC, canonical Stock Tokens or a virtual card, with split claims supported. This site presents the v1.1 specification and an illustrative dashboard; it does not display live earnings or guarantee demand."
+                "Spindle is a GPU compute network design built on Elysium. Providers register GPU nodes and serve AI jobs in a sealed or open lane. Each job emits a signed receipt and verified earnings accrue in USDC. The payout design offers USDC, Robinhood stock tokens or a virtual card, with split claims supported. This site presents the v1.1 specification and an illustrative dashboard; it does not display live earnings or guarantee demand."
               ]
             ]
           ]
@@ -3157,7 +3157,7 @@
               [
                 "p",
                 { "dir": "auto", "className": "framer-text framer-styles-preset-19rt131" },
-                "Verified earnings accrue in USDC. The claim design offers a USDC wallet transfer, a quote for a canonical Stock Token, or a virtual card through a third-party program. Split claims share the same cumulative entitlement. Card regions and terms, as well as Stock Token liquidity and issuer eligibility, determine which route is available."
+                "Verified earnings accrue in USDC. The claim design offers a USDC wallet transfer, a quote for a Robinhood stock token, or a virtual card through a third-party program. Split claims share the same cumulative entitlement. Card regions and terms, as well as Stock Token liquidity and issuer eligibility, determine which route is available."
               ]
             ]
           ]
@@ -13507,7 +13507,7 @@
                                     "fontFamily": "\"Inter\", \"Inter Placeholder\", sans-serif",
                                     "fill": "rgba(190, 140, 168, 1)"
                                   },
-                                  "Node key + bonded identity"
+                                  "Node key + node registration"
                                 ]
                               ]
                             ]
@@ -14753,7 +14753,7 @@
                                     "fontFamily": "\"Inter\", \"Inter Placeholder\", sans-serif",
                                     "fill": "rgba(190, 140, 168, 1)"
                                   },
-                                  "Node key + bonded identity"
+                                  "Node key + node registration"
                                 ]
                               ]
                             ]
@@ -16584,7 +16584,7 @@
                                     "fontFamily": "\"Inter\", \"Inter Placeholder\", sans-serif",
                                     "fill": "rgba(190, 140, 168, 1)"
                                   },
-                                  "Node key + bonded identity"
+                                  "Node key + node registration"
                                 ]
                               ]
                             ]
@@ -29597,7 +29597,7 @@
                       "--framer-text-color": "var(--sp-fg-token-f6a8d8cb-9e85-4bc1-a178-0191b832f963, rgba(243, 218, 205, 0.66))"
                     }
                   },
-                  "Install the Docker node agent. Benchmark the GPU, detect its capabilities and register a bonded identity."
+                  "Install the Docker node agent. Benchmark the GPU, detect its capabilities and register a node registration."
                 ]
               ]
             ]

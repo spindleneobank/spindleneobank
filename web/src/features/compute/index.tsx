@@ -37,7 +37,7 @@ export default function ComputeTab() {
 
   return (
     <div className="sd-overview cp-tab">
-      <PageHead eyebrow="COMPUTE SUPPLY" line1="Your machines." line2="A bonded identity.">
+      <PageHead eyebrow="COMPUTE SUPPLY" line1="Your machines." line2="A node registration.">
         Install the node, approve it, register it on-chain.
         {env.stakingEnabled ? (
           <>

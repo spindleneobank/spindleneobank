@@ -19,8 +19,8 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     slug: 'node-registry',
     icon: 'registry',
     title: 'Node registry',
-    lead: 'The node registry links node keys, GPU class and bonded identity on Elysium.',
-    indexLead: 'The node registry links node keys, GPU class and bonded identity on Elysium.',
+    lead: 'The node registry links node keys, GPU class and owner wallet on Elysium.',
+    indexLead: 'The node registry links node keys, GPU class and owner wallet on Elysium.',
     dataFlow:
       'A node registers a key hash, GPU class, confidential-compute capability and attestation reference. The owner is a wallet address, with an ERC-8004 identity linked to the node.',
     boundary:
@@ -211,7 +211,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
       'The stock route checks whether the selected token is canonical before a swap can execute. A quote presents price and impact, with a minimum-output value in the signed claim.',
     boundary:
       'Stock Tokens have issuer-defined eligibility and no shareholder rights. Available liquidity can limit the route or suggest a smaller claim.',
-    fits: 'Choose a canonical Stock Token, review the quote and impact, then sign only if the proposed route is suitable.',
+    fits: 'Choose a Robinhood stock token, review the quote and impact, then sign only if the proposed route is suitable.',
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
     category: 'Epoch records',
@@ -251,7 +251,7 @@ export const LEGAL_DOCS: Record<string, LegalDoc> = {
       },
       {
         heading: 'Third-party payout programs',
-        body: 'The payout design includes a third-party virtual card program and canonical Stock Tokens. Their availability, regions, eligibility and program conditions apply independently of this website preview. No affiliation or completed production integration is implied.',
+        body: 'The payout design includes a third-party virtual card program and Robinhood stock tokens. Their availability, regions, eligibility and program conditions apply independently of this website preview. No affiliation or completed production integration is implied.',
       },
       {
         heading: 'Future policy publication',

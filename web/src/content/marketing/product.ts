@@ -32,7 +32,7 @@ export const youGet = {
     {
       icon: 'wallet',
       title: 'You stay in control',
-      body: 'Claims go to your wallet. Funding a card or swapping to a Stock Token are separate steps that show the quote and conditions before you sign.',
+      body: 'Claims go to your wallet. Funding a card or buying a Robinhood stock token through Relay are separate steps that show the quote and conditions before you sign.',
     },
   ] satisfies Feature[],
 };
@@ -96,7 +96,7 @@ export const flow = {
     { title: 'Claim', body: 'Claim USDC to your wallet. You pay gas.', icon: 'wallet' },
     {
       title: 'Card or stock',
-      body: 'Fund a virtual card in one flow, or swap into a curated Stock Token with a quote first.',
+      body: 'Fund a virtual card in one flow, or buy a curated Robinhood stock token through Relay with a quote first.',
       icon: 'cards',
     },
   ] satisfies Step[],
@@ -116,7 +116,7 @@ export const onboarding = {
     },
     {
       title: 'Claim, then choose',
-      body: 'Claim USDC to your wallet, then fund a virtual card or quote a Stock Token swap.',
+      body: 'Claim USDC to your wallet, then fund a virtual card or quote a Robinhood stock token purchase through Relay.',
     },
   ] satisfies Step[],
 };

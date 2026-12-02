@@ -27,7 +27,7 @@ export type Post = {
 export const BLOGS_HERO = {
   badge: 'Field notes & guides',
   title: 'Compute field notes',
-  lead: 'Explore the Spindle specification: compute lanes, signed receipts, bonded identity and the path from GPU work to payout choice.',
+  lead: 'Explore the Spindle specification: compute lanes, signed receipts, node registration and the path from GPU work to payout choice.',
   heading: 'Design notes',
   search: 'Search',
 } as const;
@@ -88,7 +88,7 @@ export const POSTS: Post[] = [
       },
       {
         t: 'p',
-        text: 'A provider can inspect the intended claim flow for USDC, a canonical Stock Token or a virtual card. Quotes, liquidity, supported regions and program terms shape the available options. This site explains the v1.1 design and does not promise live availability, demand or earnings.',
+        text: 'A provider can inspect the intended claim flow for USDC, a Robinhood stock token or a virtual card. Quotes, liquidity, supported regions and program terms shape the available options. This site explains the v1.1 design and does not promise live availability, demand or earnings.',
       },
     ],
     preparedFrom: 'Spindle specification',
@@ -232,7 +232,7 @@ export const POSTS: Post[] = [
       },
       {
         t: 'p',
-        text: 'The Spindle specification meters verified work in USDC. Providers claim USDC to a wallet, then can swap to a Stock Token or fund a virtual card. The available route depends on eligibility, liquidity and the relevant third-party program terms.',
+        text: 'The Spindle specification meters verified work in USDC. Providers claim USDC to a wallet, then can buy a Robinhood stock token through Relay or fund a virtual card. The available route depends on eligibility, liquidity and the relevant third-party program terms.',
       },
       {
         t: 'img',
@@ -242,7 +242,7 @@ export const POSTS: Post[] = [
       },
       {
         t: 'h4',
-        text: 'Quote a Stock Token swap first',
+        text: 'Quote a Robinhood stock token purchase through Relay first',
       },
       {
         t: 'p',
@@ -489,7 +489,7 @@ export const POSTS: Post[] = [
     body: [
       {
         t: 'h4',
-        text: 'Give each node a bonded identity',
+        text: 'Give each node a node registration',
       },
       {
         t: 'p',

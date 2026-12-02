@@ -18,7 +18,7 @@ export const hero = {
   subtitle: 'Earn in USDC. Choose how you get paid.',
   image: '/assets/graphics/dashboard-overview-v9.png',
   imageAlt: 'Illustrative Spindle dashboard with sample data: USDC balance, virtual card, recent activity',
-  lead: 'Register a node, serve AI jobs, and claim verified earnings to your own wallet. From there, fund a virtual card or swap into a Stock Token.',
+  lead: 'Register a node, serve AI jobs, and claim verified earnings to your own wallet. From there, fund a virtual card or buy a Robinhood stock token through Relay.',
   ctas: [CTA_DASHBOARD, CTA_NODE],
 };
 
@@ -40,7 +40,7 @@ export const capabilities = {
     {
       icon: 'routes',
       title: 'Claim to your wallet, then choose.',
-      body: 'Claims land in your wallet in USDC. From there you can fund a virtual card or swap into a Stock Token, each as a separate step you sign.',
+      body: 'Claims land in your wallet in USDC. From there you can fund a virtual card or buy a Robinhood stock token through Relay, each as a separate step you sign.',
     },
     {
       icon: 'stack',
@@ -53,7 +53,7 @@ export const capabilities = {
 export const claimFlow = {
   eyebrow: 'Claim flow',
   title: 'From completed work to your chosen route.',
-  lead: 'Signed receipts feed the ledger. Claim USDC to your wallet first, then fund a virtual card or quote a Stock Token swap.',
+  lead: 'Signed receipts feed the ledger. Claim USDC to your wallet first, then fund a virtual card or quote a Robinhood stock token purchase through Relay.',
   nodes: [
     { label: 'Receipt', note: 'on job complete' },
     { label: 'Verify', note: 'hourly root, 1h claim delay' },
@@ -156,7 +156,7 @@ export const howItWorks = {
     {
       icon: 'wallet',
       title: 'Claim, then choose',
-      body: 'Claim USDC to your wallet. Then fund a virtual card in one flow, or quote a Stock Token swap in your own wallet.',
+      body: 'Claim USDC to your wallet. Then fund a virtual card in one flow, or quote a Robinhood stock token purchase through Relay in your own wallet.',
     },
   ] satisfies Step[],
 };
@@ -251,7 +251,7 @@ export const faq = {
   items: [
     {
       q: 'What does Spindle do?',
-      a: 'Spindle is a GPU compute network on Elysium. Providers register GPU nodes and serve AI jobs. Each job emits a signed receipt and verified earnings accrue in USDC. You claim USDC to your own wallet, then optionally fund a virtual card or swap into a Stock Token. This site shows an illustrative dashboard; it does not display live earnings or guarantee demand.',
+      a: 'Spindle is a GPU compute network on Elysium. Providers register GPU nodes and serve AI jobs. Each job emits a signed receipt and verified earnings accrue in USDC. You claim USDC to your own wallet, then optionally fund a virtual card or buy a Robinhood stock token through Relay. This site shows an illustrative dashboard; it does not display live earnings or guarantee demand.',
     },
     {
       q: 'Which GPUs and APIs are supported?',
@@ -267,7 +267,7 @@ export const faq = {
     },
     {
       q: 'How do claims, cards and stocks work?',
-      a: 'Claims always go to your wallet first and you pay the gas. From there you can fund a virtual card in one flow, or buy a curated Robinhood stock token from your Elysium balance through Relay, with a quote and a price-impact warning. The stock tokens are held on Robinhood Chain. Card programs follow third-party terms.',
+      a: 'Claims always go to your wallet first and you pay the gas. From there you can fund a virtual card in one flow, or buy a curated Robinhood stock token from your Elysium balance through Relay, with a quote and a price-impact warning. The stock tokens are held on Elysium. Card programs follow third-party terms.',
     },
     {
       q: 'Who issues the card and the Stock Tokens?',
@@ -318,7 +318,7 @@ export const featureTabs = [
     label: 'Claim Routing',
     icon: 'routes',
     title: 'Claim to your wallet, then choose.',
-    body: 'Claims land in your wallet in USDC. Then fund a virtual card or swap into a Stock Token, each as a separate step you sign.',
+    body: 'Claims land in your wallet in USDC. Then fund a virtual card or buy a Robinhood stock token through Relay, each as a separate step you sign.',
     panel: 'claim',
   },
   {

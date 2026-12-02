@@ -42,7 +42,7 @@ export const ROLES: Role[] = [
     chips: ['Developer tools', 'Node design'],
     list: { design: 'Node design', state: 'Specification', category: 'Developer tools' },
     about:
-      'The node operator maintains the node that serves suitable AI work. The specification combines GPU benchmarking, bonded identity, stake and reputation with signed receipts and lane-aware job routing. This page describes that network role, not an employment opening.',
+      'The node operator maintains the node that serves suitable AI work. The specification combines GPU benchmarking, node registration, stake and reputation with signed receipts and lane-aware job routing. This page describes that network role, not an employment opening.',
     flow: [
       'Register the node key and detected GPU capabilities',
       'Inspect node state, lane and attestation status',

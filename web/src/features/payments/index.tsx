@@ -49,7 +49,7 @@ export default function PaymentsTab() {
     <div className="sd-overview sd-payments">
       <PageHead eyebrow="PAYMENTS" line1="Turn earnings" line2="into money.">
         {stocksOn
-          ? 'Claim USDC to your wallet, then fund your card or buy a Stock Token. You sign and pay gas for every step.'
+          ? 'Claim USDC to your wallet, then fund your card or buy a Robinhood stock token through Relay. You sign and pay gas for every step.'
           : 'Claim USDC to your wallet, then fund your card. You sign and pay gas for every step.'}
       </PageHead>
       <div className="sd-pay-bar">

@@ -12,7 +12,7 @@ export function FlowDiagram({
     <div
       className="spm-flow"
       role="img"
-      aria-label="Claim flow: receipt, verify, claim to wallet, then fund a card or swap to a Stock Token"
+      aria-label="Claim flow: receipt, verify, claim to wallet, then fund a card or buy a Robinhood stock token through Relay"
     >
       <div className="spm-flow-main">
         {nodes.map((n, i) => (

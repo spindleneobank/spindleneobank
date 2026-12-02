@@ -9,7 +9,7 @@ export const Route = createFileRoute('/(marketing)/blogs/')({
     routeHead({
       title: 'Compute field notes',
       description:
-        'Explore the Spindle specification: compute lanes, signed receipts, bonded identity and the path from GPU work to payout choice.',
+        'Explore the Spindle specification: compute lanes, signed receipts, node registration and the path from GPU work to payout choice.',
       path: '/blogs',
     }),
   component: Blogs,
