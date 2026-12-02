@@ -1,8 +1,10 @@
+import { APP_CHAIN_ID } from '@spindle/shared/chain';
 import { describe, expect, it } from 'vitest';
 import {
   engineAllowed,
   fmtSpdl,
   isPairCode,
+  identityLinkingOn,
   normalizePairCode,
   parseSpdl,
   readCanary,
@@ -52,12 +54,17 @@ describe('compute format', () => {
       'staked',
     );
   });
+  it('identity linking is on only for a non-zero identity registry', () => {
+    expect(identityLinkingOn(undefined)).toBe(false);
+    expect(identityLinkingOn('0x0000000000000000000000000000000000000000')).toBe(false);
+    expect(identityLinkingOn('0x8004A169FB4a3325136EB29fA0ceB6D2e539a432')).toBe(true);
+  });
   it('gates the wallet', () => {
-    const base = { expectedChainId: 4663, sessionAddress: '0xAbC', isConnected: true };
+    const base = { expectedChainId: APP_CHAIN_ID, sessionAddress: '0xAbC', isConnected: true };
     expect(walletBlock({ ...base, isConnected: false })).toBe('no-wallet');
-    expect(walletBlock({ ...base, address: '0xdef', chainId: 4663 })).toBe('wrong-account');
+    expect(walletBlock({ ...base, address: '0xdef', chainId: APP_CHAIN_ID })).toBe('wrong-account');
     expect(walletBlock({ ...base, address: '0xabc', chainId: 1 })).toBe('wrong-chain');
-    expect(walletBlock({ ...base, address: '0xabc', chainId: 4663 })).toBeNull();
+    expect(walletBlock({ ...base, address: '0xabc', chainId: APP_CHAIN_ID })).toBeNull();
   });
   it('reads loose probe and canary rows', () => {
     expect(readProbe({ classOk: true, tokPerSec: '41.2' })?.note).toBe('41.2 tok/s');

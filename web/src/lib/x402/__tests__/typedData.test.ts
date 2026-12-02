@@ -1,3 +1,4 @@
+import { APP_CHAIN_ID } from '@spindle/shared/chain';
 import { spindlePaymentTypedData } from '@spindle/shared/x402';
 import { describe, expect, it } from 'vitest';
 import { TypedDataMismatch, validateSessionTypedData } from '../typedData';
@@ -5,7 +6,7 @@ import { TypedDataMismatch, validateSessionTypedData } from '../typedData';
 const NOW = 1_800_000_000;
 const sessionId = `0x${'ab'.repeat(32)}` as const;
 const exp = {
-  chainId: 4663,
+  chainId: APP_CHAIN_ID,
   permit2: '0x000000000022D473030F116dDEE9F6B43aC78BA3',
   token: '0x0000000000000000000000000000000000000001',
   spender: '0x0000000000000000000000000000000000000005',

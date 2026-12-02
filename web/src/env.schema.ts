@@ -15,7 +15,9 @@ export const envSchema = z.object({
   /** API URL shown in code examples and docs, when the browser reaches the API another way (dev: the
    *  public tunnel, while the page calls localhost). Defaults to VITE_API_URL. */
   VITE_PUBLIC_API_URL: url.optional(),
-  VITE_CHAIN_ID: z.coerce.number().int().positive().default(4663),
+  /** Default: Elysium (APP_CHAIN_ID in the shared chain module; literal here because vite.config.ts loads this file
+   *  before path aliases exist). */
+  VITE_CHAIN_ID: z.coerce.number().int().positive().default(99901),
   VITE_RPC_URL: url,
   VITE_REOWN_PROJECT_ID: z.string().min(1),
   VITE_EXPLORER_URL: url,

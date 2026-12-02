@@ -1,19 +1,18 @@
+import { chainFor, MULTICALL3 } from '@spindle/shared/chain';
 import { defineChain } from 'viem';
-import { chainName } from '@spindle/shared/chain';
 import { env } from './env';
 
 export { env } from './env';
+export { MULTICALL3 };
 
-export const MULTICALL3 = '0xcA11bde05977b3631167028862bE2a173976CA11' as const;
-
-/** The app chain: 4663 in prod; in dev the RPC points at the anvil fork, which uses chain id 31337. */
+/**
+ * The app chain: Elysium (99901) in prod; in dev the RPC points at the anvil fork, which uses chain id 31337.
+ * Name and native currency (HYPE on both) come from the shared chain definition; RPC and explorer from the env.
+ */
 export const chain = defineChain({
-  id: env.chainId,
-  name: chainName(env.chainId),
-  nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+  ...chainFor(env.chainId),
   rpcUrls: { default: { http: [env.rpcUrl] } },
-  blockExplorers: { default: { name: 'Blockscout', url: env.explorerUrl } },
-  contracts: { multicall3: { address: MULTICALL3 } },
+  blockExplorers: { default: { name: 'Explorer', url: env.explorerUrl } },
 });
 
 export const explorerTx = (hash: string) => `${env.explorerUrl}/tx/${hash}`;

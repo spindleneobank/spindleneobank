@@ -44,7 +44,7 @@ export default defineConfig(({ mode }) => {
       env: {
         VITE_API_URL: 'http://127.0.0.1:7200',
         VITE_APP_URL: 'http://127.0.0.1:7000',
-        VITE_CHAIN_ID: '4663',
+        VITE_CHAIN_ID: '99901',
         VITE_RPC_URL: 'http://127.0.0.1:7245',
         VITE_REOWN_PROJECT_ID: 'test',
         VITE_EXPLORER_URL: 'https://explorer.test',

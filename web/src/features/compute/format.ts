@@ -130,3 +130,7 @@ export function readJob(v: unknown): JobRow | null {
     at: str(v.createdAt),
   };
 }
+
+/** The registry's `identityRegistry()`: unknown (not read yet) or the zero address means identity linking is off. */
+export const identityLinkingOn = (identityRegistry: string | undefined) =>
+  identityRegistry !== undefined && !/^0x0{40}$/i.test(identityRegistry);

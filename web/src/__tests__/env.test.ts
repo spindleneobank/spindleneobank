@@ -1,3 +1,4 @@
+import { APP_CHAIN_ID } from '@spindle/shared/chain';
 import { describe, expect, it } from 'vitest';
 import { parseEnv } from '../env.schema';
 
@@ -17,9 +18,10 @@ const base = {
 };
 
 describe('parseEnv', () => {
-  it('accepts a valid env and defaults chain 4663 / mock off', () => {
+  it('accepts a valid env and defaults to Elysium (99901) / mock off', () => {
     const e = parseEnv(base);
-    expect(e.chainId).toBe(4663);
+    expect(e.chainId).toBe(APP_CHAIN_ID);
+    expect(e.chainId).toBe(99901);
     expect(e.mock).toBe(false);
   });
   it('publicApiUrl defaults to VITE_API_URL and can be set separately', () => {

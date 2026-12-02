@@ -3,7 +3,7 @@ import { CTA } from '../../components/CTA';
 import { useToast } from '../../components/Toast';
 import { chain } from '../../config';
 
-/** Wrong-chain banner: wallet actions stay blocked until the wallet is on Robinhood Chain (the configured chain). */
+/** Wrong-chain banner: wallet actions stay blocked until the wallet is on the configured chain. */
 export function useWrongChain() {
   const { isConnected, chainId } = useAccount();
   return isConnected && chainId !== undefined && chainId !== chain.id;
@@ -38,7 +38,7 @@ export function ChainStatus() {
   const wrong = useWrongChain();
   return (
     <span className={`sd-chain${wrong ? ' is-wrong' : ''}`}>
-      {wrong ? 'Wrong network' : 'Robinhood chain'}
+      {wrong ? 'Wrong network' : chain.name}
     </span>
   );
 }

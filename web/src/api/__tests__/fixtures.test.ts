@@ -1,3 +1,4 @@
+import { APP_CHAIN_ID } from '@spindle/shared/chain';
 import * as api from '@spindle/shared/api';
 import { createSiweMessage } from 'viem/siwe';
 import { describe, expect, it } from 'vitest';
@@ -13,7 +14,7 @@ const siwe = () =>
     address,
     uri: 'http://localhost',
     version: '1',
-    chainId: 4663,
+    chainId: APP_CHAIN_ID,
     nonce: 'abcdefgh12',
     statement: 'Sign in to Spindle.',
   });

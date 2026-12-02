@@ -9,7 +9,7 @@ import { CTA } from '../../components/CTA';
 import { TxButton } from '../../components/TxButton';
 import { chain, env, explorerTx } from '../../config';
 import { fmtTime, useNow } from '../shell/ui';
-import { fmtSpdl, parseSpdl, stakeState, WALLET_BLOCK_TEXT, type WalletBlock, walletBlock } from './format';
+import { fmtSpdl, identityLinkingOn, parseSpdl, stakeState, WALLET_BLOCK_TEXT, type WalletBlock, walletBlock } from './format';
 import { useRegisterCall, useStakeCall, useStakingParams } from './queries';
 
 const sameAddr = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -457,11 +457,26 @@ function StakeSectionLive({
   );
 }
 
+/**
+ * Identity linking is off when the registry was deployed without an ERC-8004 identity registry (address(0)): not
+ * every chain has one. Read once per page load; hidden until the read confirms a registry (and in mock mode).
+ */
+function useIdentityLinkingEnabled(): boolean {
+  const read = useReadContract({
+    address: env.addresses.registry,
+    abi: spindleRegistryAbi,
+    functionName: 'identityRegistry',
+    query: { enabled: !env.mock, staleTime: Number.POSITIVE_INFINITY, gcTime: Number.POSITIVE_INFINITY },
+  });
+  return identityLinkingOn(read.data as string | undefined);
+}
+
 export function LinkIdentity({ node }: { node: NodeView }) {
   const { block, note } = useWalletGate();
   const [agent, setAgent] = useState('');
+  const enabled = useIdentityLinkingEnabled();
   const valid = /^\d+$/.test(agent.trim());
-  if (node.onchainId === null) return null;
+  if (node.onchainId === null || !enabled) return null;
   return (
     <details className="cp-section cp-link">
       <summary>Link on-chain identity (optional)</summary>
