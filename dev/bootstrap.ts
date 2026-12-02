@@ -5,9 +5,7 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import { type Address, getAddress, parseAbi } from 'viem';
-import { NVDA_ADDRESS } from '../src/modules/stocks/service';
-import { QUOTE_TOKEN, STOCKS_UNISWAP } from '../src/shared/stocksChain';
+import { type Address, getAddress } from 'viem';
 import { ALL_ACCOUNTS, account, privateKey } from './lib/accounts';
 import {
   ANVIL_URL,
@@ -32,26 +30,22 @@ import { seed } from './seed';
 const log = (msg: string) => console.log(`[bootstrap] ${msg}`);
 const lc = (a: string) => a.toLowerCase();
 
-const poolAbi = parseAbi(['function getPool(address,address,uint24) view returns (address)']);
-const metaAbi = parseAbi([
-  'function symbol() view returns (string)',
-  'function name() view returns (string)',
-  'function decimals() view returns (uint8)',
-]);
-
-async function ensureFork(deployed: boolean): Promise<void> {
-  const forceReset = process.argv.includes('--reset-fork');
-  const fresh = await forkStateAvailable();
-  if (fresh && !forceReset) return;
-  if (deployed && !forceReset) {
-    log(
-      'WARNING: the fork cannot read new upstream state (the upstream RPC no longer serves the pinned fork block). ' +
-        'Already-cached and local state still works. Use --reset-fork to re-fork (wipes local chain state) or set FORK_URL to an archive RPC.',
-    );
+/**
+ * Elysium's public RPC is an archive node, so a pinned fork stays readable and nothing re-forks by itself.
+ * `--reset-fork` is the explicit tool (wipes local chain state).
+ */
+async function ensureFork(): Promise<void> {
+  if (process.argv.includes('--reset-fork')) {
+    const block = await refork();
+    log(`re-forked anvil at upstream block ${block} (local chain state reset)`);
     return;
   }
-  const block = await refork();
-  log(`fork state expired: re-forked anvil at upstream block ${block} (local chain state reset)`);
+  if (!(await forkStateAvailable())) {
+    throw new Error(
+      'the fork cannot read upstream state (USDC not readable). Check FORK_URL / the upstream RPC; ' +
+        '--reset-fork re-forks anvil (wipes local chain state).',
+    );
+  }
 }
 
 async function main() {
@@ -61,7 +55,7 @@ async function main() {
 
   let dep = readDeployment();
   const deployed = !!dep && (await hasCode(dep.addresses.registry));
-  await ensureFork(deployed);
+  await ensureFork();
   const needsDeploy = process.argv.includes('--reset-fork') || !deployed;
   await warmFork();
 
@@ -81,7 +75,7 @@ async function main() {
       ? 'USDC: accounts 0-9 already hold 10,000'
       : `USDC: topped up ${usdc.accounts} accounts via ${usdc.method}`,
   );
-  log(`ETH: topped up ${await seedEth()} accounts to 10 ETH`);
+  log(`HYPE: topped up ${await seedEth()} accounts to 10 HYPE`);
   log(`MockSPDL: minted for ${await seedSpdl(a.spdl)} accounts`);
 
   const house = await registerHouseNode(a.registry);
@@ -92,7 +86,6 @@ async function main() {
     USDC_ADDRESS: lc(a.usdc),
     PERMIT2_ADDRESS: lc(a.permit2),
     ERC8004_IDENTITY_ADDRESS: lc(a.erc8004Identity),
-    UNISWAP_V3_FACTORY: lc(STOCKS_UNISWAP.FACTORY),
     SPDL_ADDRESS: lc(a.spdl),
     REGISTRY_ADDRESS: lc(a.registry),
     STAKING_ADDRESS: lc(a.staking),
@@ -118,7 +111,7 @@ async function main() {
   backendChanged.push(...updateEnvFile(BACKEND_ENV_DEV, mockSecrets));
   const webChanged = updateEnvFile(WEB_ENV_DEV, {
     VITE_CHAIN_ID: String(DEV_CHAIN_ID),
-    VITE_RPC_URL: 'http://127.0.0.1:7245',
+    VITE_RPC_URL: process.env.DEV_PUBLIC_RPC_URL ?? ANVIL_URL,
     VITE_USDC_ADDRESS: getAddress(a.usdc),
     VITE_PERMIT2_ADDRESS: getAddress(a.permit2),
     VITE_SPDL_ADDRESS: getAddress(a.spdl),
@@ -130,48 +123,9 @@ async function main() {
   log(`backend.env.dev: ${backendChanged.length ? `updated ${backendChanged.join(', ')}` : 'unchanged'}`);
   log(`web/.env.development.local: ${webChanged.length ? `updated ${webChanged.join(', ')}` : 'unchanged'}`);
 
-  // DB seed
-  let stock:
-    | { symbol: string; name: string | null; decimals: number; poolAddress: string | null }
-    | undefined;
-  try {
-    const [symbol, name, decimals, pool] = await Promise.all([
-      publicClient.readContract({ address: NVDA_ADDRESS, abi: metaAbi, functionName: 'symbol' }),
-      publicClient
-        .readContract({ address: NVDA_ADDRESS, abi: metaAbi, functionName: 'name' })
-        .catch(() => null),
-      publicClient.readContract({ address: NVDA_ADDRESS, abi: metaAbi, functionName: 'decimals' }),
-      publicClient.readContract({
-        address: STOCKS_UNISWAP.FACTORY,
-        abi: poolAbi,
-        functionName: 'getPool',
-        args: [NVDA_ADDRESS, QUOTE_TOKEN.address, 500],
-      }),
-    ]);
-    stock = {
-      symbol,
-      name,
-      decimals,
-      poolAddress: pool === '0x0000000000000000000000000000000000000000' ? null : pool,
-    };
-  } catch (e) {
-    log(`NVDA token lookup failed, stock_tokens not seeded: ${(e as Error).message.split('\n')[0]}`);
-  }
-  const s = await seed({ stock });
-  // Curated stock list: verified against the fork's real pools; idempotent upsert.
-  process.env.RPC_URLS = ANVIL_URL;
-  process.env.DATABASE_URL ??= 'postgres://spindle:spindle@127.0.0.1:7232/spindle';
-  const { DEFAULT_STOCKS, upsertVerified } = await import('../src/modules/stocks/service');
-  let stocksOk = 0;
-  for (const st of DEFAULT_STOCKS) {
-    const v = await upsertVerified(st.address, true).catch(() => undefined);
-    if (v?.ok) stocksOk++;
-    else log(`stock ${st.symbol} not seeded: ${v && !v.ok ? v.reason : 'error'}`);
-  }
-  log(`stock_tokens: ${stocksOk}/${DEFAULT_STOCKS.length} verified and enabled`);
-  log(
-    `db seed: +${s.rateCard} rate_card, +${s.models} models, +${s.stockTokens} stock_tokens, +${s.admin} admin users`,
-  );
+  // DB seed. Stocks are read live from their own chain, so no stock pool or token row is seeded on the fork.
+  const s = await seed({});
+  log(`db seed: +${s.rateCard} rate_card, +${s.models} models, +${s.admin} admin users`);
 
   summary(a, dep.deployBlock);
 }
@@ -203,7 +157,7 @@ function summary(a: Record<string, Address>, deployBlock: number) {
 }
 
 main()
-  .then(() => process.exit(0)) // the stock seeding opens a pooled DB client
+  .then(() => process.exit(0)) // the DB seed opens a pooled DB client
   .catch((e) => {
     console.error(`[bootstrap] FAILED: ${e instanceof Error ? e.message : e}`);
     process.exit(1);

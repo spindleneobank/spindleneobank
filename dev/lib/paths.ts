@@ -18,8 +18,10 @@ function findDocs(): string {
 }
 
 export const DOCS_DIR = findDocs();
-export const BACKEND_ENV_DEV = join(DOCS_DIR, 'deploy', 'backend.env.dev');
-export const WEB_ENV_DEV = join(APP_ROOT, 'web', '.env.development.local');
+// Overridable so a bootstrap against a private anvil never rewrites the shared dev env files.
+export const BACKEND_ENV_DEV =
+  process.env.SPINDLE_BACKEND_ENV_DEV ?? join(DOCS_DIR, 'deploy', 'backend.env.dev');
+export const WEB_ENV_DEV = process.env.SPINDLE_WEB_ENV_DEV ?? join(APP_ROOT, 'web', '.env.development.local');
 export const CONTRACTS_DIR = join(APP_ROOT, 'contracts');
 // Deploy.s.sol writes deployments/<chainid>-fork.json; the fork runs on DEV_CHAIN_ID
 export const DEPLOYMENT_FILE = join(

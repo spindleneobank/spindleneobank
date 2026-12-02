@@ -16,18 +16,20 @@ import {
 import { privateKeyToAccount } from 'viem/accounts';
 import { spindleRegistryAbi } from '../../src/shared/abi/SpindleRegistry';
 import { nodeBindingTypedData } from '../../src/shared/binding';
-import { APP_RPC_URL, chainFor, KNOWN, LOCAL_FORK_CHAIN_ID } from '../../src/shared/chain';
+import { APP_RPC_URL, chainFor, KNOWN, LOCAL_FORK_CHAIN_ID, MULTICALL3 } from '../../src/shared/chain';
 import { ALL_ACCOUNTS, account, privateKey } from './accounts';
 import { CONTRACTS_DIR, DEPLOYMENT_FILE } from './paths';
 
 export const ANVIL_URL = process.env.ANVIL_URL ?? 'http://127.0.0.1:7245';
 export const FORK_URL = process.env.FORK_URL ?? APP_RPC_URL;
-const POOL = '0x69bfaf19c9f377bb306a89aed9f6b07e2c1a8d9a' as const;
+/** An Elysium USDC holder (about 600k USDC at 2026-12-01) impersonated to fund the dev accounts. */
+export const USDC_WHALE = '0xf70da97812CB96acDF810712Aa562db8dfA3dbEF' as const;
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
 
 export const USDC_TARGET = 10_000_000_000n; // 10,000 USDC (6 decimals)
 export const SPDL_TARGET = 100_000n * 10n ** 18n;
-export const ETH_TARGET = 10n * 10n ** 18n;
+/** 10 native tokens (HYPE, 18 decimals). */
+export const NATIVE_TARGET = 10n * 10n ** 18n;
 
 const erc20 = parseAbi([
   'function balanceOf(address) view returns (uint256)',
@@ -97,7 +99,10 @@ export function readDeployment(): Deployment | null {
   return JSON.parse(readFileSync(DEPLOYMENT_FILE, 'utf8')) as Deployment;
 }
 
-/** False when the fork's pinned upstream block is no longer served by the upstream RPC. */
+/**
+ * False when the fork's pinned upstream block is no longer served by the upstream RPC. Elysium's public RPC is an
+ * archive node, so a pinned fork stays readable; this only reports an unreachable or pruning upstream.
+ */
 export async function forkStateAvailable(): Promise<boolean> {
   try {
     await publicClient.readContract({ address: KNOWN.USDC, abi: erc20, functionName: 'decimals' });
@@ -108,8 +113,8 @@ export async function forkStateAvailable(): Promise<boolean> {
 }
 
 /**
- * Re-forks anvil at a recent upstream block. Wipes local chain state (deployments); only call when
- * nothing of ours is deployed. Use it when the upstream RPC no longer serves the pinned fork block.
+ * Re-forks anvil at a recent upstream block. Wipes local chain state (deployments). An explicit tool only
+ * (`dev:bootstrap --reset-fork`): the archive upstream never needs it automatically.
  */
 export async function refork(): Promise<number> {
   const latest = Number(await rpc<string>('eth_blockNumber', [], FORK_URL));
@@ -118,12 +123,14 @@ export async function refork(): Promise<number> {
   return blockNumber;
 }
 
-/** Touch the external contracts we depend on so anvil caches their state before the upstream block expires. */
+/** Touch the external contracts we depend on so anvil caches their state (fewer upstream round trips later). */
 export async function warmFork(): Promise<void> {
   const accounts = ALL_ACCOUNTS.map((a) => a.address);
   await Promise.allSettled([
-    ...[KNOWN.USDC, KNOWN.PERMIT2, KNOWN.WHYPE, POOL].map((address) => publicClient.getCode({ address })),
-    ...[POOL, ...accounts].map((a) =>
+    ...[KNOWN.USDC, KNOWN.PERMIT2, KNOWN.WHYPE, MULTICALL3, USDC_WHALE].map((address) =>
+      publicClient.getCode({ address }),
+    ),
+    ...[USDC_WHALE, ...accounts].map((a) =>
       publicClient.readContract({ address: KNOWN.USDC, abi: erc20, functionName: 'balanceOf', args: [a] }),
     ),
     publicClient.readContract({ address: KNOWN.USDC, abi: erc20, functionName: 'symbol' }),
@@ -184,17 +191,17 @@ async function bal(token: Address, who: Address): Promise<bigint> {
   return publicClient.readContract({ address: token, abi: erc20, functionName: 'balanceOf', args: [who] });
 }
 
-/** Sets accounts 0-9 to 10 ETH when below 5 ETH (gas spend must not make reruns non-idempotent). */
+/** Sets accounts 0-9 to 10 HYPE (anvil_setBalance) when below 5 (gas spend must not make reruns non-idempotent). */
 export async function seedEth(): Promise<number> {
   let n = 0;
   for (const a of ALL_ACCOUNTS) {
-    // The well-known anvil keys are EIP-7702-delegated on the real chain (sweeper bots), so the fork inherits code at
-    // these EOAs. Permit2 then verifies their signatures via ERC-1271 and rejects them: clear the code.
+    // The well-known anvil keys are EIP-7702-delegated on Elysium too (checked 2026-12-01: 0xef0100 designators on
+    // most of accounts 1-9), so the fork inherits code at these EOAs. Permit2 then verifies their signatures via ERC-1271 and rejects them: clear the code.
     const code = await publicClient.getCode({ address: a.address });
     if (code && code !== '0x') await rpc('anvil_setCode', [a.address, '0x']);
     const b = await publicClient.getBalance({ address: a.address });
-    if (b < ETH_TARGET / 2n) {
-      await rpc('anvil_setBalance', [a.address, toHex(ETH_TARGET)]);
+    if (b < NATIVE_TARGET / 2n) {
+      await rpc('anvil_setBalance', [a.address, toHex(NATIVE_TARGET)]);
       n++;
     }
   }
@@ -225,7 +232,7 @@ export async function seedSpdl(spdl: Address): Promise<number> {
 export type UsdcMethod = 'none' | 'impersonate' | 'storage';
 
 /**
- * Tops accounts 0-9 up to 10,000 USDC. Primary: impersonate the USDC/WETH pool and transfer.
+ * Tops accounts 0-9 up to 10,000 USDC. Primary: impersonate a real USDC holder and transfer.
  * Fallback: find USDC's balance mapping slot by probing slots 0-20 and write balances with anvil_setStorageAt.
  */
 export async function seedUsdc(): Promise<{ method: UsdcMethod; accounts: number }> {
@@ -237,11 +244,11 @@ export async function seedUsdc(): Promise<{ method: UsdcMethod; accounts: number
   if (!todo.length) return { method: 'none', accounts: 0 };
   const total = todo.reduce((s, t) => s + t.need, 0n);
 
-  if ((await bal(KNOWN.USDC, POOL)) >= total) {
-    await rpc('anvil_setBalance', [POOL, toHex(ETH_TARGET)]);
-    await rpc('anvil_impersonateAccount', [POOL]);
+  if ((await bal(KNOWN.USDC, USDC_WHALE)) >= total) {
+    await rpc('anvil_setBalance', [USDC_WHALE, toHex(NATIVE_TARGET)]);
+    await rpc('anvil_impersonateAccount', [USDC_WHALE]);
     try {
-      const wallet = createWalletClient({ account: POOL, chain, transport: http(ANVIL_URL) });
+      const wallet = createWalletClient({ account: USDC_WHALE, chain, transport: http(ANVIL_URL) });
       for (const t of todo) {
         await mineWait(
           await wallet.writeContract({
@@ -253,7 +260,7 @@ export async function seedUsdc(): Promise<{ method: UsdcMethod; accounts: number
         );
       }
     } finally {
-      await rpc('anvil_stopImpersonatingAccount', [POOL]);
+      await rpc('anvil_stopImpersonatingAccount', [USDC_WHALE]);
     }
     return { method: 'impersonate', accounts: todo.length };
   }

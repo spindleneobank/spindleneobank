@@ -1,9 +1,12 @@
 /**
- * Fork health probe for integration tests that read upstream (Elysium) state through the shared anvil
- * fork. When the fork's upstream RPC prunes state (public RPC ~10 min) unseeded slots fail with
- * "historical state not available"; those suites skip instead of failing.
+ * Fork health probe for integration tests that read upstream (Elysium) state through the anvil fork. When the
+ * upstream RPC is unreachable or no longer serves the pinned block, unseeded slots fail; those suites skip instead
+ * of failing. (The public Elysium RPC is an archive node, so a healthy fork stays healthy.)
  */
-const USDC = '0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65';
+import { KNOWN } from '../src/shared/chain';
+
+const USDC = KNOWN.USDC;
+const PERMIT2 = KNOWN.PERMIT2;
 
 async function call(url: string, method: string, params: unknown[], ms: number): Promise<unknown> {
   const res = await fetch(url, {
@@ -23,7 +26,7 @@ export async function forkHealthy(
   timeoutMs = 4000,
 ): Promise<boolean> {
   try {
-    for (const addr of [USDC]) {
+    for (const addr of [USDC, PERMIT2]) {
       const code = (await call(url, 'eth_getCode', [addr, 'latest'], timeoutMs)) as string;
       if (!code || code === '0x') return false;
     }
@@ -36,7 +39,7 @@ export async function forkHealthy(
 }
 
 export const FORK_SKIP_MESSAGE =
-  'anvil fork unhealthy (stale upstream: "historical state not available"); skipping fork-dependent suite';
+  'anvil fork unhealthy (upstream state not readable); skipping fork-dependent suite';
 
 /**
  * Align the fork's block time with the wall clock. After evm_revert / evm_increaseTime in other suites the chain can lag

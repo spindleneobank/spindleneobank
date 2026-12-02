@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 
 // ../docs from the repo root; also works from a git worktree under app/.worktrees/<name>.
 function findEnvFile(): string {
+  if (process.env.SPINDLE_BACKEND_ENV_DEV) return process.env.SPINDLE_BACKEND_ENV_DEV;
   let dir = new URL('..', import.meta.url).pathname;
   for (let i = 0; i < 6; i++, dir = dirname(dir)) {
     const f = join(dir, '..', 'docs', 'deploy', 'backend.env.dev');

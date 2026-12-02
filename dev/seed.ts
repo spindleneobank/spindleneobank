@@ -5,7 +5,6 @@
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import * as schema from '../src/db/schema';
-import { NVDA_ADDRESS } from '../src/modules/stocks/service';
 import { DEFAULT_CATALOG } from '../src/shared/catalog';
 import { Lane, UnitKind } from '../src/shared/enums';
 import { account } from './lib/accounts';
@@ -48,14 +47,10 @@ const dayString = (offsetDays: number) =>
 export interface SeedSummary {
   rateCard: number;
   models: number;
-  stockTokens: number;
   admin: number;
 }
 
-export async function seed(opts: {
-  databaseUrl?: string;
-  stock?: { symbol: string; name: string | null; decimals: number; poolAddress: string | null };
-}): Promise<SeedSummary> {
+export async function seed(opts: { databaseUrl?: string }): Promise<SeedSummary> {
   const sql = postgres(opts.databaseUrl ?? DATABASE_URL, { max: 1 });
   const db = drizzle(sql, { schema });
   try {
@@ -84,25 +79,6 @@ export async function seed(opts: {
       .onConflictDoNothing()
       .returning({ id: schema.models.id });
 
-    let stockCount = 0;
-    if (opts.stock) {
-      const s = await db
-        .insert(schema.stockTokens)
-        .values({
-          address: NVDA_ADDRESS,
-          symbol: opts.stock.symbol,
-          name: opts.stock.name,
-          decimals: opts.stock.decimals,
-          poolFee: 500,
-          poolAddress: opts.stock.poolAddress?.toLowerCase() ?? null,
-          verifiedAt: new Date(),
-          enabled: true,
-        })
-        .onConflictDoNothing()
-        .returning({ a: schema.stockTokens.address });
-      stockCount = s.length;
-    }
-
     const admin = await db
       .insert(schema.users)
       .values({ address: account(0).address.toLowerCase() })
@@ -114,12 +90,12 @@ export async function seed(opts: {
       .values({ key: 'dev:bootstrapped', value: { at: new Date().toISOString() } })
       .onConflictDoNothing();
 
-    return { rateCard: rc.length, models: mdl.length, stockTokens: stockCount, admin: admin.length };
+    return { rateCard: rc.length, models: mdl.length, admin: admin.length };
   } finally {
     await sql.end();
   }
 }
 
 if (import.meta.main) {
-  console.log('seed (no stock token; run dev:bootstrap for the NVDA row):', await seed({}));
+  console.log('seed:', await seed({}));
 }
