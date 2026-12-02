@@ -44,7 +44,18 @@ beforeEach(async () => {
   await fetch(`${mock.url}/__mock/reset`, { method: 'POST' });
 });
 
-let nonce = 0;
+// Every signed request gets its own timestamp, counting down one second per call from a base taken once, so identical
+// requests never reuse a signature (the mock has a replay guard) even when the wall clock ticks between them. The
+// budget keeps every timestamp well inside the mock's 300 s window.
+const TS_BASE = Math.floor(Date.now() / 1000);
+const TS_BUDGET = 200;
+let signed = 0;
+function nextTimestamp() {
+  if (signed >= TS_BUDGET)
+    throw new Error(`over ${TS_BUDGET} signed calls: timestamps would near the 300 s window`);
+  return String(TS_BASE - signed++);
+}
+
 async function call(
   method: 'GET' | 'POST',
   path: string,
@@ -52,8 +63,7 @@ async function call(
   headers: Record<string, string> = {},
 ) {
   const raw = body === undefined ? '' : JSON.stringify(body);
-  // vary the timestamp so identical requests never reuse a signature (the mock has a replay guard)
-  const ts = String(Math.floor(Date.now() / 1000) - (nonce++ % 200));
+  const ts = nextTimestamp();
   const full = `/api/v1${path}`;
   const res = await fetch(`${mock.url}${full}`, {
     method,
