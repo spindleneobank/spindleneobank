@@ -8,7 +8,7 @@ import { closeRedis } from '../../lib/redis';
 import { dbRef, settings } from '../auth/constants';
 import authRoutes from '../auth/routes';
 import { createTestSession } from '../auth/testing';
-import { defaultStateDeps } from '../x402/guard';
+import { defaultStateDeps, resetGuardMemo } from '../x402/guard';
 import { createBuyerRoutes } from './routes';
 import { buyerIdForAddress } from './service';
 
@@ -19,18 +19,24 @@ let t: TestDb;
 let app: Hono<Env>;
 const ADDR = privateKeyToAccount(generatePrivateKey()).address.toLowerCase();
 const ORIGIN = 'http://localhost:7300';
+let realEnabledInConfig = defaultStateDeps.enabledInConfig;
 
 beforeAll(async () => {
   t = await setupTestDb();
   dbRef.db = t.db;
   settings.corsOrigins.push(ORIGIN);
+  realEnabledInConfig = defaultStateDeps.enabledInConfig;
   Object.assign(defaultStateDeps, { enabledInConfig: () => false });
+  // the x402 state is memoized for 10 s: drop what an earlier suite cached so the swapped config is read
+  resetGuardMemo();
   app = new Hono<Env>();
   app.onError(jsonError);
   authRoutes(app);
   createBuyerRoutes({ vault: () => VAULT, usdc: () => USDC, allowance: async () => allowance })(app);
 });
 afterAll(async () => {
+  Object.assign(defaultStateDeps, { enabledInConfig: realEnabledInConfig });
+  resetGuardMemo();
   await t.close();
   await closeRedis();
 });
