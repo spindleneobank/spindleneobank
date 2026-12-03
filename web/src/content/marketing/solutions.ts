@@ -186,7 +186,7 @@ export const roles: Role[] = [
     title: 'Choose a compute lane for your AI request.',
     lead: 'The compatible API routes non-sensitive work to the open lane; the sealed lane is in testing.',
     bullets: [
-      'Chat, embeddings and image endpoints in the API design',
+      'Chat and embedding endpoints in the API design',
       'Sealed-lane requests use eligible attested GPUs',
       'USDC balance or per-call x402 payment design',
     ],
@@ -216,7 +216,7 @@ export const roles: Role[] = [
     id: 'developers',
     eyebrow: 'Developers',
     title: 'Build around an OpenAI-compatible API.',
-    lead: 'The gateway design supports chat completions, embeddings and images, with job receipts retrievable by ID.',
+    lead: 'The gateway design supports chat completions, streaming and embeddings, with job receipts retrievable by ID.',
     bullets: [
       'Choose the open lane in the request header', // exception: old "Choose sealed or open in the request header"
       'Retrieve the signed receipt for a completed job',

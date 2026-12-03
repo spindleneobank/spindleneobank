@@ -80,7 +80,7 @@ export const capabilities = {
       icon: 'api',
       title: 'A familiar interface for AI builders',
       panel: 'stack' as const,
-      body: 'Chat completions, embeddings and images, with a compute-lane header.',
+      body: 'Chat completions, streaming and embeddings, with a compute-lane header.',
     },
   ],
 };

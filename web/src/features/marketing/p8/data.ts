@@ -38,10 +38,10 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     slug: 'api-gateway',
     icon: 'gateway',
     title: 'API gateway',
-    lead: 'An OpenAI-compatible gateway accepts chat, embedding and image requests.',
-    indexLead: 'An OpenAI-compatible gateway accepts chat, embedding and image requests.',
+    lead: 'An OpenAI-compatible gateway accepts chat and embedding requests.',
+    indexLead: 'An OpenAI-compatible gateway accepts chat and embedding requests.',
     dataFlow:
-      'The API design supports chat completions, embeddings and images. Builders select the compute lane and use a USDC API balance or per-call x402 payment design.',
+      'The API design supports chat completions, streaming and embeddings. Builders select the compute lane and use a USDC API balance or per-call x402 payment design.',
     boundary:
       'Sealed requests use the eligible confidential stack. Open-lane prompts are not private from the operator.',
     fits: 'Select the compute lane with the X-Spindle-Lane header. The gateway then routes the request to scheduling.',

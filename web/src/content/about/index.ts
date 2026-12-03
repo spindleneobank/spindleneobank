@@ -21,11 +21,11 @@ export const ROLES: Role[] = [
     chips: ['Developer tools', 'API design'],
     list: { design: 'API design', state: 'Live', category: 'Developer tools' },
     about:
-      'The API developer builds applications on the gateway design. OpenAI-compatible chat, embedding and image endpoints connect a request to suitable compute and its signed receipt. This page describes the integration role, not an employment opening.',
+      'The API developer builds applications on the gateway design. OpenAI-compatible chat and embedding endpoints connect a request to suitable compute and its signed receipt. This page describes the integration role, not an employment opening.',
     flow: [
       // approved exception (/about/senior-full-stack-engineer): sealed lane is not live
       'Choose the open compute lane for a request',
-      'Call chat, embedding or image endpoints',
+      'Call chat or embedding endpoints',
       'Use a USDC balance or per-call x402 payment design',
       'Retrieve the signed receipt for a completed job',
     ],

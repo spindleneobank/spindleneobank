@@ -38,12 +38,12 @@ export const COMPONENTS: Component[] = [
     oldSlug: 'hubspot',
     icon: 'gateway',
     title: 'API gateway',
-    lead: 'An OpenAI-compatible gateway accepts chat, embedding and image requests.',
+    lead: 'An OpenAI-compatible gateway accepts chat and embedding requests.',
     category: 'Gateway',
     records: 'Live on Elysium',
     flow: 'Specification',
     dataFlow:
-      'The API supports chat completions, embeddings and images. Builders select the compute lane and pay from a USDC API balance in the BuyerVault, or per call with x402, which adds a small surcharge that covers settlement gas.',
+      'The API supports chat completions, streaming and embeddings. Builders select the compute lane and pay from a USDC API balance in the BuyerVault, or per call with x402, which adds a small surcharge that covers settlement gas.',
     boundary:
       'Sealed requests use the eligible confidential stack and are in testing. Open-lane prompts are not private from the operator.',
     fits: 'Select the compute lane with the X-Spindle-Lane header. The gateway then routes the request to scheduling. Of each buyer charge, 80% goes to the provider pool and 20% to the treasury.',

@@ -72,7 +72,7 @@ export const POSTS: Post[] = [
       },
       {
         t: 'p',
-        text: 'AI builders use the OpenAI-compatible gateway design for chat, embeddings and images. A request selects a compute lane. The scheduler chooses a suitable node using lane, VRAM fit, latency and reputation. Sealed requests use the eligible confidential stack; open requests must be non-sensitive.',
+        text: 'AI builders use the OpenAI-compatible gateway design for chat and embeddings. A request selects a compute lane. The scheduler chooses a suitable node using lane, VRAM fit, latency and reputation. Sealed requests use the eligible confidential stack; open requests must be non-sensitive.',
       },
       {
         t: 'h4',
@@ -341,7 +341,7 @@ export const POSTS: Post[] = [
       },
       {
         t: 'p',
-        text: 'Consumer GPUs and non-confidential hardware serve non-sensitive open-lane work. Operators may see open-lane prompts. Public-model batch inference, embeddings, evaluations and image generation are examples of work that can fit that lane when the inputs are suitable.',
+        text: 'Consumer GPUs and non-confidential hardware serve non-sensitive open-lane work. Operators may see open-lane prompts. Public-model batch inference, embeddings and evaluations are examples of work that can fit that lane when the inputs are suitable.',
       },
       {
         t: 'h4',
@@ -420,7 +420,7 @@ export const POSTS: Post[] = [
       },
       {
         t: 'p',
-        text: 'Routing considers compute lane, VRAM fit, latency and reputation. The sealed lane (in testing) is for private jobs on the attested stack. The open lane handles non-sensitive workloads such as public-model batch inference, embeddings, evaluations and image generation.',
+        text: 'Routing considers compute lane, VRAM fit, latency and reputation. The sealed lane (in testing) is for private jobs on the attested stack. The open lane handles non-sensitive workloads such as public-model batch inference, embeddings and evaluations.',
       },
       {
         t: 'h4',
@@ -580,7 +580,7 @@ export const POSTS: Post[] = [
       },
       {
         t: 'p',
-        text: 'The gateway design uses OpenAI-compatible endpoints for chat completions, embeddings and images. Builders select a compute lane for the request instead of assuming all GPUs offer the same privacy. A completed job has a receipt that can be retrieved by its job ID.',
+        text: 'The gateway design uses OpenAI-compatible endpoints for chat completions, streaming and embeddings. Builders select a compute lane for the request instead of assuming all GPUs offer the same privacy. A completed job has a receipt that can be retrieved by its job ID.',
       },
       {
         t: 'img',
