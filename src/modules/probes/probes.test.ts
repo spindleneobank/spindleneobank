@@ -386,6 +386,23 @@ describe('probe flow', () => {
     }
   });
 
+  test('L-3: a node that reports busy is still probed, after a grace period', async () => {
+    const now = Date.now();
+    const overdue = probeSettings.intervalMs + probeSettings.busyGraceMs + 60_000;
+    const stuckBusy = await makeNode({ status: 'busy', lastProbeAt: new Date(now - overdue) });
+    const neverBusy = await makeNode({ status: 'busy' });
+    // just past the online interval: an honest busy node gets time to go idle first
+    const recentBusy = await makeNode({
+      status: 'busy',
+      lastProbeAt: new Date(now - probeSettings.intervalMs - 60_000),
+    });
+    const due = await dueNodes(now);
+    expect(due).toContain(stuckBusy.id);
+    expect(due).toContain(neverBusy.id);
+    expect(due).not.toContain(recentBusy.id);
+    expect(await probeNode(stuckBusy.id)).toEqual({ classOk: true, suspended: false });
+  });
+
   test('probes run concurrently up to the limit and stop starting new ones after the budget', async () => {
     for (let i = 0; i < 6; i++) await makeNode();
     let running = 0;
