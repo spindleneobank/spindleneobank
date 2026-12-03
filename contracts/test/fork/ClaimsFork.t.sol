@@ -17,7 +17,7 @@ contract ClaimsForkTest is Test {
         address guardian = makeAddr("guardian");
         address alice = makeAddr("alice");
         address bob = makeAddr("bob");
-        SpindleClaims claims = new SpindleClaims(USDC, poster, guardian, 5_000e6, 3600);
+        SpindleClaims claims = new SpindleClaims(USDC, poster, guardian, 5_000e6, 3600, 3600);
 
         uint256 funded = 1_000e6;
         deal(address(USDC), address(claims), funded);

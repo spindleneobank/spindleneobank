@@ -90,6 +90,7 @@ export async function verifyDeployment(
     ['claims', 'function guardian() view returns (address)', args.guardian],
     ['claims', 'function maxEpochIncrease() view returns (uint256)', args.maxEpochIncrease],
     ['claims', 'function claimDelay() view returns (uint64)', args.claimDelay],
+    ['claims', 'function epochSeconds() view returns (uint64)', args.epochSeconds],
     ['vault', 'function usdc() view returns (address)', a.usdc],
     ['vault', 'function permit2() view returns (address)', a.permit2],
     ['vault', 'function claims() view returns (address)', a.claims],

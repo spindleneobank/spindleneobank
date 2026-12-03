@@ -31,6 +31,7 @@ interface IBuyerVault {
     error WrongToken();
     error AmountExceedsCap();
     error NotYetValid();
+    error BatchGasTooLow();
 
     function deposit(uint256 amount) external;
     function depositFor(address buyer, uint256 amount) external;

@@ -120,7 +120,7 @@ contract ClaimsInvariantTest is StdInvariant, Test {
         usdc = new MockERC20("USDC", "USDC", 6);
         address poster = makeAddr("poster");
         address guardian = makeAddr("guardian");
-        claims = new SpindleClaims(usdc, poster, guardian, 1_000e6, 3600);
+        claims = new SpindleClaims(usdc, poster, guardian, 1_000e6, 3600, 1);
         handler = new ClaimsHandler(usdc, claims, poster, guardian);
         targetContract(address(handler));
     }

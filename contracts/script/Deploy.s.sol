@@ -31,6 +31,7 @@ contract Deploy is Script {
         address slashRecipient;
         uint256 maxEpochIncrease;
         uint64 claimDelay;
+        uint64 epochSeconds;
     }
 
     address private stub;
@@ -60,6 +61,8 @@ contract Deploy is Script {
         p.slashRecipient = noStaking ? address(0) : vm.envOr("SLASH_RECIPIENT", p.treasury);
         p.maxEpochIncrease = vm.envOr("MAX_EPOCH_INCREASE", uint256(5_000e6));
         p.claimDelay = uint64(vm.envOr("CLAIM_DELAY", uint256(3600)));
+        // must equal the backend's EPOCH_SECONDS
+        p.epochSeconds = uint64(vm.envOr("EPOCH_SECONDS", uint256(3600)));
         uint256[5] memory mins = [
             vm.envOr("MIN_STAKE_0", uint256(100e18)),
             vm.envOr("MIN_STAKE_1", uint256(1_000e18)),
@@ -92,7 +95,9 @@ contract Deploy is Script {
                 )
             );
         }
-        claims = address(new SpindleClaims(IERC20(p.usdc), p.keeper, p.guardian, p.maxEpochIncrease, p.claimDelay));
+        claims = address(
+            new SpindleClaims(IERC20(p.usdc), p.keeper, p.guardian, p.maxEpochIncrease, p.claimDelay, p.epochSeconds)
+        );
         vault = address(new BuyerVault(IERC20(p.usdc), ISignatureTransfer(p.permit2), claims, p.treasury, p.keeper));
         vm.stopBroadcast();
 
@@ -119,6 +124,7 @@ contract Deploy is Script {
         vm.serializeAddress(g, "slashRecipient", p.slashRecipient);
         vm.serializeUint(g, "maxEpochIncrease", p.maxEpochIncrease);
         vm.serializeUint(g, "claimDelay", p.claimDelay);
+        vm.serializeUint(g, "epochSeconds", p.epochSeconds);
         vm.serializeUint(g, "minStake0", mins[0]);
         vm.serializeUint(g, "minStake1", mins[1]);
         vm.serializeUint(g, "minStake2", mins[2]);

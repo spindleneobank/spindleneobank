@@ -15,6 +15,9 @@ contract BuyerVault is IBuyerVault, ReentrancyGuardTransient {
 
     uint16 public constant PROVIDER_BPS = 8000;
     uint16 internal constant BPS = 10_000;
+    /// @notice Gas forwarded to Permit2 per item. A payer wallet (ERC-1271) that burns more fails its own item
+    ///         with SettleFailed instead of starving the rest of the batch.
+    uint256 public constant SETTLE_ITEM_GAS = 300_000;
 
     bytes32 public constant SPINDLE_PAYMENT_TYPEHASH =
         keccak256("SpindlePayment(bytes32 paymentId,uint256 surcharge,uint256 validAfter)");
@@ -65,6 +68,8 @@ contract BuyerVault is IBuyerVault, ReentrancyGuardTransient {
     }
 
     function _settleOne(Settlement calldata it) internal {
+        // Too little gas left for a full item: revert the batch rather than fail an honest payer for it.
+        if (gasleft() < SETTLE_ITEM_GAS + SETTLE_ITEM_GAS / 63 + 60_000) revert BatchGasTooLow();
         bytes4 pre = _precheck(it);
         if (pre != 0) {
             emit SettleFailed(it.paymentId, it.payer, pre);
@@ -72,7 +77,7 @@ contract BuyerVault is IBuyerVault, ReentrancyGuardTransient {
         }
         uint256 requested = it.used + it.surcharge;
         bytes32 witness = keccak256(abi.encode(SPINDLE_PAYMENT_TYPEHASH, it.paymentId, it.surcharge, it.validAfter));
-        try permit2.permitWitnessTransferFrom(
+        try permit2.permitWitnessTransferFrom{gas: SETTLE_ITEM_GAS}(
             it.permit,
             ISignatureTransfer.SignatureTransferDetails({to: address(this), requestedAmount: requested}),
             it.payer,

@@ -40,7 +40,7 @@ contract ClaimsTest is Test {
 
     function setUp() public {
         usdc = new MockERC20("USDC", "USDC", 6);
-        claims = new SpindleClaims(usdc, poster, guardian, CAP, DELAY);
+        claims = new SpindleClaims(usdc, poster, guardian, CAP, DELAY, 1);
         usdc.mint(address(claims), 100_000e6);
         vm.warp(1_000_000);
     }
@@ -104,7 +104,7 @@ contract ClaimsTest is Test {
     }
 
     function test_postRoot_insolventReverts() public {
-        SpindleClaims c = new SpindleClaims(usdc, poster, guardian, 1_000_000e6, DELAY);
+        SpindleClaims c = new SpindleClaims(usdc, poster, guardian, 1_000_000e6, DELAY, 1);
         usdc.mint(address(c), 1000e6);
         vm.startPrank(poster);
         vm.expectRevert(ISpindleClaims.Insolvent.selector);
@@ -245,7 +245,7 @@ contract ClaimsTest is Test {
         vm.expectRevert(ISpindleClaims.RootIsVetoed.selector);
         claims.vetoRoot(2);
         // veto of the only root rolls back to 0
-        SpindleClaims c = new SpindleClaims(usdc, poster, guardian, CAP, DELAY);
+        SpindleClaims c = new SpindleClaims(usdc, poster, guardian, CAP, DELAY, 1);
         usdc.mint(address(c), 10e6);
         vm.prank(poster);
         c.postRoot(1, bytes32(uint256(1)), 10e6);
@@ -286,7 +286,7 @@ contract ClaimsTest is Test {
         string memory json = vm.readFile("test/fixtures/merkle-vector.json");
         bytes32 root = vm.parseJsonBytes32(json, ".root");
         uint256 total = vm.parseJsonUint(json, ".totalEarned");
-        SpindleClaims c = new SpindleClaims(usdc, poster, guardian, total, DELAY);
+        SpindleClaims c = new SpindleClaims(usdc, poster, guardian, total, DELAY, 1);
         usdc.mint(address(c), total);
         vm.prank(poster);
         c.postRoot(1, root, total);

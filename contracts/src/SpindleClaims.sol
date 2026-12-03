@@ -19,6 +19,8 @@ contract SpindleClaims is ISpindleClaims, ReentrancyGuardTransient {
     address public immutable guardian;
     uint256 public immutable maxEpochIncrease;
     uint64 public immutable claimDelay;
+    /// @notice Epoch length in seconds; an epoch can't be posted before it has started.
+    uint64 public immutable epochSeconds;
 
     /// @notice Last posted, non-vetoed epoch (0 if none).
     uint64 public lastEpoch;
@@ -31,21 +33,32 @@ contract SpindleClaims is ISpindleClaims, ReentrancyGuardTransient {
     /// @dev All epochs ever posted, ascending (vetoed ones remain; they are skipped on walks).
     uint64[] public postedEpochs;
 
-    constructor(IERC20 usdc_, address poster_, address guardian_, uint256 maxEpochIncrease_, uint64 claimDelay_) {
+    constructor(
+        IERC20 usdc_,
+        address poster_,
+        address guardian_,
+        uint256 maxEpochIncrease_,
+        uint64 claimDelay_,
+        uint64 epochSeconds_
+    ) {
+        if (epochSeconds_ == 0) revert ZeroEpochSeconds();
         usdc = usdc_;
         poster = poster_;
         guardian = guardian_;
         maxEpochIncrease = maxEpochIncrease_;
         claimDelay = claimDelay_;
+        epochSeconds = epochSeconds_;
     }
 
     /// @notice Post a new cumulative root. Poster only.
-    /// @param epoch Strictly greater than `lastEpoch` (gaps allowed).
+    /// @param epoch Strictly greater than every posted epoch (gaps allowed) and not in the future:
+    ///        at most `block.timestamp / epochSeconds`, so one bad root can't block every later epoch.
     /// @param root Merkle root of (owner, cumulative) leaves.
     /// @param totalEarned Sum of all cumulative amounts; bounded by cap and solvency.
     function postRoot(uint64 epoch, bytes32 root, uint256 totalEarned) external {
         if (msg.sender != poster) revert NotPoster();
         if (epoch <= maxPostedEpoch) revert EpochNotIncreasing();
+        if (epoch > block.timestamp / epochSeconds) revert EpochInFuture();
         if (root == bytes32(0)) revert ZeroRoot();
 
         uint256 prevTotal = lastEpoch == 0 ? 0 : roots[lastEpoch].totalEarned;
