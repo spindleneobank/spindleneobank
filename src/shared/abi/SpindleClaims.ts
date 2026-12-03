@@ -19,6 +19,11 @@ export const spindleClaimsAbi = [
         internalType: 'address',
       },
       {
+        name: 'cosigner_',
+        type: 'address',
+        internalType: 'address',
+      },
+      {
         name: 'maxEpochIncrease_',
         type: 'uint256',
         internalType: 'uint256',
@@ -35,6 +40,19 @@ export const spindleClaimsAbi = [
       },
     ],
     stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    name: 'ROOT_APPROVAL_TYPEHASH',
+    inputs: [],
+    outputs: [
+      {
+        name: '',
+        type: 'bytes32',
+        internalType: 'bytes32',
+      },
+    ],
+    stateMutability: 'view',
   },
   {
     type: 'function',
@@ -116,6 +134,62 @@ export const spindleClaimsAbi = [
         name: '',
         type: 'uint256',
         internalType: 'uint256',
+      },
+    ],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    name: 'cosigner',
+    inputs: [],
+    outputs: [
+      {
+        name: '',
+        type: 'address',
+        internalType: 'address',
+      },
+    ],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    name: 'eip712Domain',
+    inputs: [],
+    outputs: [
+      {
+        name: 'fields',
+        type: 'bytes1',
+        internalType: 'bytes1',
+      },
+      {
+        name: 'name',
+        type: 'string',
+        internalType: 'string',
+      },
+      {
+        name: 'version',
+        type: 'string',
+        internalType: 'string',
+      },
+      {
+        name: 'chainId',
+        type: 'uint256',
+        internalType: 'uint256',
+      },
+      {
+        name: 'verifyingContract',
+        type: 'address',
+        internalType: 'address',
+      },
+      {
+        name: 'salt',
+        type: 'bytes32',
+        internalType: 'bytes32',
+      },
+      {
+        name: 'extensions',
+        type: 'uint256[]',
+        internalType: 'uint256[]',
       },
     ],
     stateMutability: 'view',
@@ -217,6 +291,11 @@ export const spindleClaimsAbi = [
         type: 'uint256',
         internalType: 'uint256',
       },
+      {
+        name: 'cosignature',
+        type: 'bytes',
+        internalType: 'bytes',
+      },
     ],
     outputs: [],
     stateMutability: 'nonpayable',
@@ -262,6 +341,35 @@ export const spindleClaimsAbi = [
         name: '',
         type: 'address',
         internalType: 'address',
+      },
+    ],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    name: 'rootApprovalDigest',
+    inputs: [
+      {
+        name: 'epoch',
+        type: 'uint64',
+        internalType: 'uint64',
+      },
+      {
+        name: 'root',
+        type: 'bytes32',
+        internalType: 'bytes32',
+      },
+      {
+        name: 'totalEarned',
+        type: 'uint256',
+        internalType: 'uint256',
+      },
+    ],
+    outputs: [
+      {
+        name: '',
+        type: 'bytes32',
+        internalType: 'bytes32',
       },
     ],
     stateMutability: 'view',
@@ -372,6 +480,12 @@ export const spindleClaimsAbi = [
   },
   {
     type: 'event',
+    name: 'EIP712DomainChanged',
+    inputs: [],
+    anonymous: false,
+  },
+  {
+    type: 'event',
     name: 'RootPosted',
     inputs: [
       {
@@ -410,6 +524,11 @@ export const spindleClaimsAbi = [
   },
   {
     type: 'error',
+    name: 'BadCosignature',
+    inputs: [],
+  },
+  {
+    type: 'error',
     name: 'BadProof',
     inputs: [],
   },
@@ -436,6 +555,16 @@ export const spindleClaimsAbi = [
   {
     type: 'error',
     name: 'Insolvent',
+    inputs: [],
+  },
+  {
+    type: 'error',
+    name: 'InvalidCosigner',
+    inputs: [],
+  },
+  {
+    type: 'error',
+    name: 'InvalidShortString',
     inputs: [],
   },
   {
@@ -471,6 +600,17 @@ export const spindleClaimsAbi = [
         name: 'token',
         type: 'address',
         internalType: 'address',
+      },
+    ],
+  },
+  {
+    type: 'error',
+    name: 'StringTooLong',
+    inputs: [
+      {
+        name: 'str',
+        type: 'string',
+        internalType: 'string',
       },
     ],
   },

@@ -33,6 +33,32 @@ export const buyerVaultAbi = [
   },
   {
     type: 'function',
+    name: 'ITEM_GAS_MARGIN',
+    inputs: [],
+    outputs: [
+      {
+        name: '',
+        type: 'uint256',
+        internalType: 'uint256',
+      },
+    ],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    name: 'MAX_SIGNATURE_BYTES',
+    inputs: [],
+    outputs: [
+      {
+        name: '',
+        type: 'uint256',
+        internalType: 'uint256',
+      },
+    ],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
     name: 'PROVIDER_BPS',
     inputs: [],
     outputs: [
@@ -322,6 +348,19 @@ export const buyerVaultAbi = [
   },
   {
     type: 'event',
+    name: 'SettleStopped',
+    inputs: [
+      {
+        name: 'nextIndex',
+        type: 'uint256',
+        indexed: false,
+        internalType: 'uint256',
+      },
+    ],
+    anonymous: false,
+  },
+  {
+    type: 'event',
     name: 'Settled',
     inputs: [
       {
@@ -358,11 +397,6 @@ export const buyerVaultAbi = [
   },
   {
     type: 'error',
-    name: 'BatchGasTooLow',
-    inputs: [],
-  },
-  {
-    type: 'error',
     name: 'NotSettler',
     inputs: [],
   },
@@ -386,6 +420,11 @@ export const buyerVaultAbi = [
         internalType: 'address',
       },
     ],
+  },
+  {
+    type: 'error',
+    name: 'SignatureTooLong',
+    inputs: [],
   },
   {
     type: 'error',
