@@ -1,0 +1,3 @@
+# Same supply-chain delay as the backend: three days, in seconds.
+[install]
+minimumReleaseAge = 259200
