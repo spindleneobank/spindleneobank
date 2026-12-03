@@ -58,7 +58,7 @@ export async function runShadowCheck(check: ShadowCheck): Promise<HouseVerdict['
       model: check.model,
       minCosine: check.kind === 'chat' ? compareSettings.chatCosineMin : EMBEDDING_COSINE_MIN,
     },
-    observed: { cosine: result.cosine, houseSelf: result.houseSelf },
+    observed: { cosine: result.cosine, houseSelf: result.houseSelf, tailCosine: result.tailCosine },
     pass: result.verdict === 'match',
     final: shadowSettings.enforce,
   });

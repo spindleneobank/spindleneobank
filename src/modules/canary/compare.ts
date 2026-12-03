@@ -37,10 +37,27 @@ export const compareSettings = {
   /** Minimum cosine between a node's chat answer and the house's. */
   chatCosineMin: config.SHADOW_CHAT_COSINE_MIN,
   embedModel: config.SHADOW_EMBED_MODEL,
-  /** House replays are capped: it is a small CPU node, and a prefix is enough to compare. */
+  /** House replays are capped: it is a small CPU node. The node's answer past that is judged by `tailCosineMin`. */
   houseMaxTokens: 256,
   maxChars: 4000,
+  /**
+   * The node's answer past the judged prefix is billed too, so a window of it, at a random offset, must still be
+   * about what the house answered (L-5). Looser than `chatCosineMin`: a later part of an honest answer moves on
+   * from its opening, but padding is off topic. Calibrate on real mismatches with SHADOW_ENFORCE off.
+   */
+  tailCosineMin: 0.5,
+  /** A tail shorter than this (about 50 tokens) is not judged: too short to embed reliably. */
+  minTailChars: 200,
 };
+
+/** A window of `nodeText` past the first `judged` chars, at a random offset; null when the tail is too short. */
+export function tailWindow(nodeText: string, judged: number): string | null {
+  const tail = nodeText.slice(judged);
+  if (tail.trim().length < compareSettings.minTailChars) return null;
+  const len = Math.min(judged, tail.length);
+  const start = Math.floor(canaryDeps.random() * (tail.length - len + 1));
+  return tail.slice(start, start + len);
+}
 
 export function cosine(a: readonly number[], b: readonly number[]): number {
   if (a.length === 0 || a.length !== b.length) return 0;
@@ -125,7 +142,7 @@ async function houseChat(
 }
 
 export type HouseVerdict =
-  | { verdict: 'match' | 'mismatch'; cosine: number; houseSelf: number }
+  | { verdict: 'match' | 'mismatch'; cosine: number; houseSelf: number; tailCosine?: number }
   | { verdict: 'inconclusive'; reason: string };
 
 /** Replays `body` on the house node and compares the answer with `nodeText`. Never throws. */
@@ -147,13 +164,24 @@ export async function compareChatWithHouse(
     const limit = Math.min(Math.max(first.length, second.length), compareSettings.maxChars);
     const answer = nodeText.slice(0, limit);
     if (!answer.trim()) return { verdict: 'mismatch', cosine: 0, houseSelf: 1 };
-    const v = await houseEmbed(embedder, [first.slice(0, limit), second.slice(0, limit), answer]);
+    // the rest of the answer is billed as well: judge a random window of it, so padding past the prefix fails
+    const tail = tailWindow(nodeText, limit);
+    const v = await houseEmbed(embedder, [
+      first.slice(0, limit),
+      second.slice(0, limit),
+      answer,
+      ...(tail ? [tail] : []),
+    ]);
     if (!v) return inconclusive('house node could not embed');
-    const [a, b, n] = v as [number[], number[], number[]];
+    const [a, b, n, t] = v as [number[], number[], number[], number[] | undefined];
     const houseSelf = cosine(a, b);
     if (houseSelf < compareSettings.chatCosineMin) return inconclusive('prompt too open to judge');
     const c = Math.max(cosine(a, n), cosine(b, n));
-    return { verdict: c >= compareSettings.chatCosineMin ? 'match' : 'mismatch', cosine: c, houseSelf };
+    if (!t)
+      return { verdict: c >= compareSettings.chatCosineMin ? 'match' : 'mismatch', cosine: c, houseSelf };
+    const tailCosine = Math.max(cosine(a, t), cosine(b, t));
+    const ok = c >= compareSettings.chatCosineMin && tailCosine >= compareSettings.tailCosineMin;
+    return { verdict: ok ? 'match' : 'mismatch', cosine: c, houseSelf, tailCosine };
   } catch (err) {
     logger.info({ err: String(err), model: model.id }, 'house comparison did not complete');
     return inconclusive('house node unavailable');

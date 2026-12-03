@@ -74,6 +74,35 @@ describe('compareChatWithHouse', () => {
     houseAnswers = ['house a', 'house b'];
     expect((await compareChatWithHouse(CHAT, body, '  ')).verdict).toBe('mismatch');
   });
+  describe('L-5: the answer past the judged prefix', () => {
+    const minTail = compareSettings.minTailChars;
+    beforeEach(() => {
+      compareSettings.minTailChars = 10;
+      canaryDeps.random = () => 0.5;
+      // the judged prefix is as long as the house answers (7 chars)
+      vectors['honest!'] = [0.98, 0.15, 0];
+      vectors['more on'] = [0.9, 0.2, 0.1];
+    });
+    afterEach(() => {
+      compareSettings.minTailChars = minTail;
+    });
+    test('padding after an honest prefix mismatches', async () => {
+      const r = await compareChatWithHouse(CHAT, body, `honest!${'zq9#'.repeat(50)}`);
+      expect(r.verdict).toBe('mismatch');
+      expect(r.verdict !== 'inconclusive' && r.cosine).toBeGreaterThan(compareSettings.chatCosineMin);
+      expect(r.verdict !== 'inconclusive' && r.tailCosine).toBe(0);
+    });
+    test('an honest long answer still matches', async () => {
+      const r = await compareChatWithHouse(CHAT, body, `honest!${'more on'.repeat(3)}`);
+      expect(r).toMatchObject({ verdict: 'match' });
+      expect(r.verdict !== 'inconclusive' && r.tailCosine).toBeGreaterThan(compareSettings.tailCosineMin);
+    });
+    test('a tail too short to embed is not judged', async () => {
+      const r = await compareChatWithHouse(CHAT, body, 'honest!zq9');
+      expect(r).toMatchObject({ verdict: 'match' });
+      expect(r.verdict !== 'inconclusive' && r.tailCosine).toBeUndefined();
+    });
+  });
   test('when two honest runs disagree the prompt is too open to judge', async () => {
     vectors['house b'] = [0, 1, 0];
     expect(await compareChatWithHouse(CHAT, body, 'garbage')).toEqual({
