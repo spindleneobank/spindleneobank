@@ -493,7 +493,7 @@ export const POSTS: Post[] = [
       },
       {
         t: 'p',
-        text: 'The Spindle design links a node key to an ERC-8004 identity owned by an operator wallet. Registration records GPU class and confidential-compute capability. The identity gives the scheduler and receipt verifier a consistent reference for the node that served a job.',
+        text: 'The Spindle registry binds a node key to its operator wallet. Linking an ERC-8004 identity owned by that wallet is optional and is off on Elysium for now. Registration records GPU class and confidential-compute capability. The registry entry gives the scheduler and receipt verifier a consistent reference for the node that served a job.',
       },
       {
         t: 'img',
@@ -602,7 +602,7 @@ export const POSTS: Post[] = [
       },
       {
         t: 'p',
-        text: 'The buyer payment design supports a USDC API balance or per-call x402 settlement. The scheduler sends accepted jobs to suitable nodes, and metering records verified work in USDC. Production access details and launch information are not represented by this illustrative website.',
+        text: 'The buyer payment design supports a USDC API balance or per-call x402 settlement. The scheduler sends accepted jobs to suitable nodes, and metering records verified work in USDC. The API is live on Elysium mainnet; the examples in this note are illustrative.',
       },
       {
         t: 'h4',

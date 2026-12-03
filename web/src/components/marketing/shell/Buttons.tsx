@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { LiquidMetal } from '../motion/LiquidMetal';
 import { useBreakpoint } from '../motion/useBreakpoint';
+import { EXTERNAL } from './nav-data';
 
 function Roll({ children }: { children: ReactNode }) {
   return (
@@ -55,8 +56,16 @@ export function ButtonSecondary({
   children: ReactNode;
   className?: string;
 }) {
+  const cls = `sx-sbtn sx-btn-lg ${className}`;
+  // An absolute URL leaves the site: a plain anchor that opens in a new tab.
+  if (/^https?:\/\//.test(to))
+    return (
+      <a href={to} className={cls} {...EXTERNAL}>
+        <Roll>{children}</Roll>
+      </a>
+    );
   return (
-    <Link to={to} className={`sx-sbtn sx-btn-lg ${className}`}>
+    <Link to={to} className={cls}>
       <Roll>{children}</Roll>
     </Link>
   );

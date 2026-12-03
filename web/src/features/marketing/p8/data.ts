@@ -12,6 +12,8 @@ export type ArchComponent = {
   category: string;
   records: string;
   flow: string;
+  /** Optional external link shown under the facts, e.g. the public repository. */
+  link?: { href: string; label: string };
 };
 
 export const ARCH_COMPONENTS: ArchComponent[] = [
@@ -22,7 +24,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     lead: 'The node registry links node keys, GPU class and owner wallet on Elysium.',
     indexLead: 'The node registry links node keys, GPU class and owner wallet on Elysium.',
     dataFlow:
-      'A node registers a key hash, GPU class, confidential-compute capability and attestation reference. The owner is a wallet address, with an ERC-8004 identity linked to the node.',
+      'A node registers a key hash, GPU class, confidential-compute capability and attestation reference. The owner is a wallet address. Linking an ERC-8004 identity is optional and is off on Elysium for now.',
     boundary:
       'Stake and reputation support routing and accountability. Registration is not a guarantee of work, utilization or earnings.',
     fits: 'The Docker node agent benchmarks hardware and builds the registration request for the owner’s wallet.',
@@ -58,7 +60,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     dataFlow:
       'Signed receipts feed metering, which applies the rate card to verified work. The resulting USDC earning events link an owner, node and job to the cumulative entitlement used for claims.',
     boundary:
-      'Receipts evidence work execution and metering; they do not prove that an AI output was correct. The ledger is a component of the specification, not a live balance on this preview.',
+      'Receipts evidence work execution and metering; they do not prove that an AI output was correct. The ledger is a component of the specification, not a live balance on this page.',
     fits: 'A verified receipt enters metering. The epoch builder gathers cumulative earnings and publishes the hourly Merkle root.',
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
@@ -121,17 +123,19 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     slug: 'source-code',
     icon: 'github',
     title: 'GitHub',
-    lead: 'Source and developer community details are coming soon. Explore the architecture preview.',
-    indexLead: 'Source and developer community details are coming soon. Explore the architecture preview.',
+    lead: 'The source is public on GitHub under the MIT license: backend, contracts, node agent and web app.',
+    indexLead:
+      'The source is public on GitHub under the MIT license: backend, contracts, node agent and web app.',
     dataFlow:
-      'GitHub access and repository links are coming soon. This page describes the planned developer-facing architecture rather than a connected GitHub integration or a published repository.',
-    boundary: 'This preview does not connect to your GitHub account, read repositories or create issues.',
-    fits: 'Use the dashboard and field notes to explore the specification. Repository access details will be published separately.',
+      'The public GitHub repository holds the API, the contracts deployed on Elysium, the node agent and this website. The deployed contracts were built from public commit 5bc065f.',
+    boundary: 'This website does not connect to your GitHub account, read repositories or create issues.',
+    fits: 'Read the code, check the deployed contracts with the repository’s verify script, and report security issues privately through GitHub.',
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
     category: 'Developer tools',
-    records: 'Coming soon',
-    flow: 'Specification',
+    records: 'Public, MIT license',
+    flow: 'Source code',
+    link: { href: 'https://github.com/spindleneobank/spindleneobank', label: 'View on GitHub' },
   },
   {
     slug: 'epoch-builder',
@@ -193,7 +197,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     dataFlow:
       'The card step spends claimed USDC on-chain before issuance. An idempotent claim ID ties the provider request to delivery, and the design returns USDC entitlement after issuance failure.',
     boundary:
-      'Card regions, limits and any verification requirements belong to the third-party program. Production availability is not implied by this preview.',
+      'Card regions, limits and any verification requirements belong to the third-party program. Availability is not implied by this page.',
     fits: 'The owner chooses a card route, signs the request and follows the intended in-app delivery status.',
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
@@ -229,21 +233,21 @@ export type LegalDoc = {
 
 export const LEGAL_DOCS: Record<string, LegalDoc> = {
   'privacy-policy': {
-    pill: 'Preview notice',
+    pill: 'Interim notice',
     title: 'Privacy Policy',
-    date: 'Preview notice • October 14, 2026',
+    date: 'Interim notice • December 3, 2026',
     sections: [
       {
         heading: 'Information in the design',
-        body: 'The Spindle specification describes node keys, GPU capability, signed work receipts, earnings records and claim status. This website uses illustrative interface records to explain that design. It does not display a live personal account, earnings ledger or completed payout history.',
+        body: 'The Spindle specification describes node keys, GPU capability, signed work receipts, earnings records and claim status. This website uses illustrative interface records to explain that design. Unless you connect a wallet to the dashboard, it does not display a personal account, earnings ledger or payout history.',
       },
       {
-        heading: 'Preview interactions',
-        body: 'Interactions in this preview explain the intended product flow. The technical documents do not establish a complete production website data inventory, analytics policy or retention schedule. Those details should be stated in the policy for the actual live service.',
+        heading: 'Site interactions',
+        body: 'Interactions on the marketing pages explain the product flow. A complete data inventory, analytics policy and retention schedule for the live service have not been published yet; they will be stated in the full privacy policy.',
       },
       {
         heading: 'Your choices',
-        body: 'You can explore this preview without registering a live GPU node or submitting a payout transaction. Community channels are on Telegram and X. Browser controls can manage local site storage and embedded media behavior.',
+        body: 'You can explore the marketing pages without registering a node or submitting a transaction. Community channels are on Telegram and X. Browser controls can manage local site storage and embedded media behavior.',
       },
       {
         heading: 'Compute privacy boundaries',
@@ -251,11 +255,11 @@ export const LEGAL_DOCS: Record<string, LegalDoc> = {
       },
       {
         heading: 'Third-party payout programs',
-        body: 'The payout design includes a third-party virtual card program and Robinhood stock tokens. Their availability, regions, eligibility and program conditions apply independently of this website preview. No affiliation or completed production integration is implied.',
+        body: 'The payout design includes a third-party virtual card program and Robinhood stock tokens. Their availability, regions, eligibility and program conditions apply independently of this website. No affiliation or completed production integration is implied.',
       },
       {
         heading: 'Future policy publication',
-        body: 'A finalized privacy policy must describe the actual production service, its data practices and the applicable rights process. This page is a preview notice based on technical design material, not a claim that those production arrangements are complete.',
+        body: 'A finalized privacy policy must describe the live service, its data practices and the applicable rights process. This page is an interim notice based on technical design material, not a claim that those arrangements are complete.',
       },
       {
         heading: 'View verification',
@@ -265,21 +269,21 @@ export const LEGAL_DOCS: Record<string, LegalDoc> = {
     ],
   },
   'cookie-policy': {
-    pill: 'Preview notice',
+    pill: 'Interim notice',
     title: 'Cookie Policy',
-    date: 'Preview notice • October 14, 2026',
+    date: 'Interim notice • December 3, 2026',
     sections: [
       {
-        heading: 'About this preview',
-        body: 'This website is a Spindle design preview. It presents explanatory copy, illustrative UI and branded media based on the v1.1 specification. Production cookie settings and a complete cookie policy will be published with the applicable live service.',
+        heading: 'About this site',
+        body: 'This website presents Spindle’s design, illustrative interface and branded media, and hosts the live dashboard. A complete cookie policy has not been published yet; this interim notice describes what the site does today.',
       },
       {
         heading: 'Current website features',
-        body: 'The visible preview includes navigation, animation and local interface controls. Community links open Spindle’s Telegram, X and GitHub pages, which have their own terms and privacy policies. It does not provide a production node account, live claims or a working payout program.',
+        body: 'The marketing pages include navigation, animation and local interface controls. Community links open Spindle’s Telegram, X and GitHub pages, which have their own terms and privacy policies. The dashboard uses a session cookie after you sign in with a wallet.',
       },
       {
         heading: 'Site storage',
-        body: 'Cookie and storage behavior can depend on the website host and embedded media. This notice does not assert a completed analytics or consent implementation. Review the site’s current browser storage controls when evaluating the preview.',
+        body: 'Cookie and storage behavior can depend on the website host and embedded media. This notice does not assert a completed analytics or consent implementation. Review the site’s current browser storage controls.',
       },
       {
         heading: 'Browser controls',
@@ -291,38 +295,38 @@ export const LEGAL_DOCS: Record<string, LegalDoc> = {
       },
       {
         heading: 'Future policy publication',
-        body: 'Cookie practices and consent controls must reflect the actual production site. A finalized policy will accompany the applicable service rather than relying on this design-preview notice.',
+        body: 'Cookie practices and consent controls must reflect the live site. A finalized policy will replace this interim notice.',
       },
     ],
   },
   'terms-conditions': {
-    pill: 'Preview terms notice',
+    pill: 'Interim terms notice',
     title: 'Terms & Conditions',
-    date: 'Preview notice • October 14, 2026',
+    date: 'Interim notice • December 3, 2026',
     sections: [
       {
-        heading: 'About this specification preview',
-        body: 'This website presents Spindle’s v1.1 compute-network specification and illustrative interface flows. It is a product design preview. It does not provide live GPU registration, buyer-funded jobs, wallet transactions or issued cards.',
+        heading: 'About this site and service',
+        body: 'Spindle is an early product, live on Elysium mainnet. The dashboard and the public API are live: wallet sign-in, USDC API payments (including per-call x402), node registration and claims run on-chain, and you approve each transaction in your wallet. The marketing pages explain the design and contain illustrative demonstrations that never sign or send anything.',
       },
       {
-        heading: 'Available preview features',
-        body: 'You can browse the explanatory pages and interact with local interface demonstrations. Actions labelled coming soon do not create an account, join a community or submit a transaction. Production access details will be published separately.',
+        heading: 'Illustrative demonstrations',
+        body: 'You can browse the explanatory pages and interact with local interface demonstrations, including the sample dashboard. They use example data and do not create an account, sign a message or submit a transaction. Wallet signatures and transactions happen only in the dashboard, after you connect a wallet and approve them.',
       },
       {
-        heading: 'Wallet and node design',
-        body: 'The intended product uses node keys and wallet signatures. Wallet signatures, node registration and payout authorizations belong to the production design and are not performed by the illustrative controls on this site.',
+        heading: 'Wallets and nodes',
+        body: 'The product uses node keys and wallet signatures. Wallet signatures, node registration and claim or funding transactions belong to the dashboard and the node agent, and you approve each one in your wallet. The illustrative controls on the marketing pages never perform them.',
       },
       {
-        heading: 'Specification changes',
-        body: 'The specification includes staged build lanes and may change before production. The availability of a particular compute lane or payout route depends on implementation, eligible hardware, liquidity and third-party program conditions.',
+        heading: 'Early product',
+        body: 'Spindle is early and may change. The contracts and code have had internal reviews only, with no outside audit. The availability of a particular compute lane or payout step depends on implementation, eligible hardware, liquidity and third-party program conditions. The sealed lane is in testing and staking is not deployed.',
       },
       {
         heading: 'Known design limits',
         body: 'Earnings depend on buyer demand and verified completed work. Open-lane compute is not confidential. Stock Tokens have issuer eligibility conditions and no shareholder rights. Card regions, limits and verification requirements are set by their program.',
       },
       {
-        heading: 'Production terms',
-        body: 'Production service terms and applicable policies must be provided for the actual live service. This preview explains the architecture and its limits without promising production availability.',
+        heading: 'Service terms',
+        body: 'Full service terms for the dashboard and API have not been published yet. This interim notice explains the product and its limits; it does not promise availability, uptime or earnings.',
       },
     ],
   },

@@ -27,7 +27,7 @@ export const COMPONENTS: Component[] = [
     records: 'Spec preview',
     flow: 'Specification',
     dataFlow:
-      'A node registers a key hash, GPU class, confidential-compute capability and attestation reference from its owner wallet, with an ERC-8004 identity linked to the node. Registration is required before a node can serve.',
+      'A node registers a key hash, GPU class, confidential-compute capability and attestation reference from its owner wallet. Linking an ERC-8004 identity is optional and is off on Elysium for now. Registration is required before a node can serve.',
     boundary:
       'Staking is optional. A node that holds the stake minimum for its GPU class joins a routing priority tier; unstaked nodes can still serve. Registration is not a guarantee of work, utilization or earnings. The registry contracts have no owner and no admin setters.',
     fits: 'The Docker node agent benchmarks hardware and builds the registration request for the owner’s wallet to sign.',
@@ -118,14 +118,14 @@ export const COMPONENTS: Component[] = [
     oldSlug: 'github',
     icon: 'github',
     title: 'Source code',
-    lead: 'Source and developer community details are coming soon.',
+    lead: 'The source is public at https://github.com/spindleneobank/spindleneobank under the MIT license.',
     category: 'Developer tools',
-    records: 'Coming soon',
-    flow: 'Specification',
+    records: 'Public, MIT license',
+    flow: 'Source code',
     dataFlow:
-      'Repository access is coming soon. This page describes the planned developer-facing material rather than a published repository.',
+      'The public GitHub repository holds the API, the contracts deployed on Elysium, the node agent and this website. The deployed contracts were built from public commit 5bc065f.',
     boundary: 'This website does not connect to your GitHub account, read repositories or create issues.',
-    fits: 'Use the dashboard and field notes to explore the design. Repository access details will be published separately.',
+    fits: 'Read the code, check the deployed contracts with the repository’s verify script, and report security issues privately through GitHub.',
     lifecycle: LIFECYCLE,
   },
   {

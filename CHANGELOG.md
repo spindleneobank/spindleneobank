@@ -1,6 +1,6 @@
 # Changelog
 
-Pre-launch, so entries follow audits rather than releases. Reports are in the separate `docs/` repository under `testing/audit/`.
+Live on Elysium mainnet (early) and not externally audited. Entries follow internal, AI-assisted security reviews rather than releases; the review reports are kept in the maintainers' private operations repository.
 
 ## Move to Elysium (2026-12)
 
@@ -10,7 +10,7 @@ Pre-launch, so entries follow audits rather than releases. Reports are in the se
 - ERC-8004 identity linking is off on Elysium: the registry is not deployed there.
 - Card funding uses Relay from Elysium USDC. Old Robinhood Chain contracts are wound down.
 
-## audit-fixes-2 (2026-11-05)
+## Internal review fixes, round 2 (2026-11-05)
 
 **Security**
 - x402 credit counts real use, so idle sessions can't lock buyers out. New wallets start at $0.05 and grow by 10% of what they settle, one IP or IPv6 /64 can bring 5 a day, and they settle within about a minute.
@@ -31,7 +31,7 @@ Pre-launch, so entries follow audits rather than releases. Reports are in the se
 **Tests**
 - Route-wide auth sweep, property tests on the money maths, and contract mutation testing.
 
-## audit-fixes (2026-11-04)
+## Internal review fixes, round 1 (2026-11-04)
 
 - Private canary corpus and shadow re-execution, stake-backed class pricing, gateway-measured speed, pool pinning with a TWAP bound, stepped epoch posting, and per-job output and request size limits.
 - Buyer reports and an admin ban that withholds unposted earnings.

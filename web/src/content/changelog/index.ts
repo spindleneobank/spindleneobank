@@ -73,7 +73,7 @@ export const RELEASES: Release[] = [
       'Docker node agent and GPU benchmark',
       'Confidential-compute capability detection',
       'Wallet-signed node registration',
-      'Bonded ERC-8004 node identity',
+      'Optional ERC-8004 identity (off on Elysium)',
       'Stake and reputation in routing design',
     ],
   },

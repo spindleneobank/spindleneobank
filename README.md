@@ -25,6 +25,9 @@ committed on-chain each epoch, and providers claim their earnings from an owner-
 - **On-chain settlement**: buyer payments are split on arrival, epoch roots are posted under a guardian veto
   window, and providers claim USDC with a Merkle proof. No contract is upgradeable, owned or pausable.
 
+**Status**: live on Elysium mainnet and early. The contracts and code have had internal reviews only, no outside
+audit.
+
 ## Links
 
 | Channel  | URL                                                                                          |
@@ -37,9 +40,11 @@ committed on-chain each epoch, and providers claim their earnings from an owner-
 
 ## Deployed contracts
 
-Elysium (chain ID `99901`, gas in HYPE), deployed at block `15591778` from commit `5f6a7ca`. The full record,
-including constructor arguments, is in [`contracts/deployments/99901.json`](contracts/deployments/99901.json). Each
-address links to the Elysium explorer, where the contract source is verified.
+Elysium (chain ID `99901`, gas in HYPE), deployed at block `15591778` from source identical to public commit
+[`5bc065f`](https://github.com/spindleneobank/spindleneobank/commit/5bc065f) (git tree `6876589`). The full record,
+including constructor arguments, is in [`contracts/deployments/99901.json`](contracts/deployments/99901.json); its
+`commit` field is the hash in the private development repository, and its `tree` field is the same tree as the public
+commit. Each address links to the Elysium explorer, where the contract source is verified.
 
 | Contract          | Address                                                                                                                        | Role                                                                                     |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
@@ -49,7 +54,9 @@ address links to the Elysium explorer, where the contract source is verified.
 
 `SpindleStaking` ($SPDL staking per node) is in this repository but is not deployed yet.
 
-**Parameters**: claim delay 1 hour; maximum increase per epoch root 5,000 USDC.
+**Parameters**: claim delay 1 hour; maximum increase per epoch root 5,000 USDC. That cap applies to the total the
+poster reports, not to the individual payouts in the Merkle tree, so the guardian's veto during the claim delay is
+what stops a bad root (see [`SECURITY.md`](SECURITY.md#privileged-roles)).
 
 **Role holders** (guardian, keeper, treasury) are fixed at deploy and listed in the deployment record (what each
 role can and can't do is in [`SECURITY.md`](SECURITY.md#privileged-roles)).

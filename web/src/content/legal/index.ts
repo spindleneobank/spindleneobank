@@ -3,18 +3,18 @@ export type LegalDoc = {
   title: string;
   eyebrow: string;
   date: string;
-  /** Sections flagged for legal review before launch. */
+  /** Sections flagged for legal review before the full terms are published. */
   review: boolean;
   sections: { heading: string; body: string }[];
 };
 
-const DATE = 'Preview notice • October 14, 2026';
+const DATE = 'Interim notice • December 3, 2026';
 
 export const LEGAL: LegalDoc[] = [
   {
     slug: 'privacy-policy',
     title: 'Privacy Policy',
-    eyebrow: 'Preview notice',
+    eyebrow: 'Interim notice',
     date: DATE,
     review: true,
     sections: [
@@ -23,8 +23,8 @@ export const LEGAL: LegalDoc[] = [
         body: 'The Spindle design describes node keys, GPU capability, signed work receipts, earnings records and claim status. This website uses illustrative interface records to explain that design. Unless you connect a wallet to the dashboard, it does not display a personal account, earnings ledger or payout history.',
       },
       {
-        heading: 'Preview interactions',
-        body: 'Interactions on the marketing pages explain the intended product flow. The technical documents do not establish a complete production website data inventory, analytics policy or retention schedule. Those details should be stated in the policy for the live service.',
+        heading: 'Site interactions',
+        body: 'Interactions on the marketing pages explain the product flow. A complete data inventory, analytics policy and retention schedule for the live service have not been published yet; they will be stated in the full privacy policy.',
       },
       {
         heading: 'Your choices',
@@ -40,20 +40,20 @@ export const LEGAL: LegalDoc[] = [
       },
       {
         heading: 'Future policy publication',
-        body: 'A finalized privacy policy must describe the actual production service, its data practices and the applicable rights process. This page is a preview notice based on technical design material, not a claim that those production arrangements are complete.',
+        body: 'A finalized privacy policy must describe the live service, its data practices and the applicable rights process. This page is an interim notice based on technical design material, not a claim that those arrangements are complete.',
       },
     ],
   },
   {
     slug: 'cookie-policy',
     title: 'Cookie Policy',
-    eyebrow: 'Preview notice',
+    eyebrow: 'Interim notice',
     date: DATE,
     review: true,
     sections: [
       {
         heading: 'About this site',
-        body: 'This website presents Spindle’s design, illustrative interface and branded media. Production cookie settings and a complete cookie policy will be published with the applicable live service.',
+        body: 'This website presents Spindle’s design, illustrative interface and branded media, and hosts the live dashboard. A complete cookie policy has not been published yet; this interim notice describes what the site does today.',
       },
       {
         heading: 'Current website features',
@@ -61,7 +61,7 @@ export const LEGAL: LegalDoc[] = [
       },
       {
         heading: 'Site storage',
-        body: 'Cookie and storage behavior can depend on the website host and embedded media. This notice does not assert a completed analytics or consent implementation. Review the site’s current browser storage controls when evaluating the preview.',
+        body: 'Cookie and storage behavior can depend on the website host and embedded media. This notice does not assert a completed analytics or consent implementation. Review the site’s current browser storage controls.',
       },
       {
         heading: 'Browser controls',
@@ -73,40 +73,40 @@ export const LEGAL: LegalDoc[] = [
       },
       {
         heading: 'Future policy publication',
-        body: 'Cookie practices and consent controls must reflect the actual production site. A finalized policy will accompany the applicable service rather than relying on this preview notice.',
+        body: 'Cookie practices and consent controls must reflect the live site. A finalized policy will replace this interim notice.',
       },
     ],
   },
   {
     slug: 'terms-conditions',
     title: 'Terms & Conditions',
-    eyebrow: 'Preview terms notice',
+    eyebrow: 'Interim terms notice',
     date: DATE,
     review: true,
     sections: [
       {
-        heading: 'About this preview',
-        body: 'This website presents Spindle’s compute-network design and illustrative interface flows. It is a product preview. It does not by itself provide GPU registration, buyer-funded jobs, wallet transactions or issued cards.',
+        heading: 'About this site and service',
+        body: 'Spindle is an early product, live on Elysium mainnet. The dashboard and the public API are live: wallet sign-in, USDC API payments (including per-call x402), node registration and claims run on-chain, and you approve each transaction in your wallet. The marketing pages explain the design and contain illustrative demonstrations that never sign or send anything.',
       },
       {
-        heading: 'Available preview features',
-        body: 'You can browse the explanatory pages and interact with local interface demonstrations. Actions labelled coming soon do not create an account, join a community or submit a transaction. Production access details will be published separately.',
+        heading: 'Illustrative demonstrations',
+        body: 'You can browse the explanatory pages and interact with local interface demonstrations, including the sample dashboard. They use example data and do not create an account, sign a message or submit a transaction. Wallet signatures and transactions happen only in the dashboard, after you connect a wallet and approve them.',
       },
       {
-        heading: 'Wallet and node design',
-        body: 'The intended product uses node keys and owner wallets. Wallet signatures, node registration and claim or funding transactions belong to the dashboard and are never performed by the illustrative controls on the marketing pages.',
+        heading: 'Wallets and nodes',
+        body: 'The product uses node keys and wallet signatures. Wallet signatures, node registration and claim or funding transactions belong to the dashboard and the node agent, and you approve each one in your wallet. The illustrative controls on the marketing pages never perform them.',
       },
       {
-        heading: 'Design changes',
-        body: 'The design includes staged build lanes and may change before production. The availability of a particular compute lane or payout step depends on implementation, eligible hardware, liquidity and third-party program conditions. The sealed lane is in testing.',
+        heading: 'Early product',
+        body: 'Spindle is early and may change. The contracts and code have had internal reviews only, with no outside audit. The availability of a particular compute lane or payout step depends on implementation, eligible hardware, liquidity and third-party program conditions. The sealed lane is in testing and staking is not deployed.',
       },
       {
         heading: 'Known design limits',
         body: 'Earnings depend on buyer demand and verified completed work. Open-lane compute is not confidential. Stock tokens have issuer eligibility conditions and no shareholder rights. Card regions, limits and verification requirements are set by the card program.',
       },
       {
-        heading: 'Production terms',
-        body: 'Production service terms and applicable policies must be provided for the actual live service. This preview explains the architecture and its limits without promising production availability.',
+        heading: 'Service terms',
+        body: 'Full service terms for the dashboard and API have not been published yet. This interim notice explains the product and its limits; it does not promise availability, uptime or earnings.',
       },
     ],
   },
