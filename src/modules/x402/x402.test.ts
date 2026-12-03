@@ -37,7 +37,7 @@ import { addressOverride, buildChallenge, challengeKey } from './challenge';
 import { defaultStateDeps, KEEPER_STATUS_KEY, resetGuardMemo } from './guard';
 import { x402Provider } from './provider';
 import { closeSession, createSession, openSession } from './sessions';
-import { applyReceipt, runSettle, type SettleDeps } from './settle';
+import { applyReceipt, attemptsKey, runSettle, type SettleDeps } from './settle';
 import { defaultSurchargeDeps, resetSurchargeMemo } from './surcharge';
 import { memKv } from './testing';
 import { BARRED_KEY, chainDeps, resetPayerCache } from './verify';
@@ -627,6 +627,7 @@ describe('settlement', () => {
     nonceUsed: async () => false,
     keeperBalanceWei: async () => 10n ** 17n,
     vault: () => A.vault,
+    alert: async () => false,
     ...over,
   });
   const decode = (d: Hex) => {
@@ -772,15 +773,16 @@ describe('settlement', () => {
     expect(await getRedis().sismember(BARRED_KEY, payer.address.toLowerCase())).toBe(0);
   });
 
-  test('a reverted batch is retried, then failed after 3 attempts without barring anyone', async () => {
-    await seedClosing(1);
+  test('a reverted batch with nothing else settling is put back each run, counted, and nobody is barred', async () => {
+    const [a] = await seedClosing(1);
     const reverted = (h: Hex) =>
       ({ transactionHash: h, status: 'reverted', logs: [] }) as unknown as TransactionReceipt;
     for (let i = 0; i < 3; i++) {
-      await runSettle(mkDeps({ receipt: async (h) => reverted(h) }));
+      expect(await runSettle(mkDeps({ receipt: async (h) => reverted(h) }))).toMatchObject({ requeued: 1 });
     }
     const [r] = await rows();
-    expect(r).toMatchObject({ status: 'failed', failReason: 'batch_reverted' });
+    expect(r).toMatchObject({ status: 'closing', settleTx: null });
+    expect(await getRedis().get(attemptsKey((a as X402Payment).id))).toBe('3');
     expect(await getRedis().sismember(BARRED_KEY, payer.address.toLowerCase())).toBe(0);
   });
 
