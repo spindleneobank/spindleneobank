@@ -3,6 +3,7 @@ pragma solidity ^0.8.28;
 
 import {StdInvariant} from "forge-std/StdInvariant.sol";
 import {Test} from "forge-std/Test.sol";
+import {Vm} from "forge-std/Vm.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {ISignatureTransfer} from "permit2/src/interfaces/ISignatureTransfer.sol";
 import {MockERC20} from "../../src/mocks/MockERC20.sol";
@@ -20,6 +21,8 @@ contract VaultHandler is Test, Permit2Sig {
     uint256 public sumAmounts; // deposits + settled used
     uint256 public sumFloor80; // sum floor(0.8 * amount) per deposit/settlement
     uint256 public sumSurcharge;
+    uint256 public validFailed; // valid items that failed in a short-of-gas batch (must stay 0)
+    uint256 public stopMismatch; // batches where the items before the stop did not all settle (must stay 0)
 
     constructor(MockERC20 u, BuyerVault v, address s) {
         usdc = u;
@@ -75,10 +78,57 @@ contract VaultHandler is Test, Permit2Sig {
         if (mode == 3) a[1] = it;
         vm.prank(settler);
         vault.settle(a);
-        if (ok) {
-            sumAmounts += used;
-            sumFloor80 += uint256(used) * 8000 / 10000;
-            sumSurcharge += surcharge;
+        if (ok) _count(used, surcharge);
+    }
+
+    function _count(uint256 used, uint256 surcharge) internal {
+        sumAmounts += used;
+        sumFloor80 += used * 8000 / 10000;
+        sumSurcharge += surcharge;
+    }
+
+    /// Valid items whose batch ran short of gas: an item either settles or is left untouched (SettleStopped); it
+    /// never fails for want of gas, and the stop never reverts the items before it (audit M-3b).
+    function settleShortOfGas(uint128 used, uint64 surcharge, uint8 n, uint256 gasLimit) external {
+        used = uint128(bound(used, 0, 1_000_000e6));
+        surcharge = uint64(bound(surcharge, 0, 1_000_000));
+        n = uint8(bound(n, 1, 4));
+        gasLimit = bound(gasLimit, 150_000, 3_000_000);
+        IBuyerVault.Settlement[] memory a = new IBuyerVault.Settlement[](n);
+        for (uint256 i; i < n; ++i) {
+            bytes32 id = bytes32(++nonceCtr);
+            ISignatureTransfer.PermitTransferFrom memory p = ISignatureTransfer.PermitTransferFrom({
+                permitted: ISignatureTransfer.TokenPermissions({
+                    token: address(usdc), amount: uint256(used) + surcharge
+                }),
+                nonce: nonceCtr,
+                deadline: block.timestamp + 1 hours
+            });
+            a[i] = IBuyerVault.Settlement({
+                permit: p,
+                payer: payer,
+                paymentId: id,
+                surcharge: surcharge,
+                validAfter: 0,
+                used: used,
+                signature: signWitness(payerKey, p, address(vault), id, surcharge, 0)
+            });
+        }
+        vm.recordLogs();
+        vm.prank(settler);
+        vault.settle{gas: gasLimit}(a);
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        uint256 settled;
+        uint256 stopAt = n;
+        for (uint256 i; i < logs.length; ++i) {
+            if (logs[i].emitter != address(vault)) continue;
+            if (logs[i].topics[0] == IBuyerVault.Settled.selector) ++settled;
+            if (logs[i].topics[0] == IBuyerVault.SettleFailed.selector) ++validFailed;
+            if (logs[i].topics[0] == IBuyerVault.SettleStopped.selector) stopAt = abi.decode(logs[i].data, (uint256));
+        }
+        if (settled != stopAt) ++stopMismatch;
+        for (uint256 i; i < settled; ++i) {
+            _count(used, surcharge);
         }
     }
 }
@@ -101,6 +151,11 @@ contract VaultInvariantTest is StdInvariant, Test, Permit2Sig {
 
     function invariant_vaultHoldsNothing() public view {
         assertEq(usdc.balanceOf(address(vault)), 0);
+    }
+
+    function invariant_shortOfGasNeverFailsAValidItem() public view {
+        assertEq(handler.validFailed(), 0);
+        assertEq(handler.stopMismatch(), 0);
     }
 
     function invariant_claimsGetsFloor80() public view {

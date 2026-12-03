@@ -2,11 +2,32 @@
 pragma solidity ^0.8.28;
 
 import {Test, console} from "forge-std/Test.sol";
+import {Vm} from "forge-std/Vm.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {ISignatureTransfer} from "permit2/src/interfaces/ISignatureTransfer.sol";
 import {BuyerVault} from "../../src/BuyerVault.sol";
 import {IBuyerVault} from "../../src/interfaces/IBuyerVault.sol";
 import {Permit2Sig} from "../utils/Permit2Sig.sol";
+
+/// Payer wallet that burns `burn` gas in isValidSignature and then accepts: tuned near the item cap, it is the most
+/// expensive item that still settles (Permit2 finishes, then the vault pays both USDC transfers).
+contract BurnWallet {
+    uint256 public burn;
+
+    constructor(IERC20 usdc, address permit2) {
+        usdc.approve(permit2, type(uint256).max);
+    }
+
+    function set(uint256 b) external {
+        burn = b;
+    }
+
+    function isValidSignature(bytes32, bytes calldata) external view returns (bytes4) {
+        uint256 stop = gasleft() > burn ? gasleft() - burn : 0;
+        while (gasleft() > stop) {}
+        return 0x1626ba7e;
+    }
+}
 
 /// @notice Real USDC + real Permit2 on Elysium. Measures settle gas and prints the JSON for gas/settle-gas.json.
 /// RPC: ELYSIUM_RPC_URL, default the public Elysium RPC (an archive node, so the pinned block stays readable).
@@ -64,6 +85,48 @@ contract VaultForkTest is Test, Permit2Sig {
         g = before - gasleft();
         assertEq(USDC.balanceOf(claims) - c0, n * 800_000);
         assertEq(USDC.balanceOf(address(vault)), 0);
+    }
+
+    /// ITEM_GAS_MARGIN against real USDC: the most expensive item that still settles (wallet near the cap, a
+    /// MAX_SIGNATURE_BYTES signature, first-ever transfers to Claims and the treasury) at every gas limit around the
+    /// per-item threshold either settles or stops before it; the transaction never runs out of gas.
+    function test_fork_worstItemNeverRevertsTheTx() public {
+        BurnWallet w = new BurnWallet(USDC, PERMIT2_ADDR);
+        vm.prank(HOLDER);
+        USDC.transfer(address(w), 1e9);
+        IBuyerVault.Settlement[] memory items = new IBuyerVault.Settlement[](1);
+        items[0] = IBuyerVault.Settlement({
+            permit: ISignatureTransfer.PermitTransferFrom({
+                permitted: ISignatureTransfer.TokenPermissions({token: address(USDC), amount: 50_000}),
+                nonce: 1,
+                deadline: block.timestamp + 1 hours
+            }),
+            payer: address(w),
+            paymentId: keccak256("worst"),
+            surcharge: 5_000,
+            validAfter: 0,
+            used: 45_000,
+            signature: new bytes(vault.MAX_SIGNATURE_BYTES())
+        });
+        bytes memory data = abi.encodeCall(vault.settle, (items));
+        uint256 threshold = vault.SETTLE_ITEM_GAS() + vault.SETTLE_ITEM_GAS() / 63 + vault.ITEM_GAS_MARGIN();
+        uint256 settled;
+        for (uint256 burn = 400_000; burn <= 460_000; burn += 3_000) {
+            w.set(burn);
+            for (uint256 g = threshold - 5_000; g <= threshold + 40_000; g += 1_500) {
+                uint256 snap = vm.snapshotState();
+                vm.recordLogs();
+                vm.prank(settler);
+                (bool ok,) = address(vault).call{gas: g}(data);
+                assertTrue(ok, "the settle tx ran out of gas");
+                Vm.Log[] memory logs = vm.getRecordedLogs();
+                for (uint256 i; i < logs.length; ++i) {
+                    if (logs[i].topics[0] == IBuyerVault.Settled.selector) ++settled;
+                }
+                vm.revertToState(snap);
+            }
+        }
+        assertGt(settled, 0, "near-cap items settled");
     }
 
     function test_fork_settleGas() public {

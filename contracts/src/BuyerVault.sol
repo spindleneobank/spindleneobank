@@ -21,6 +21,12 @@ contract BuyerVault is IBuyerVault, ReentrancyGuardTransient {
     ///      isValidSignature: enough for multisigs and for passkey wallets even without the P-256 precompile.
     ///      A full batch of 25 items that each burn the whole cap stays well under Elysium's 32M tx gas cap.
     uint256 public constant SETTLE_ITEM_GAS = 500_000;
+    /// @notice Longest payer signature accepted. Copying the signature into the Permit2 call costs gas outside the
+    ///         item cap, so its size is bounded; 4 KiB fits multisig, passkey (WebAuthn) and ERC-7739 signatures.
+    uint256 public constant MAX_SIGNATURE_BYTES = 4096;
+    /// @notice Gas kept for an item's own work around the Permit2 call (prechecks, call setup, the two USDC
+    ///         transfers and the event) and for the SettleStopped that may follow it.
+    uint256 public constant ITEM_GAS_MARGIN = 60_000;
 
     bytes32 public constant SPINDLE_PAYMENT_TYPEHASH =
         keccak256("SpindlePayment(bytes32 paymentId,uint256 surcharge,uint256 validAfter)");
@@ -52,10 +58,21 @@ contract BuyerVault is IBuyerVault, ReentrancyGuardTransient {
     }
 
     /// @notice Settle a batch of buyer-signed Permit2 witness payments. Settler only.
-    /// @dev Per-item failures emit SettleFailed and never revert the batch.
+    /// @dev Per-item failures emit SettleFailed and never revert the batch. When the gas left can't cover a full item,
+    ///      the batch stops there with SettleStopped(i): items i.. are untouched (no event, nothing pulled) and the
+    ///      settler sends them again. Stopping instead of reverting means a payer whose wallet costs more when mined
+    ///      than in eth_estimateGas (audit M-3b) can't revert the items settled before it.
     function settle(Settlement[] calldata items) external nonReentrant {
         if (msg.sender != settler) revert NotSettler();
-        for (uint256 i; i < items.length; ++i) {
+        uint256 n = items.length;
+        for (uint256 i; i < n; ++i) {
+            // The check covers the 1/64 a call keeps back (SETTLE_ITEM_GAS / 63) plus the item's work before and
+            // after the Permit2 call, so Permit2 always gets the full cap: an item never starts unless it can finish,
+            // and an honest payer is never failed for want of gas. Nothing of item i is written before this check.
+            if (gasleft() < SETTLE_ITEM_GAS + SETTLE_ITEM_GAS / 63 + ITEM_GAS_MARGIN) {
+                emit SettleStopped(i);
+                return;
+            }
             _settleOne(items[i]);
         }
     }
@@ -71,10 +88,6 @@ contract BuyerVault is IBuyerVault, ReentrancyGuardTransient {
     }
 
     function _settleOne(Settlement calldata it) internal {
-        // Too little gas left for a full item: revert the batch rather than fail an honest payer for it. The check
-        // covers the 1/64 a call keeps back plus the work before the call, so Permit2 always gets the full cap and
-        // eth_estimateGas can never settle on a limit where an honest item fails inside the try.
-        if (gasleft() < SETTLE_ITEM_GAS + SETTLE_ITEM_GAS / 63 + 60_000) revert BatchGasTooLow();
         bytes4 pre = _precheck(it);
         if (pre != 0) {
             emit SettleFailed(it.paymentId, it.payer, pre);
@@ -95,11 +108,15 @@ contract BuyerVault is IBuyerVault, ReentrancyGuardTransient {
             uint256 toTreasury = it.used - toClaims + it.surcharge;
             if (toTreasury != 0) usdc.safeTransfer(treasury, toTreasury);
             emit Settled(it.paymentId, it.payer, it.used, it.surcharge);
-        } catch (bytes memory reason) {
+        } catch {
+            // Read at most the 4-byte selector straight from the return data buffer. Copying the whole reason (as
+            // `catch (bytes memory)` does) would pay for a payer-chosen amount of revert data outside the item cap
+            // (audit M-3b: a wallet reverting with ~320 KB that Permit2 bubbles up ran the whole tx out of gas).
             bytes4 sel;
-            if (reason.length >= 4) {
-                assembly ("memory-safe") {
-                    sel := mload(add(reason, 0x20))
+            assembly ("memory-safe") {
+                if gt(returndatasize(), 3) {
+                    returndatacopy(0, 0, 4)
+                    sel := mload(0)
                 }
             }
             emit SettleFailed(it.paymentId, it.payer, sel);
@@ -111,6 +128,7 @@ contract BuyerVault is IBuyerVault, ReentrancyGuardTransient {
         uint256 cap = it.permit.permitted.amount;
         if (it.surcharge > cap || it.used > cap - it.surcharge) return AmountExceedsCap.selector;
         if (block.timestamp < it.validAfter) return NotYetValid.selector;
+        if (it.signature.length > MAX_SIGNATURE_BYTES) return SignatureTooLong.selector;
         return 0;
     }
 }

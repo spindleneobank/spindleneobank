@@ -25,13 +25,15 @@ interface IBuyerVault {
     event Deposited(address indexed buyer, address indexed payer, uint256 amount, uint256 toClaims, uint256 toTreasury);
     event Settled(bytes32 indexed paymentId, address indexed payer, uint256 used, uint256 surcharge);
     event SettleFailed(bytes32 indexed paymentId, address indexed payer, bytes4 reason);
+    /// @notice The batch ran short of gas before item `nextIndex`: it and every later item were left untouched.
+    event SettleStopped(uint256 nextIndex);
 
     error NotSettler();
     error ZeroAmount();
     error WrongToken();
     error AmountExceedsCap();
     error NotYetValid();
-    error BatchGasTooLow();
+    error SignatureTooLong();
 
     function deposit(uint256 amount) external;
     function depositFor(address buyer, uint256 amount) external;
