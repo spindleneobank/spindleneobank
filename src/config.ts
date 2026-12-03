@@ -156,8 +156,15 @@ const envSchema = z.object({
   STOCK_MAX_TWAP_DEVIATION_BPS: positiveInt(500),
   /** Believe cf-connecting-ip and x-forwarded-for from loopback or private peers. false: socket address only. */
   TRUST_PROXY: boolean(true),
-  /** Webhook for push alerts (Slack or Discord style). Empty: alerts only go to the logs and admin overview. */
+  /**
+   * Push alert channels: a webhook (Slack or Discord style) and/or Telegram chats via TELEGRAM_BOT_TOKEN. Every
+   * configured channel gets each alert. Production refuses to start without at least one.
+   */
   ALERT_WEBHOOK_URL: z.string().default(''),
+  /** Telegram chat ids for alerts, comma-separated (numeric ids, `-100…` for groups/channels, or `@channel`). */
+  ALERT_TELEGRAM_CHAT_ID: csv.pipe(z.array(z.string().regex(/^(-?\d+|@[A-Za-z0-9_]{5,})$/))),
+  /** Bot that sends the Telegram alerts (Bot API token). */
+  TELEGRAM_BOT_TOKEN: z.string().default(''),
   /** A single claim above this raises an alert, in USDC micros. */
   ALERT_LARGE_CLAIM_MICROS: intString('1000000000'),
   /** Must equal SpindleClaims.epochSeconds() (the worker checks it at start). */
@@ -224,6 +231,7 @@ const SECRET_KEYS = [
   'IZIPAY_WEBHOOK_SECRET',
   'CARD_DATA_ENC_KEY',
   'ALCHEMY_API_KEYS',
+  'TELEGRAM_BOT_TOKEN',
 ] as const;
 
 type SecretKey = (typeof SECRET_KEYS)[number];
@@ -231,9 +239,22 @@ export type Secrets = Readonly<Pick<Env, SecretKey>>;
 export type Config = Readonly<Omit<Env, SecretKey>>;
 
 export class ConfigError extends Error {
-  constructor(public readonly variables: string[]) {
-    super(`Invalid backend configuration: ${variables.join(', ')}`);
+  constructor(
+    public readonly variables: string[],
+    reason?: string,
+  ) {
+    super(`Invalid backend configuration: ${variables.join(', ')}${reason ? ` (${reason})` : ''}`);
   }
+}
+
+/** True when at least one push alert channel can deliver. */
+export function hasAlertChannel(
+  env: Pick<Env, 'ALERT_WEBHOOK_URL' | 'ALERT_TELEGRAM_CHAT_ID' | 'TELEGRAM_BOT_TOKEN'>,
+) {
+  return (
+    Boolean(env.ALERT_WEBHOOK_URL) ||
+    (env.ALERT_TELEGRAM_CHAT_ID.length > 0 && Boolean(env.TELEGRAM_BOT_TOKEN))
+  );
 }
 
 /** Parses env and splits secrets from config. Throws ConfigError carrying variable names only. */
@@ -243,6 +264,14 @@ export function loadConfig(env: Record<string, string | undefined>): { config: C
     throw new ConfigError([...new Set(result.error.issues.map((i) => String(i.path[0] ?? 'environment')))]);
   }
   const parsed = result.data;
+  if (parsed.NODE_ENV === 'production' && !hasAlertChannel(parsed)) {
+    throw new ConfigError(
+      parsed.ALERT_TELEGRAM_CHAT_ID.length > 0
+        ? ['TELEGRAM_BOT_TOKEN']
+        : ['ALERT_WEBHOOK_URL', 'ALERT_TELEGRAM_CHAT_ID'],
+      'production needs an alert channel: a webhook, or Telegram chat ids plus TELEGRAM_BOT_TOKEN',
+    );
+  }
   const secrets = {} as Record<string, unknown>;
   const rest: Record<string, unknown> = { ...parsed };
   for (const key of SECRET_KEYS) {

@@ -192,8 +192,9 @@ export async function checkLatestRoot(deps: PosterDeps): Promise<'ok' | 'mismatc
   const onchain = await deps.chain.root(last);
   const [row] = await dbRef.db.select({ root: epochs.root }).from(epochs).where(eq(epochs.epoch, last));
   if (row?.root.toLowerCase() === onchain.root.toLowerCase()) return 'ok';
+  // keyed by the root too, so a different bad root for the same epoch is never deduped away
   await sendAlert(
-    `root-mismatch:${last}`,
+    `root-mismatch:${last}:${onchain.root.toLowerCase()}`,
     'critical',
     'On-chain root differs from the database: veto it now',
     {
@@ -219,7 +220,13 @@ export type PostOutcome =
 export async function raiseEpochAlert(epoch: bigint, reason: string, extra: Record<string, unknown> = {}) {
   const details = { epoch: epoch.toString(), reason, ...extra };
   logger.error(details, 'epoch post blocked');
-  await sendAlert(`epoch:${details.epoch}:${reason}`, 'critical', `Epoch post blocked: ${reason}`, details);
+  const root = typeof extra.onchain === 'string' ? `:${extra.onchain.toLowerCase()}` : '';
+  await sendAlert(
+    `epoch:${details.epoch}:${reason}${root}`,
+    'critical',
+    `Epoch post blocked: ${reason}`,
+    details,
+  );
   const db = dbRef.db;
   const [cur] = await db.select().from(kv).where(eq(kv.key, ALERT_KEY));
   const prev = cur?.value as { epoch?: string; reason?: string } | undefined;

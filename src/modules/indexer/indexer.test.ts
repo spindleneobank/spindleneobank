@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import {
   type Abi,
@@ -25,6 +25,7 @@ import {
   users,
   x402Payments,
 } from '../../db/schema';
+import { alertSettings } from '../../lib/alerts';
 import { getRedis } from '../../lib/redis';
 import { createRpcPool } from '../../lib/rpcPool';
 import { BARRED_KEY } from '../x402/verify';
@@ -268,7 +269,7 @@ describe('indexer', () => {
   test('Claimed upsert and RootPosted/RootVetoed', async () => {
     await t.db.insert(epochs).values({
       epoch: 7n,
-      root: '0x01',
+      root: hash(1),
       totalEarnedUsdcMicros: 10n,
       owners: 1,
       treePath: 'x',
@@ -313,6 +314,82 @@ describe('indexer', () => {
     expect(e?.status).toBe('vetoed');
     expect(e?.txHash).toBe(hash(110, 7));
     expect(e?.postedAt?.getTime()).toBe((1_700_000_000 + 110) * 1000);
+  });
+
+  describe('a root the database did not build raises a critical alert (audit L-1)', () => {
+    const sent: string[] = [];
+    const saved = { ...alertSettings };
+    beforeEach(() => {
+      sent.length = 0;
+      alertSettings.url = 'https://hooks.test/x';
+      alertSettings.telegramToken = '';
+      alertSettings.fetch = async (_u, init) => {
+        sent.push(String(init.body));
+        return new Response('ok');
+      };
+    });
+    afterEach(() => Object.assign(alertSettings, saved));
+    const rootPosted = (epoch: bigint, root: Hex): Ev => ({
+      block: 110,
+      address: CLM,
+      name: 'RootPosted',
+      args: { epoch, root, totalEarned: 10n },
+    });
+    // fire-and-forget inside the indexer transaction
+    const settle = async (n: number) => {
+      for (let i = 0; i < 50 && sent.length < n; i++) await new Promise((r) => setTimeout(r, 10));
+    };
+
+    test('a different root for a known epoch: alert, audit row, epoch not marked posted', async () => {
+      const epoch = BigInt(800_000 + Math.floor(Math.random() * 100_000));
+      await t.db.insert(epochs).values({
+        epoch,
+        root: hash(1),
+        totalEarnedUsdcMicros: 10n,
+        owners: 1,
+        treePath: 'x',
+        status: 'posting',
+      });
+      const bad = hash(2);
+      await runIndexOnce(deps(mockClient({ head: 140, events: [rootPosted(epoch, bad)] }).client));
+      await settle(1);
+      expect(sent).toHaveLength(1);
+      const body = JSON.parse(sent[0] as string).text as string;
+      expect(body).toContain('[spindle critical]');
+      expect(body).toContain('veto it now');
+      expect(body).toContain(bad);
+      const [row] = await t.db.select().from(epochs).where(eq(epochs.epoch, epoch));
+      expect(row?.status).toBe('posting');
+      const audit = await t.db.select().from(auditLog).where(eq(auditLog.action, 'indexer.root_mismatch'));
+      expect(audit).toHaveLength(1);
+    });
+
+    test('a root for an epoch the database never built: alert', async () => {
+      const epoch = BigInt(900_000 + Math.floor(Math.random() * 100_000));
+      await runIndexOnce(deps(mockClient({ head: 140, events: [rootPosted(epoch, hash(3))] }).client));
+      await settle(1);
+      expect(sent).toHaveLength(1);
+      expect(JSON.parse(sent[0] as string).text).toContain('never built');
+      const audit = await t.db.select().from(auditLog).where(eq(auditLog.action, 'indexer.unknown_epoch'));
+      expect(audit).toHaveLength(1);
+    });
+
+    test('the root we built does not alert', async () => {
+      const epoch = BigInt(700_000 + Math.floor(Math.random() * 100_000));
+      await t.db.insert(epochs).values({
+        epoch,
+        root: hash(4),
+        totalEarnedUsdcMicros: 10n,
+        owners: 1,
+        treePath: 'x',
+        status: 'posting',
+      });
+      await runIndexOnce(deps(mockClient({ head: 140, events: [rootPosted(epoch, hash(4))] }).client));
+      await new Promise((r) => setTimeout(r, 50));
+      expect(sent).toHaveLength(0);
+      const [row] = await t.db.select().from(epochs).where(eq(epochs.epoch, epoch));
+      expect(row?.status).toBe('posted');
+    });
   });
 
   test('Settled / SettleFailed update x402_payments', async () => {

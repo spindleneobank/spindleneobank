@@ -278,9 +278,21 @@ export async function applyLog(tx: Tx, log: IndexedLog, ctx: HandlerCtx): Promis
     }
     case 'RootPosted': {
       const epoch = big(a.epoch);
+      const root = lower(a.root as string);
       const [row] = await tx.select().from(epochs).where(eq(epochs.epoch, epoch));
-      if (!row) {
-        await warn(tx, ctx, 'indexer.unknown_epoch', log, { epoch: epoch.toString() });
+      if (!row || row.root.toLowerCase() !== root) {
+        // A root this database did not build means the keeper key is used by someone else: only a guardian veto
+        // inside the claim delay stops it being paid. Every such event is checked, not just the latest epoch.
+        const details = { epoch: epoch.toString(), onchain: root, built: row?.root ?? null, txHash };
+        await warn(tx, ctx, row ? 'indexer.root_mismatch' : 'indexer.unknown_epoch', log, details);
+        void sendAlert(
+          `root-posted:${epoch}:${root}`,
+          'critical',
+          row
+            ? 'Posted root differs from the database: veto it now'
+            : 'Root posted for an epoch the database never built: veto it now',
+          details,
+        );
         return {};
       }
       await mutate(tx, undo, 'epochs', row, {

@@ -191,6 +191,7 @@ describe('D: veto watch', () => {
   beforeEach(() => {
     sent.length = 0;
     alertSettings.url = 'https://hooks.test/x';
+    alertSettings.telegramToken = '';
     alertSettings.fetch = async (_u, init) => {
       sent.push(String(init.body));
       return new Response('ok');
@@ -199,9 +200,22 @@ describe('D: veto watch', () => {
   afterEach(() => Object.assign(alertSettings, saved));
 
   test('a root the database did not build raises a critical alert', async () => {
-    await getRedis().del('alert:root-mismatch:9');
-    expect(await watch(`0x${'a'.repeat(64)}`)).toBe('mismatch');
+    const bad = `0x${'a'.repeat(64)}`;
+    await getRedis().del(`alert:webhook:root-mismatch:9:${bad}`);
+    expect(await watch(bad)).toBe('mismatch');
     expect(sent[0]).toContain('veto it now');
+    expect(sent[0]).toContain('[spindle critical]');
+  });
+
+  test('a second bad root for the same epoch is not deduped away', async () => {
+    const first = `0x${'c'.repeat(64)}`;
+    const second = `0x${'d'.repeat(64)}`;
+    for (const r of [first, second]) await getRedis().del(`alert:webhook:root-mismatch:9:${r}`);
+    expect(await watch(first)).toBe('mismatch');
+    expect(await watch(first)).toBe('mismatch');
+    expect(await watch(second)).toBe('mismatch');
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toContain(second);
   });
 
   test('the root we built is fine', async () => {
