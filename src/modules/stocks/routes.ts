@@ -5,7 +5,9 @@ import {
   PostStocksQuoteReq,
 } from '@spindle/shared/api/stocks';
 import type { Context, Hono, MiddlewareHandler } from 'hono';
+import type { Address } from 'viem';
 import { z } from 'zod';
+import { auditLog } from '../../db/schema';
 import { AppError } from '../../lib/errors';
 import type { Env } from '../../lib/http';
 import { rateLimit } from '../../lib/ratelimit';
@@ -14,8 +16,9 @@ import { chainDeps } from '../relay/orders';
 import { receiptHasStubDeposit } from '../relay/stub';
 import { requireStocksEnabled, stocksSettings } from './chain';
 import { chainQuoteDeps, quote } from './quote';
-import { getStock, listAll, listEnabled, upsertVerified } from './service';
+import { getStock, listAll, listEnabled, stockDb, upsertVerified } from './service';
 import { buy, requestStatus, sell, sendBack } from './trade';
+import { poolsFor } from './verify';
 
 export type StockAuth = {
   /** Session required; also enforces CSRF on unsafe methods. */
@@ -43,6 +46,20 @@ const byUser = (c: Context<Env>) => c.get('user')?.address ?? c.get('session')?.
 const tradeLimit = rateLimit({ name: 'stocks_trade', key: byUser, points: 60, windowSec: 600 });
 /** The web polls a request every 3 s while a trade is in flight (about 200 calls in 10 minutes). */
 const statusLimit = rateLimit({ name: 'stocks_status', key: byUser, points: 400, windowSec: 600 });
+/** Each pool quote is several stocks-chain reads; twice the trade limit leaves room to compare amounts. */
+const quoteLimit = rateLimit({ name: 'stocks_quote', key: byUser, points: 120, windowSec: 600 });
+
+/**
+ * Same row shape and action naming as the admin module's `audit()`, but written through `stockDb`, the handle the
+ * stock row itself goes through (both are the app's `db` in production; the stocks tests point `stockDb` at theirs).
+ */
+const auditStockPut = (c: Context<Env>, subject: string, details: Record<string, unknown>) =>
+  stockDb.db.insert(auditLog).values({
+    actor: c.get('user')?.address ?? 'admin',
+    action: 'admin.stock_token.put',
+    subject: subject.toLowerCase(),
+    details,
+  });
 
 const enabled: MiddlewareHandler<Env> = async (_c, next) => {
   requireStocksEnabled();
@@ -95,7 +112,7 @@ export function stockRoutes(auth: StockAuth) {
       return c.json(out);
     });
 
-    app.post('/v1/app/stocks/quote', auth.session, enabled, async (c) => {
+    app.post('/v1/app/stocks/quote', auth.session, enabled, quoteLimit, async (c) => {
       const parsed = PostStocksQuoteReq.safeParse(await c.req.json().catch(() => null));
       if (!parsed.success)
         throw new AppError('VALIDATION', 'invalid quote request', 400, parsed.error.flatten());
@@ -113,11 +130,46 @@ export function stockRoutes(auth: StockAuth) {
     app.put('/v1/admin/stock-tokens', auth.admin, auth.fresh, async (c) => {
       const parsed = PutBody.safeParse(await c.req.json().catch(() => null));
       if (!parsed.success) throw new AppError('VALIDATION', 'invalid body', 400, parsed.error.flatten());
-      const result = await upsertVerified(parsed.data.address, parsed.data.enabled, {
-        ...(parsed.data.poolFee ? { poolFee: parsed.data.poolFee } : {}),
-      });
-      if (!result.ok) throw new AppError('VALIDATION', `verification failed: ${result.reason}`);
+      const { address, enabled, poolFee } = parsed.data;
+      const existing = await getStock(address);
+      // A first pin must name its fee tier when the token has several pools: `liquidity()` is cheap to inflate
+      // with a narrow position, so "deepest" can be an attacker's pool on an unused tier. This holds for a
+      // disabled first pin too, since re-enabling keeps the pin.
+      if (!poolFee && existing?.poolFee == null) {
+        const pools = await poolsFor(address.toLowerCase() as Address).catch((err: unknown) => {
+          throw new AppError('UPSTREAM_UNAVAILABLE', `chain read failed: ${String(err)}`);
+        });
+        if (pools.length > 1) {
+          throw new AppError('VALIDATION', 'this token has several pools: name poolFee', 400, {
+            pools: pools.map((p) => ({
+              fee: p.fee,
+              pool: p.pool,
+              quoteMicros: p.quoteMicros.toString(),
+              liquidity: p.liquidity.toString(),
+            })),
+          });
+        }
+      }
+      const before = existing
+        ? { enabled: existing.enabled, poolFee: existing.poolFee, poolAddress: existing.poolAddress }
+        : null;
+      const result = await upsertVerified(address, enabled, poolFee ? { poolFee } : {});
+      if (!result.ok) {
+        // A failed verification writes nothing, except that disabling a token still disables it: audit that.
+        if (!enabled && existing?.enabled) {
+          await auditStockPut(c, address, {
+            before,
+            after: { ...before, enabled: false },
+            failed: result.reason,
+          });
+        }
+        throw new AppError('VALIDATION', `verification failed: ${result.reason}`);
+      }
       const { deepest, chosenLiquidity, ...body } = result;
+      await auditStockPut(c, body.address, {
+        before,
+        after: { enabled, poolFee: body.poolFee, poolAddress: body.poolAddress },
+      });
       return c.json(body);
     });
   };
