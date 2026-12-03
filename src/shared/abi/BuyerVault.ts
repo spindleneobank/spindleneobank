@@ -46,6 +46,19 @@ export const buyerVaultAbi = [
   },
   {
     type: 'function',
+    name: 'SETTLE_ITEM_GAS',
+    inputs: [],
+    outputs: [
+      {
+        name: '',
+        type: 'uint256',
+        internalType: 'uint256',
+      },
+    ],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
     name: 'SPINDLE_PAYMENT_TYPEHASH',
     inputs: [],
     outputs: [
@@ -341,6 +354,11 @@ export const buyerVaultAbi = [
   {
     type: 'error',
     name: 'AmountExceedsCap',
+    inputs: [],
+  },
+  {
+    type: 'error',
+    name: 'BatchGasTooLow',
     inputs: [],
   },
   {
