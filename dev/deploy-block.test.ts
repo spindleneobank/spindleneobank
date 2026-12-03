@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { deployBlockFromReceipts } from '../scripts/deploy-block';
+import { deployBlockFromReceipts, newContractsBlock } from '../scripts/deploy-block';
 
 const zero = '0x0000000000000000000000000000000000000000';
 const manifest = (staking: string) => ({
@@ -25,4 +25,14 @@ test('a NO_STAKING manifest skips the zero staking address', () => {
 
 test('refuses a manifest whose contract has no receipt', () => {
   expect(() => deployBlockFromReceipts(manifest('0xBB'), receipts.slice(1))).toThrow(/registry/);
+});
+
+test("a Claims + Vault redeploy keeps the reused registry's carried-over block", () => {
+  // REGISTRY=<old>: no registry receipt; Deploy.s.sol carried the old registry's real block into deployBlock
+  const redeploy = { ...manifest(zero), deployBlock: 15591778, reused: ['registry'] };
+  const fresh = receipts.filter((r) => r.contractAddress === '0xcc' || r.contractAddress === '0xdd');
+  expect(deployBlockFromReceipts(redeploy, fresh)).toBe(15591778);
+  expect(newContractsBlock(redeploy, fresh)).toBe(0x699c243);
+  // without the reused list a missing registry receipt is still an error
+  expect(() => deployBlockFromReceipts({ ...redeploy, reused: [] }, fresh)).toThrow(/registry/);
 });

@@ -161,6 +161,9 @@ export function deployContracts(): void {
   };
   // A stale SPDL would skip the MockERC20 deploy; the fork always uses the mock.
   delete env.SPDL;
+  // The dev fork always deploys its own registry (REGISTRY reuse is for the mainnet Claims + Vault redeploy).
+  delete env.REGISTRY;
+  delete env.REGISTRY_DEPLOY_BLOCK;
   const r = spawnSync(
     'forge',
     [
