@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { randomBytes } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { setupTestDb, type TestDb } from '../../../test/db-setup';
@@ -91,6 +92,19 @@ describe('STOCKS_ENABLED', () => {
     stocksSettings.enabled = false;
     expect((await app.request('/v1/app/stocks')).status).toBe(401);
     expect((await app.request('/v1/app/stocks/requests/' + ID)).status).toBe(401);
+  });
+});
+
+describe('POST /v1/app/stocks/quote rate limit (L-8)', () => {
+  test('a user gets 429 once past the quote limit', async () => {
+    // A fresh address per run: the window outlives the test, and Redis is not reset between runs.
+    const s = await createTestSession(`0x${randomBytes(20).toString('hex')}`);
+    const q = () =>
+      call('POST', '/v1/app/stocks/quote', s.headers, { token: NVDA, amountInMicros: '1000000' });
+    for (let i = 0; i < 120; i++) expect((await q()).status).toBe(400); // uncurated token: refused, but counted
+    const res = await q();
+    expect(res.status).toBe(429);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe('RATE_LIMITED');
   });
 });
 

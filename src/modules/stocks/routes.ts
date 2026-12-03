@@ -46,6 +46,8 @@ const byUser = (c: Context<Env>) => c.get('user')?.address ?? c.get('session')?.
 const tradeLimit = rateLimit({ name: 'stocks_trade', key: byUser, points: 60, windowSec: 600 });
 /** The web polls a request every 3 s while a trade is in flight (about 200 calls in 10 minutes). */
 const statusLimit = rateLimit({ name: 'stocks_status', key: byUser, points: 400, windowSec: 600 });
+/** Each pool quote is several stocks-chain reads; twice the trade limit leaves room to compare amounts. */
+const quoteLimit = rateLimit({ name: 'stocks_quote', key: byUser, points: 120, windowSec: 600 });
 
 /**
  * Same row shape and action naming as the admin module's `audit()`, but written through `stockDb`, the handle the
@@ -110,7 +112,7 @@ export function stockRoutes(auth: StockAuth) {
       return c.json(out);
     });
 
-    app.post('/v1/app/stocks/quote', auth.session, enabled, async (c) => {
+    app.post('/v1/app/stocks/quote', auth.session, enabled, quoteLimit, async (c) => {
       const parsed = PostStocksQuoteReq.safeParse(await c.req.json().catch(() => null));
       if (!parsed.success)
         throw new AppError('VALIDATION', 'invalid quote request', 400, parsed.error.flatten());
