@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ApiError } from '../../api/errors';
 import { useAuth } from '../../auth/useAuth';
 import { CardFace, CardFinishPicker } from '../../components/CardFace';
 import { CTA } from '../../components/CTA';
@@ -396,43 +397,103 @@ function mmss(ms: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-function ApplePayBody({ cardId, onClose }: { cardId: string; onClose: () => void }) {
+type ApplePayState = Awaited<ReturnType<typeof pollApplePay>>;
+
+/**
+ * The code endpoint needs a fresh wallet confirmation (403 REAUTH_REQUIRED after the 10-minute window). The first
+ * check goes through `withReauth`, so the wallet asks at most once when the dialog opens; the 4 s polls after it are
+ * plain. If the window ends while the dialog stays open, polling stops and the user confirms again with a button,
+ * instead of the wallet asking every 4 seconds.
+ */
+export function ApplePayBody({
+  cardId,
+  onClose,
+  fetchCode = pollApplePay,
+}: {
+  cardId: string;
+  onClose: () => void;
+  fetchCode?: typeof pollApplePay;
+}) {
+  const auth = useAuth();
+  const withReauth = useRef(auth.withReauth);
+  withReauth.current = auth.withReauth;
   const now = useNow(1000);
+  const [phase, setPhase] = useState<'confirming' | 'polling' | 'paused'>('confirming');
   const [delivered, setDelivered] = useState<Delivered | null>(null);
   const [error, setError] = useState<string | null>(null);
   const mounted = useRef(true);
+  // One confirmation request at a time, also under StrictMode's double mount effect.
+  const confirming = useRef<Promise<ApplePayState> | null>(null);
 
-  const poll = useCallback(async () => {
-    try {
-      const a = await pollApplePay(cardId);
-      if (!mounted.current) return;
-      setError(null);
-      // The deadline comes from the server's remaining seconds, so a skewed device clock cannot hide a valid
-      // code or keep an expired one on screen.
-      setDelivered(
-        a.status === 'delivered'
-          ? { code: a.code, receivedAt: a.receivedAt, deadline: Date.now() + a.expiresInSec * 1000 }
-          : null,
-      );
-    } catch (e) {
-      if (mounted.current) setError(friendlyError(e));
-    }
-  }, [cardId]);
+  const apply = useCallback((a: ApplePayState) => {
+    setError(null);
+    // The deadline comes from the server's remaining seconds, so a skewed device clock cannot hide a valid
+    // code or keep an expired one on screen.
+    setDelivered(
+      a.status === 'delivered'
+        ? { code: a.code, receivedAt: a.receivedAt, deadline: Date.now() + a.expiresInSec * 1000 }
+        : null,
+    );
+  }, []);
+
+  const confirm = useCallback(() => {
+    setPhase('confirming');
+    setError(null);
+    confirming.current ??= withReauth.current(() => fetchCode(cardId));
+    const req = confirming.current;
+    req
+      .then((a) => {
+        if (!mounted.current) return;
+        apply(a);
+        setPhase('polling');
+      })
+      .catch((e) => {
+        if (!mounted.current) return;
+        setError(friendlyError(e));
+        setPhase('paused');
+      })
+      .finally(() => {
+        if (confirming.current === req) confirming.current = null;
+      });
+  }, [cardId, fetchCode, apply]);
 
   useEffect(() => {
     mounted.current = true;
-    void poll();
+    confirm();
+    return () => {
+      mounted.current = false;
+    };
+  }, [confirm]);
+
+  useEffect(() => {
+    if (phase !== 'polling') return;
+    let live = true;
+    const poll = async () => {
+      try {
+        const a = await fetchCode(cardId);
+        if (live) apply(a);
+      } catch (e) {
+        if (!live) return;
+        if (e instanceof ApiError && e.code === 'REAUTH_REQUIRED') {
+          live = false;
+          setError('Your wallet confirmation has expired. Confirm again to keep checking for the code.');
+          setPhase('paused');
+          return;
+        }
+        setError(friendlyError(e));
+      }
+    };
     const t = setInterval(() => void poll(), POLL_MS);
     const visible = () => {
       if (!document.hidden) void poll();
     };
     document.addEventListener('visibilitychange', visible);
     return () => {
-      mounted.current = false;
+      live = false;
       clearInterval(t);
       document.removeEventListener('visibilitychange', visible);
     };
-  }, [poll]);
+  }, [phase, cardId, fetchCode, apply]);
 
   const live = delivered && delivered.deadline > now ? delivered : null;
   return (
@@ -454,7 +515,13 @@ function ApplePayBody({ cardId, onClose }: { cardId: string; onClose: () => void
             </li>
           </ol>
           <div role="status">
-            <StatusPill tone="info">Waiting for the code</StatusPill>
+            {phase === 'confirming' ? (
+              <StatusPill tone="info">Confirm with your wallet</StatusPill>
+            ) : phase === 'polling' ? (
+              <StatusPill tone="info">Waiting for the code</StatusPill>
+            ) : (
+              <StatusPill tone="warn">Paused</StatusPill>
+            )}
           </div>
         </>
       )}
@@ -464,6 +531,11 @@ function ApplePayBody({ cardId, onClose }: { cardId: string; onClose: () => void
         </p>
       ) : null}
       <div className="sd-actions-row">
+        {phase === 'paused' ? (
+          <CTA icon="" onClick={confirm}>
+            Confirm with wallet
+          </CTA>
+        ) : null}
         <CTA variant="ghost" icon="" onClick={onClose}>
           Close
         </CTA>

@@ -2,7 +2,7 @@ import { env } from '../../../env';
 import { ApiError } from '../../errors';
 import type { MockFixtures } from '../mock';
 import { topupEffect } from './card-operations';
-import { readMockSession } from './auth';
+import { readMockSession, writeMockSession } from './auth';
 
 /**
  * Mock card backend (stateful, in memory). Page-URL switches for QA:
@@ -10,6 +10,8 @@ import { readMockSession } from './auth';
  *   ?cardmode=live-off  issue / top-up POSTs answer 409 LIVE_WRITES_DISABLED
  *   ?apple=idle   Apple Pay never receives a code (default: a card.otp arrives ~8 s after the first poll).
  *                 In the console, `__mockCardOtp('123456')` delivers a code on demand (newest wins).
+ *                 `__mockCardStale()` ends the session's fresh window, so the next Apple Pay poll or reveal answers
+ *                 403 REAUTH_REQUIRED (like the server once its 10 minutes pass).
  * Magic top-up amounts: $666.66 -> the operation lands in `review` (unknown provider outcome),
  * $9.99 -> 429 RATE_LIMITED, $13.13 -> 409 CONFLICT (open invoice exists).
  */
@@ -252,6 +254,17 @@ const OTP_LIFETIME_MS = 10 * 60_000;
 (globalThis as { __mockCardOtp?: (code?: string) => void }).__mockCardOtp = (code = '482913') => {
   apple = { code, at: Date.now() };
 };
+(globalThis as { __mockCardStale?: () => void }).__mockCardStale = () => {
+  const s = readMockSession();
+  if (s) writeMockSession({ ...s, freshUntil: 0 });
+};
+/** Same checks as the server's requireFreshAuth: signed in, and signed again within the fresh window. */
+const needFresh = () => {
+  const s = readMockSession();
+  if (!s) throw new ApiError('UNAUTHENTICATED', 'Not signed in', 401);
+  if (s.freshUntil <= Date.now())
+    throw new ApiError('REAUTH_REQUIRED', 'Please confirm with your wallet.', 403);
+};
 
 export const cardFixtures: MockFixtures = {
   'GET /v1/app/cards/pricing': () => {
@@ -399,14 +412,11 @@ export const cardFixtures: MockFixtures = {
     };
   },
   'POST /v1/app/cards/:id/reveal': () => {
-    const s = readMockSession();
-    if (!s) throw new ApiError('UNAUTHENTICATED', 'Not signed in', 401);
-    if (s.freshUntil <= Date.now())
-      throw new ApiError('REAUTH_REQUIRED', 'Please confirm with your wallet.', 403);
+    needFresh();
     return { number: '5412751234567731', exp: '09/29', cvv: '482', holder: 'SPINDLE USER' };
   },
   'GET /v1/app/cards/:id/apple-pay': () => {
-    need();
+    needFresh();
     firstPoll ??= Date.now();
     if (!apple && flag('apple') !== 'idle' && Date.now() - firstPoll >= 8000) apple = { code: '482913', at: Date.now() };
     if (!apple || apple.at + OTP_LIFETIME_MS <= Date.now()) return { status: 'idle' };

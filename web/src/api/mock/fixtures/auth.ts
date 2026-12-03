@@ -19,7 +19,7 @@ export function readMockSession(): MockSession | null {
     return null;
   }
 }
-function writeMockSession(s: MockSession | null) {
+export function writeMockSession(s: MockSession | null) {
   try {
     if (s) sessionStorage.setItem(KEY, JSON.stringify(s));
     else sessionStorage.removeItem(KEY);
