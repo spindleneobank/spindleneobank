@@ -24,8 +24,13 @@ const check = (fn: () => Promise<unknown>): Promise<Check> =>
     () => 'down' as const,
   );
 
+/** RPC_URLS is the dev override; in production it is empty and the pool uses Alchemy + PUBLIC_RPC_URL. */
+export function chainCheckUrl(rpcUrls: readonly string[], publicUrl: string): string | undefined {
+  return rpcUrls.find((url) => url.trim()) ?? (publicUrl.trim() || undefined);
+}
+
 async function chainCheck(): Promise<Check> {
-  const url = config.RPC_URLS[0];
+  const url = chainCheckUrl(config.RPC_URLS, config.PUBLIC_RPC_URL);
   if (!url) return 'down';
   return check(async () => {
     const res = await fetch(url, {

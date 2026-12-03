@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { Hono } from 'hono';
 import type { Env } from '../../lib/http';
-import health, { resetHealthCache } from './routes';
+import health, { chainCheckUrl, resetHealthCache } from './routes';
 
 test('health responds with check fields', async () => {
   const app = new Hono<Env>();
@@ -36,4 +36,11 @@ test('L-4: requests inside the cache window share one check', async () => {
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+test('chain check uses RPC_URLS in dev and PUBLIC_RPC_URL when RPC_URLS is empty (production pool)', () => {
+  expect(chainCheckUrl(['http://anvil:8545'], 'https://rpc.example')).toBe('http://anvil:8545');
+  expect(chainCheckUrl([], 'https://rpc.example')).toBe('https://rpc.example');
+  expect(chainCheckUrl([' '], 'https://rpc.example')).toBe('https://rpc.example');
+  expect(chainCheckUrl([], '')).toBeUndefined();
 });
