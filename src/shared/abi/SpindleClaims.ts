@@ -28,6 +28,11 @@ export const spindleClaimsAbi = [
         type: 'uint64',
         internalType: 'uint64',
       },
+      {
+        name: 'epochSeconds_',
+        type: 'uint64',
+        internalType: 'uint64',
+      },
     ],
     stateMutability: 'nonpayable',
   },
@@ -111,6 +116,19 @@ export const spindleClaimsAbi = [
         name: '',
         type: 'uint256',
         internalType: 'uint256',
+      },
+    ],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    name: 'epochSeconds',
+    inputs: [],
+    outputs: [
+      {
+        name: '',
+        type: 'uint64',
+        internalType: 'uint64',
       },
     ],
     stateMutability: 'view',
@@ -397,6 +415,11 @@ export const spindleClaimsAbi = [
   },
   {
     type: 'error',
+    name: 'EpochInFuture',
+    inputs: [],
+  },
+  {
+    type: 'error',
     name: 'EpochNotIncreasing',
     inputs: [],
   },
@@ -469,6 +492,11 @@ export const spindleClaimsAbi = [
   {
     type: 'error',
     name: 'ZeroAmount',
+    inputs: [],
+  },
+  {
+    type: 'error',
+    name: 'ZeroEpochSeconds',
     inputs: [],
   },
   {

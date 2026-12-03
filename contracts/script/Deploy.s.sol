@@ -12,12 +12,25 @@ import {ISpindleRegistry} from "../src/interfaces/ISpindleRegistry.sol";
 import {MockERC20} from "../src/mocks/MockERC20.sol";
 import {RelayStubDepository} from "../src/dev/RelayStubDepository.sol";
 
+interface ISafeLike {
+    function getThreshold() external view returns (uint256);
+    function getOwners() external view returns (address[] memory);
+}
+
 /// @notice Deploys Registry -> Staking -> Claims -> Vault. Env: USDC, PERMIT2, SPDL, ERC8004_IDENTITY (optional:
 /// unset, empty or the zero address deploys the registry with identity linking off), TREASURY, KEEPER, GUARDIAN, SLASHER, SLASH_RECIPIENT, MIN_STAKE_0..4, MAX_EPOCH_INCREASE, CLAIM_DELAY,
-/// optional DEPLOY_DEV_STUBS (MockERC20 SPDL if unset + RelayStubDepository), FORK, ALLOW_MAINNET, COMMIT.
+/// EPOCH_SECONDS (must equal the backend's), optional DEPLOY_DEV_STUBS (MockERC20 SPDL if unset + RelayStubDepository),
+/// FORK, ALLOW_MAINNET, COMMIT.
 /// NO_STAKING=1 skips SpindleStaking (no SPDL yet): SPDL, SLASHER and MIN_STAKE_* are then ignored and the
 /// deployment file records staking and spdl as the zero address. Staking can be deployed on its own later, since
 /// Registry, Claims and Vault never reference it.
+/// REGISTRY=<address> reuses that SpindleRegistry instead of deploying one (a redeploy of Claims + Vault: nodes keep
+/// their on-chain registration). Its identity registry is read from it, the file lists it under `reused`, and
+/// `deployBlock` carries the registry's deploy block over (from the existing deployment file that names it, or from
+/// REGISTRY_DEPLOY_BLOCK), so an indexer started at DEPLOY_BLOCK still sees every registration.
+/// On chain 99901 (not FORK=1) GUARDIAN, and SLASHER when staking is deployed, must be contracts (a Safe) other than
+/// the keeper: an EOA, an EIP-7702 account or a Safe with threshold 1 is refused unless ALLOW_SINGLE_KEY_GUARDIAN=1,
+/// and the keeper, as the holder or as one of its Safe's signers, is always refused.
 contract Deploy is Script {
     struct Params {
         address usdc;
@@ -31,6 +44,7 @@ contract Deploy is Script {
         address slashRecipient;
         uint256 maxEpochIncrease;
         uint64 claimDelay;
+        uint64 epochSeconds;
     }
 
     address private stub;
@@ -38,6 +52,7 @@ contract Deploy is Script {
     address private staking;
     address private claims;
     address private vault;
+    string[] private reused;
 
     function run() external {
         bool stubs = vm.envOr("DEPLOY_DEV_STUBS", false);
@@ -60,6 +75,8 @@ contract Deploy is Script {
         p.slashRecipient = noStaking ? address(0) : vm.envOr("SLASH_RECIPIENT", p.treasury);
         p.maxEpochIncrease = vm.envOr("MAX_EPOCH_INCREASE", uint256(5_000e6));
         p.claimDelay = uint64(vm.envOr("CLAIM_DELAY", uint256(3600)));
+        // must equal the backend's EPOCH_SECONDS
+        p.epochSeconds = uint64(vm.envOr("EPOCH_SECONDS", uint256(3600)));
         uint256[5] memory mins = [
             vm.envOr("MIN_STAKE_0", uint256(100e18)),
             vm.envOr("MIN_STAKE_1", uint256(1_000e18)),
@@ -69,14 +86,32 @@ contract Deploy is Script {
         ];
 
         if (noStaking) mins = [uint256(0), 0, 0, 0, 0];
+        if (block.chainid == 99901 && !isFork) {
+            bool allowSingleKey = _eq(vm.envOr("ALLOW_SINGLE_KEY_GUARDIAN", string("")), "1");
+            checkRoleHolder("GUARDIAN", p.guardian, p.keeper, allowSingleKey);
+            if (!noStaking) checkRoleHolder("SLASHER", p.slasher, p.keeper, allowSingleKey);
+        }
         uint256 deployBlock = block.number;
+        address reuseRegistry = vm.envOr("REGISTRY", address(0));
+        if (reuseRegistry != address(0)) {
+            require(reuseRegistry.code.length > 0, "Deploy: REGISTRY has no code on this chain");
+            address linked = address(SpindleRegistry(reuseRegistry).identityRegistry());
+            require(
+                bytes(identity).length == 0 || p.identity == linked,
+                "Deploy: ERC8004_IDENTITY differs from the reused registry's identityRegistry"
+            );
+            p.identity = linked;
+            deployBlock = _carriedDeployBlock(reuseRegistry, isFork);
+            registry = reuseRegistry;
+            reused.push("registry");
+        }
         vm.startBroadcast();
         if (stubs) {
             if (p.spdl == address(0) && !noStaking) p.spdl = address(new MockERC20("Spindle", "SPDL", 18));
             stub = address(new RelayStubDepository());
         }
         require(noStaking || p.spdl != address(0), "Deploy: SPDL unset (set NO_STAKING=1 to deploy without staking)");
-        registry = address(new SpindleRegistry(p.identity));
+        if (registry == address(0)) registry = address(new SpindleRegistry(p.identity));
         if (!noStaking) {
             staking = address(
                 new SpindleStaking(
@@ -92,11 +127,62 @@ contract Deploy is Script {
                 )
             );
         }
-        claims = address(new SpindleClaims(IERC20(p.usdc), p.keeper, p.guardian, p.maxEpochIncrease, p.claimDelay));
+        claims = address(
+            new SpindleClaims(IERC20(p.usdc), p.keeper, p.guardian, p.maxEpochIncrease, p.claimDelay, p.epochSeconds)
+        );
         vault = address(new BuyerVault(IERC20(p.usdc), ISignatureTransfer(p.permit2), claims, p.treasury, p.keeper));
         vm.stopBroadcast();
 
         _write(p, mins, deployBlock, isFork);
+    }
+
+    /// @notice Refuses a role holder that is a single key: no code (an EOA), an EIP-7702 delegated EOA, or a Safe
+    ///         with threshold 1, unless `allowSingleKey`. Never accepts the keeper, nor a Safe the keeper signs for.
+    function checkRoleHolder(string memory role, address who, address keeper, bool allowSingleKey) public view {
+        require(who != address(0), string.concat("Deploy: ", role, " is the zero address"));
+        require(who != keeper, string.concat("Deploy: ", role, " must not be the keeper"));
+        bytes memory code = who.code;
+        // EIP-7702: an EOA whose code is the 0xef0100 || address delegation designator is still one key
+        bool delegated = code.length == 23 && code[0] == 0xef && code[1] == 0x01 && code[2] == 0x00;
+        if (code.length == 0 || delegated) {
+            require(
+                allowSingleKey,
+                string.concat(
+                    "Deploy: ", role, " has no contract code (an EOA): use a Safe, or set ALLOW_SINGLE_KEY_GUARDIAN=1"
+                )
+            );
+            return;
+        }
+        try ISafeLike(who).getThreshold() returns (uint256 threshold) {
+            require(
+                threshold >= 2 || allowSingleKey,
+                string.concat("Deploy: ", role, " Safe has threshold 1: raise it, or set ALLOW_SINGLE_KEY_GUARDIAN=1")
+            );
+        } catch {}
+        try ISafeLike(who).getOwners() returns (address[] memory signers) {
+            for (uint256 i; i < signers.length; ++i) {
+                require(signers[i] != keeper, string.concat("Deploy: the keeper is a signer of the ", role, " Safe"));
+            }
+        } catch {}
+    }
+
+    /// @dev Deploy block of a reused registry: REGISTRY_DEPLOY_BLOCK, else the existing deployment file that names
+    ///      it (this chain's, then the Elysium record that a fork mirrors).
+    function _carriedDeployBlock(address reuseRegistry, bool isFork) private view returns (uint256) {
+        uint256 explicitBlock = vm.envOr("REGISTRY_DEPLOY_BLOCK", uint256(0));
+        if (explicitBlock != 0) return explicitBlock;
+        string[2] memory files = [
+            string.concat("deployments/", vm.toString(block.chainid), isFork ? "-fork" : "", ".json"),
+            "deployments/99901.json"
+        ];
+        for (uint256 i; i < files.length; ++i) {
+            if (!vm.isFile(files[i])) continue;
+            string memory json = vm.readFile(files[i]);
+            if (vm.parseJsonAddress(json, ".addresses.registry") == reuseRegistry) {
+                return vm.parseJsonUint(json, ".deployBlock");
+            }
+        }
+        revert("Deploy: REGISTRY is in no deployment file; set REGISTRY_DEPLOY_BLOCK to its deploy block");
     }
 
     function _write(Params memory p, uint256[5] memory mins, uint256 deployBlock, bool isFork) private {
@@ -119,6 +205,7 @@ contract Deploy is Script {
         vm.serializeAddress(g, "slashRecipient", p.slashRecipient);
         vm.serializeUint(g, "maxEpochIncrease", p.maxEpochIncrease);
         vm.serializeUint(g, "claimDelay", p.claimDelay);
+        vm.serializeUint(g, "epochSeconds", p.epochSeconds);
         vm.serializeUint(g, "minStake0", mins[0]);
         vm.serializeUint(g, "minStake1", mins[1]);
         vm.serializeUint(g, "minStake2", mins[2]);
@@ -129,6 +216,7 @@ contract Deploy is Script {
         vm.serializeUint(root, "chainId", block.chainid);
         vm.serializeUint(root, "deployBlock", deployBlock);
         vm.serializeString(root, "commit", vm.envOr("COMMIT", string("")));
+        vm.serializeString(root, "reused", reused);
         vm.serializeString(root, "addresses", addrJson);
         string memory out = vm.serializeString(root, "args", argsJson);
         string memory file = string.concat("deployments/", vm.toString(block.chainid), isFork ? "-fork" : "", ".json");

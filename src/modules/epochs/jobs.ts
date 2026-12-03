@@ -7,13 +7,14 @@ import { dbRef } from '../auth/constants';
 import { buildEpoch, nextEpochNumber } from './builder';
 import {
   buildHeadroom,
+  checkClaimsParams,
   checkLatestRoot,
   defaultPosterDeps,
   type PosterDeps,
   type PostOutcome,
   postPending,
 } from './poster';
-import { closedEpochAt, epochSettings } from './service';
+import { closedEpochAt, epochSettings, epochStarted } from './service';
 
 export const LOCK_KEY = 'lock:epoch';
 /** kv: last epoch number the builder ran for, so a skipped (unchanged) hour is not recomputed every minute. */
@@ -57,7 +58,11 @@ export async function runEpochOnce(now = new Date(), posterDeps?: PosterDeps): P
       const marker = `${closedEpochAt(now)}:${v?.e ?? 0}`;
       const [att] = await dbRef.db.select().from(kv).where(eq(kv.key, ATTEMPT_KEY));
       const target = await nextEpochNumber(now);
-      if ((att?.value as { epoch?: string } | undefined)?.epoch === marker) {
+      if (!epochStarted(target, now)) {
+        // Two vetoes inside one hour push the next number past the current hour, and SpindleClaims refuses an
+        // epoch that has not started (EpochInFuture). Wait for that hour instead of building a root that can't post.
+        out.build = 'skipped:epoch-not-started';
+      } else if ((att?.value as { epoch?: string } | undefined)?.epoch === marker) {
         out.build = 'attempted';
       } else {
         const r = await buildEpoch(target, { now, maxIncrease });
@@ -100,6 +105,13 @@ export const epochJobs: JobModule = async (ctx) => {
     return jsonSafe(res);
   });
   await ctx.schedule('epoch', 'epoch:run', 60_000);
+  // not awaited: an unreachable RPC must not hold up the worker's start
+  void checkClaimsParams().catch((err) =>
+    ctx.logger.warn(
+      { err: err instanceof Error ? err.message : String(err) },
+      'could not check SpindleClaims params',
+    ),
+  );
 };
 
 export default epochJobs;
@@ -110,7 +122,10 @@ export const adminJobs = {
     const now = new Date();
     const maxIncrease = await buildHeadroom();
     if (maxIncrease === null) throw new Error('cannot read the chain to size the epoch');
-    return jsonSafe(await buildEpoch(await nextEpochNumber(now), { now, maxIncrease }));
+    const target = await nextEpochNumber(now);
+    if (!epochStarted(target, now))
+      throw new Error(`epoch ${target} has not started; SpindleClaims would refuse it`);
+    return jsonSafe(await buildEpoch(target, { now, maxIncrease }));
   },
   'post-root': async () => jsonSafe(await postPending()),
 } as const;

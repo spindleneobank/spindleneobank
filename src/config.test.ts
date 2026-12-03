@@ -13,6 +13,7 @@ test('defaults load', () => {
   expect(config.ERC8004_IDENTITY_ADDRESS).toBeUndefined();
   expect(config.INDEXER_CONFIRMATIONS).toBe(150);
   expect(config.EPOCH_SECONDS).toBe(3600);
+  expect(config.CLAIM_DELAY_SECONDS).toBe(3600);
   expect(config.ROLE).toBe('api');
   expect('KEEPER_PRIVATE_KEY' in config).toBe(false);
   expect(secrets.ALCHEMY_API_KEYS).toEqual([]);

@@ -5,8 +5,8 @@ import { AppError } from '../../lib/errors';
 import { EarningKind } from '../../shared/enums';
 import { dbRef } from '../auth/constants';
 
-/** A posted root becomes claimable this long after posting (contracts-spec: 1 h). */
-export const CLAIM_DELAY_MS = 3_600_000;
+/** A posted root becomes claimable this long after posting: SpindleClaims.claimDelay (CLAIM_DELAY_SECONDS). */
+export const CLAIM_DELAY_MS = config.CLAIM_DELAY_SECONDS * 1000;
 /** The worker builds a closed hour's root this long after the hour ends (epochs/jobs BUILD_DELAY_S). */
 export const ROOT_BUILD_DELAY_MS = 120_000;
 

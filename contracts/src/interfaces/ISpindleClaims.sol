@@ -12,6 +12,8 @@ interface ISpindleClaims {
     error NotPoster();
     error NotGuardian();
     error EpochNotIncreasing();
+    error EpochInFuture();
+    error ZeroEpochSeconds();
     error ZeroRoot();
     error TotalDecreased();
     error IncreaseTooLarge();

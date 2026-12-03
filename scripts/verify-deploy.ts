@@ -1,6 +1,7 @@
 /**
  * Post-deploy check: does the chain hold what this commit builds, configured the way the manifest says? Compares
- * runtime bytecode against `contracts/out`, with immutables masked, then reads every immutable through its getter.
+ * runtime bytecode against `contracts/out`, with immutables masked, then reads every immutable through its getter,
+ * and checks that the guardian (and the slasher, with staking) is a multisig rather than a single key or the keeper.
  * Exits non-zero on any mismatch. Read-only: it never signs anything.
  *
  *   forge build --root contracts && bun run scripts/verify-deploy.ts --rpc <url> [--manifest <path>]
@@ -90,6 +91,7 @@ export async function verifyDeployment(
     ['claims', 'function guardian() view returns (address)', args.guardian],
     ['claims', 'function maxEpochIncrease() view returns (uint256)', args.maxEpochIncrease],
     ['claims', 'function claimDelay() view returns (uint64)', args.claimDelay],
+    ['claims', 'function epochSeconds() view returns (uint64)', args.epochSeconds],
     ['vault', 'function usdc() view returns (address)', a.usdc],
     ['vault', 'function permit2() view returns (address)', a.permit2],
     ['vault', 'function claims() view returns (address)', a.claims],
@@ -123,6 +125,50 @@ export async function verifyDeployment(
       if (!sameValue(want, got)) problems.push(`${label} is ${got}, manifest says ${want}`);
     } catch (err) {
       problems.push(`${label}: could not read (${err instanceof Error ? err.message.split('\n')[0] : err})`);
+    }
+  }
+  problems.push(...(await checkRoleHolders(manifest, chain, noStaking)));
+  return problems;
+}
+
+/** EIP-7702 delegation designator (0xef0100 || address): an EOA that delegates is still a single key. */
+const isDelegatedEoa = (code: string) => /^0xef0100[0-9a-f]{40}$/i.test(code);
+
+/**
+ * The guardian (and the slasher when staking is deployed) must not be a single key (audit M-4): no EOA, no
+ * EIP-7702 account, no Safe with threshold 1, and never the keeper or a Safe the keeper signs for. A contract that
+ * is not a Safe passes (its getters just don't answer).
+ */
+async function checkRoleHolders(manifest: Manifest, chain: Chain, noStaking: boolean): Promise<string[]> {
+  const problems: string[] = [];
+  const keeper = String(manifest.args.keeper ?? '').toLowerCase();
+  const roles: [string, unknown][] = [['claims.guardian', manifest.args.guardian]];
+  if (!noStaking) roles.push(['staking.slasher', manifest.args.slasher]);
+  for (const [label, value] of roles) {
+    if (typeof value !== 'string' || !value.startsWith('0x')) continue; // already reported as not in the manifest
+    const holder = value.toLowerCase();
+    if (holder === keeper) {
+      problems.push(`${label} ${value} is the keeper: one hot key would both post and veto`);
+      continue;
+    }
+    const code = await chain.code(value);
+    if (!code || code === '0x' || isDelegatedEoa(code)) {
+      problems.push(`${label} ${value} has no contract code: a single key (EOA), not a Safe`);
+      continue;
+    }
+    try {
+      const threshold = await chain.read(value, 'function getThreshold() view returns (uint256)');
+      if (threshold !== undefined && BigInt(threshold as bigint) < 2n)
+        problems.push(`${label} ${value} is a Safe with threshold ${threshold}: a single key`);
+    } catch {
+      // not a Safe
+    }
+    try {
+      const owners = await chain.read(value, 'function getOwners() view returns (address[])');
+      if (Array.isArray(owners) && owners.some((o) => String(o).toLowerCase() === keeper))
+        problems.push(`${label} ${value} is a Safe the keeper signs for`);
+    } catch {
+      // not a Safe
     }
   }
   return problems;

@@ -84,6 +84,60 @@ export function defaultPosterDeps(): PosterDeps {
 }
 
 /**
+ * SpindleClaims parameters the config must match. `epochSeconds` is null on a SpindleClaims deployed before the
+ * epoch bound, which has no such getter.
+ */
+export type ClaimsParams = { claimDelay: bigint; epochSeconds: bigint | null };
+
+export async function readClaimsParams(claims: Address = requireAddress('claims')): Promise<ClaimsParams> {
+  // throws when the chain can't be read at all
+  const claimDelay = (await publicClient.readContract({
+    address: claims,
+    abi: spindleClaimsAbi,
+    functionName: 'claimDelay',
+  })) as bigint;
+  const epochSeconds = await (
+    publicClient.readContract({
+      address: claims,
+      abi: spindleClaimsAbi,
+      functionName: 'epochSeconds',
+    }) as Promise<bigint>
+  ).catch(() => null);
+  return { claimDelay, epochSeconds };
+}
+
+/** What differs between the chain and the config; empty when everything that exists matches. */
+export function claimsParamMismatches(
+  onchain: ClaimsParams,
+  cfg: { epochSeconds: number; claimDelaySeconds: number } = {
+    epochSeconds: config.EPOCH_SECONDS,
+    claimDelaySeconds: config.CLAIM_DELAY_SECONDS,
+  },
+): string[] {
+  const out: string[] = [];
+  if (onchain.claimDelay !== BigInt(cfg.claimDelaySeconds))
+    out.push(
+      `SpindleClaims.claimDelay is ${onchain.claimDelay}, CLAIM_DELAY_SECONDS is ${cfg.claimDelaySeconds}`,
+    );
+  if (onchain.epochSeconds !== null && onchain.epochSeconds !== BigInt(cfg.epochSeconds))
+    out.push(`SpindleClaims.epochSeconds is ${onchain.epochSeconds}, EPOCH_SECONDS is ${cfg.epochSeconds}`);
+  return out;
+}
+
+/**
+ * Run when the worker starts. A wrong claim delay makes the app offer claims the contract refuses (or hide ones it
+ * accepts); a wrong epoch length makes roots revert with EpochInFuture. Alerts, never blocks.
+ */
+export async function checkClaimsParams(read: () => Promise<ClaimsParams> = () => readClaimsParams()) {
+  const problems = claimsParamMismatches(await read());
+  if (problems.length > 0)
+    await sendAlert('claims-params', 'critical', 'SpindleClaims parameters differ from the backend config', {
+      problems,
+    });
+  return problems;
+}
+
+/**
  * How much the next build may add to the newest unvetoed epoch so that its root can be posted: the contract
  * accepts `onchainPrevTotal + maxEpochIncrease` at most, so this is `cap - (dbBaseTotal - onchainPrevTotal)`.
  * Passed to `buildEpoch` as `maxIncrease`, it makes a backlog post in steps instead of freezing payouts.
