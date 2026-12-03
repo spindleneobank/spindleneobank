@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
+import {Vm} from "forge-std/Vm.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {ISignatureTransfer} from "permit2/src/interfaces/ISignatureTransfer.sol";
 import {MockERC20} from "../../src/mocks/MockERC20.sol";
@@ -45,6 +46,7 @@ contract HeavyWallet {
 }
 
 /// Regression for audit M-3: one gas-burning payer wallet fails only its own item.
+/// (M-3b, the estimate-divergence and return-data-bomb wallets: VaultSettleStop.t.sol.)
 contract VaultItemGasCapTest is Permit2Sig {
     MockERC20 usdc;
     BuyerVault vault;
@@ -106,12 +108,21 @@ contract VaultItemGasCapTest is Permit2Sig {
         assertEq(usdc.balanceOf(address(grief)), 50_000, "griefer paid nothing");
     }
 
-    function test_tooLittleGasRevertsInsteadOfFailingHonestPayer() public {
+    event SettleStopped(uint256 nextIndex);
+
+    /// M-3b: too little gas for a full item stops the batch before it (no revert, nothing pulled); the same signed
+    /// payment settles when sent again with enough gas.
+    function test_tooLittleGasStopsBeforeTheItemAndItSettlesLater() public {
         IBuyerVault.Settlement[] memory items = new IBuyerVault.Settlement[](1);
         items[0] = _honest(bytes32(uint256(7)));
+        vm.expectEmit(address(vault));
+        emit SettleStopped(0);
         vm.prank(keeper, keeper);
-        vm.expectRevert(IBuyerVault.BatchGasTooLow.selector);
         vault.settle{gas: 200_000}(items);
+        assertEq(usdc.balanceOf(payer), 1_000e6, "nothing pulled");
+        vm.prank(keeper, keeper);
+        vault.settle(items);
+        assertEq(usdc.balanceOf(treasury), 1_000 + 5_000, "settled on the resend");
     }
 
     function _heavy(bytes32 id, uint256 burn) internal returns (IBuyerVault.Settlement memory) {
@@ -130,26 +141,44 @@ contract VaultItemGasCapTest is Permit2Sig {
         assertEq(usdc.balanceOf(treasury), 1_000 + 5_000, "heavy wallet item collected");
     }
 
-    /// The keeper sizes a batch with eth_estimateGas, which looks for the lowest gas limit that does not revert. At
-    /// no gas limit may the batch succeed while an honest item inside the cap was starved into SettleFailed:
-    /// BatchGasTooLow must revert first, or the estimate would make honest payers fail (and get barred). The heavy
-    /// wallet sits near the cap, so the margin in the BatchGasTooLow check matters (without it this test fails).
+    /// At no gas limit may an honest item inside the cap be starved into SettleFailed: the batch stops before an item
+    /// it can't finish (SettleStopped), so every item either settles or is left untouched for the resend. The heavy
+    /// wallet sits near the cap, so the margin in the per-item gas check matters.
     function test_noGasLimitStarvesAnHonestItem() public {
         IBuyerVault.Settlement[] memory items = new IBuyerVault.Settlement[](3);
         items[0] = _honest(bytes32(uint256(1)));
         items[1] = _honest(bytes32(uint256(2)));
         items[2] = _heavy(keccak256("heavy"), 440_000);
-        uint256 successes;
-        for (uint256 g = 200_000; g <= 1_400_000; g += 10_000) {
+        uint256 mined;
+        uint256 complete;
+        for (uint256 g = 200_000; g <= 1_400_000; g += 5_000) {
             uint256 snap = vm.snapshotState();
+            vm.recordLogs();
             vm.prank(keeper, keeper);
             try vault.settle{gas: g}(items) {
-                ++successes;
-                assertEq(usdc.balanceOf(treasury), 3 * (1_000 + 5_000), "a successful batch collected every item");
+                ++mined;
+                (uint256 settled, uint256 failed, uint256 stopAt) = _tally(vm.getRecordedLogs());
+                assertEq(failed, 0, "an honest item failed for want of gas");
+                assertEq(settled, stopAt, "items before the stop settled, none after");
+                assertEq(usdc.balanceOf(treasury), settled * (1_000 + 5_000));
+                if (settled == 3) ++complete;
             } catch {}
             vm.revertToState(snap);
         }
-        assertGt(successes, 0, "the batch settles once it has enough gas");
+        assertGt(complete, 0, "the batch settles once it has enough gas");
+        assertGt(mined, complete, "lower limits stop part-way instead of reverting");
+    }
+
+    /// Settled and SettleFailed counts, and the SettleStopped index (items.length when the batch ran to the end).
+    function _tally(Vm.Log[] memory logs) internal pure returns (uint256 settled, uint256 failed, uint256 stopAt) {
+        stopAt = type(uint256).max;
+        for (uint256 i; i < logs.length; ++i) {
+            bytes32 t = logs[i].topics[0];
+            if (t == IBuyerVault.Settled.selector) ++settled;
+            else if (t == IBuyerVault.SettleFailed.selector) ++failed;
+            else if (t == IBuyerVault.SettleStopped.selector) stopAt = abi.decode(logs[i].data, (uint256));
+        }
+        if (stopAt == type(uint256).max) stopAt = settled + failed;
     }
 
     /// Worst case for the keeper: a full batch (backend BATCH_SIZE 25) of gas-burning payers still fits Elysium's

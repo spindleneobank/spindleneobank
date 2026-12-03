@@ -1,7 +1,8 @@
 /**
  * Post-deploy check: does the chain hold what this commit builds, configured the way the manifest says? Compares
  * runtime bytecode against `contracts/out`, with immutables masked, then reads every immutable through its getter,
- * and checks that the guardian (and the slasher, with staking) is a multisig rather than a single key or the keeper.
+ * checks that the guardian (and the slasher, with staking) is a multisig rather than a single key or the keeper, and
+ * that the Claims root cosigner is a key of its own (not the keeper, not the guardian).
  * Exits non-zero on any mismatch. Read-only: it never signs anything.
  *
  *   forge build --root contracts && bun run scripts/verify-deploy.ts --rpc <url> [--manifest <path>]
@@ -89,6 +90,7 @@ export async function verifyDeployment(
     ['claims', 'function usdc() view returns (address)', a.usdc],
     ['claims', 'function poster() view returns (address)', args.keeper],
     ['claims', 'function guardian() view returns (address)', args.guardian],
+    ['claims', 'function cosigner() view returns (address)', args.cosigner],
     ['claims', 'function maxEpochIncrease() view returns (uint256)', args.maxEpochIncrease],
     ['claims', 'function claimDelay() view returns (uint64)', args.claimDelay],
     ['claims', 'function epochSeconds() view returns (uint64)', args.epochSeconds],
@@ -128,6 +130,23 @@ export async function verifyDeployment(
     }
   }
   problems.push(...(await checkRoleHolders(manifest, chain, noStaking)));
+  problems.push(...checkCosigner(manifest));
+  return problems;
+}
+
+/**
+ * Audit M-1(a): every root needs the cosigner's approval next to the keeper's post, so the cosigner must be a second,
+ * independent key: never the keeper (poster) and never the guardian. A missing value is already reported above.
+ */
+function checkCosigner(manifest: Manifest): string[] {
+  const { cosigner, keeper, guardian } = manifest.args;
+  if (typeof cosigner !== 'string' || !cosigner.startsWith('0x')) return [];
+  const same = (x: unknown) => typeof x === 'string' && x.toLowerCase() === cosigner.toLowerCase();
+  const problems: string[] = [];
+  if (same(keeper))
+    problems.push(`claims.cosigner ${cosigner} is the keeper: one hot key would both post and approve`);
+  if (same(guardian))
+    problems.push(`claims.cosigner ${cosigner} is the guardian: approving and vetoing are one key`);
   return problems;
 }
 

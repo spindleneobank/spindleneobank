@@ -60,11 +60,15 @@ where the contract source is verified.
 maximum increase per epoch root 5,000 USDC; guardian Safe
 [`0x59Cb7Cabe757843Fb8e3Db021Cdb281d9eC5ff40`](https://elysium.kinetiq.xyz/address/0x59Cb7Cabe757843Fb8e3Db021Cdb281d9eC5ff40)
 (2 of 3 signers). That cap applies to the total the
-poster reports, not to the individual payouts in the Merkle tree, so the guardian's veto during the claim delay is
-what stops a bad root (see [`SECURITY.md`](SECURITY.md#privileged-roles)).
+poster reports, not to the individual payouts in the Merkle tree. In the contracts in this repository, every root also
+needs an EIP-712 approval from an independent cosigner key on a separate host, which checks that the leaves sum to the
+total, that no cumulative decreases and that the increase is within the cap; the guardian's veto during the claim delay
+is the last defence if both keys are compromised (see [`SECURITY.md`](SECURITY.md#privileged-roles)). The cosigner
+takes effect with the next `SpindleClaims` redeploy: the contracts at the addresses above predate it, so there the
+guardian's veto is what stops a bad root.
 
-**Role holders** (guardian, keeper, treasury) are fixed at deploy and listed in the deployment record (what each
-role can and can't do is in [`SECURITY.md`](SECURITY.md#privileged-roles)).
+**Role holders** (guardian, keeper, cosigner, treasury) are fixed at deploy and listed in the deployment record (what
+each role can and can't do is in [`SECURITY.md`](SECURITY.md#privileged-roles)).
 
 **External contracts used** (Elysium):
 

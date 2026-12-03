@@ -4,19 +4,31 @@ pragma solidity 0.8.28;
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {MerkleProof} from "@openzeppelin/contracts/utils/cryptography/MerkleProof.sol";
+import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
+import {SignatureChecker} from "@openzeppelin/contracts/utils/cryptography/SignatureChecker.sol";
 import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/ReentrancyGuardTransient.sol";
 import {ISpindleClaims} from "./interfaces/ISpindleClaims.sol";
 
 /// @title SpindleClaims
-/// @notice Owner-less cumulative-Merkle payout contract. An immutable poster posts roots, an immutable
-///         guardian may veto a root during its delay, and owners claim USDC with a proof.
+/// @notice Owner-less cumulative-Merkle payout contract. An immutable poster posts roots, each approved by an
+///         immutable cosigner (a second, independent key that checks the leaves), an immutable guardian may veto a
+///         root during its delay, and owners claim USDC with a proof.
 ///         Leaf = keccak256(bytes.concat(keccak256(abi.encode(owner, cumulative)))) (OZ StandardMerkleTree).
-contract SpindleClaims is ISpindleClaims, ReentrancyGuardTransient {
+/// @dev The contract can't tie `totalEarned` to the leaves, so one key alone must not be able to post a root (audit
+///      M-1(a)): the cosigner signs the EIP-712 `RootApproval(epoch, root, totalEarned)` only after checking that the
+///      leaves sum to the total, no cumulative decreases and the increase is within the cap.
+contract SpindleClaims is ISpindleClaims, EIP712, ReentrancyGuardTransient {
     using SafeERC20 for IERC20;
+
+    /// @notice EIP-712 type of the cosigner's approval (domain: name "SpindleClaims", version "2").
+    bytes32 public constant ROOT_APPROVAL_TYPEHASH =
+        keccak256("RootApproval(uint64 epoch,bytes32 root,uint256 totalEarned)");
 
     IERC20 public immutable usdc;
     address public immutable poster;
     address public immutable guardian;
+    /// @notice Independent root verifier: every root needs its EIP-712 approval (EOA or ERC-1271 contract).
+    address public immutable cosigner;
     uint256 public immutable maxEpochIncrease;
     uint64 public immutable claimDelay;
     /// @notice Epoch length in seconds; an epoch can't be posted before it has started.
@@ -37,25 +49,30 @@ contract SpindleClaims is ISpindleClaims, ReentrancyGuardTransient {
         IERC20 usdc_,
         address poster_,
         address guardian_,
+        address cosigner_,
         uint256 maxEpochIncrease_,
         uint64 claimDelay_,
         uint64 epochSeconds_
-    ) {
+    ) EIP712("SpindleClaims", "2") {
         if (epochSeconds_ == 0) revert ZeroEpochSeconds();
+        if (cosigner_ == address(0) || cosigner_ == poster_ || cosigner_ == guardian_) revert InvalidCosigner();
         usdc = usdc_;
         poster = poster_;
         guardian = guardian_;
+        cosigner = cosigner_;
         maxEpochIncrease = maxEpochIncrease_;
         claimDelay = claimDelay_;
         epochSeconds = epochSeconds_;
     }
 
-    /// @notice Post a new cumulative root. Poster only.
+    /// @notice Post a new cumulative root. Poster only, with the cosigner's approval of exactly this root.
     /// @param epoch Strictly greater than every posted epoch (gaps allowed) and not in the future:
     ///        at most `block.timestamp / epochSeconds`, so one bad root can't block every later epoch.
     /// @param root Merkle root of (owner, cumulative) leaves.
     /// @param totalEarned Sum of all cumulative amounts; bounded by cap and solvency.
-    function postRoot(uint64 epoch, bytes32 root, uint256 totalEarned) external {
+    /// @param cosignature The cosigner's signature over `rootApprovalDigest(epoch, root, totalEarned)`: 65-byte ECDSA
+    ///        for an EOA cosigner, or whatever its ERC-1271 `isValidSignature` accepts for a contract.
+    function postRoot(uint64 epoch, bytes32 root, uint256 totalEarned, bytes calldata cosignature) external {
         if (msg.sender != poster) revert NotPoster();
         if (epoch <= maxPostedEpoch) revert EpochNotIncreasing();
         if (epoch > block.timestamp / epochSeconds) revert EpochInFuture();
@@ -65,6 +82,9 @@ contract SpindleClaims is ISpindleClaims, ReentrancyGuardTransient {
         if (totalEarned < prevTotal) revert TotalDecreased();
         if (totalEarned - prevTotal > maxEpochIncrease) revert IncreaseTooLarge();
         if (usdc.balanceOf(address(this)) + totalClaimed < totalEarned) revert Insolvent();
+        // The epoch only grows, so an approval can be used once; the domain binds it to this chain and contract.
+        bytes32 digest = _rootApprovalDigest(epoch, root, totalEarned);
+        if (!SignatureChecker.isValidSignatureNowCalldata(cosigner, digest, cosignature)) revert BadCosignature();
 
         roots[epoch] = Root(root, totalEarned, uint64(block.timestamp), false);
         postedEpochs.push(epoch);
@@ -142,6 +162,15 @@ contract SpindleClaims is ISpindleClaims, ReentrancyGuardTransient {
             if (!r.vetoed && block.timestamp >= uint256(r.postedAt) + claimDelay) return e;
         }
         return 0;
+    }
+
+    /// @notice The EIP-712 digest the cosigner signs to approve a root.
+    function rootApprovalDigest(uint64 epoch, bytes32 root, uint256 totalEarned) external view returns (bytes32) {
+        return _rootApprovalDigest(epoch, root, totalEarned);
+    }
+
+    function _rootApprovalDigest(uint64 epoch, bytes32 root, uint256 totalEarned) internal view returns (bytes32) {
+        return _hashTypedDataV4(keccak256(abi.encode(ROOT_APPROVAL_TYPEHASH, epoch, root, totalEarned)));
     }
 
     /// @notice Number of epochs ever posted (including vetoed).

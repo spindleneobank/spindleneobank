@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
-import {Test} from "forge-std/Test.sol";
 import {MockERC20} from "../../src/mocks/MockERC20.sol";
 import {SpindleClaims} from "../../src/SpindleClaims.sol";
 import {ISpindleClaims} from "../../src/interfaces/ISpindleClaims.sol";
 import {MerkleProof} from "@openzeppelin/contracts/utils/cryptography/MerkleProof.sol";
+import {Cosign} from "../utils/Cosign.sol";
 
 library TwoLeaf {
     function leaf(address o, uint256 c) internal pure returns (bytes32) {
@@ -26,7 +26,7 @@ library TwoLeaf {
     }
 }
 
-contract ClaimsTest is Test {
+contract ClaimsTest is Cosign {
     MockERC20 usdc;
     SpindleClaims claims;
 
@@ -40,7 +40,7 @@ contract ClaimsTest is Test {
 
     function setUp() public {
         usdc = new MockERC20("USDC", "USDC", 6);
-        claims = new SpindleClaims(usdc, poster, guardian, CAP, DELAY, 1);
+        claims = new SpindleClaims(usdc, poster, guardian, cosigner, CAP, DELAY, 1);
         usdc.mint(address(claims), 100_000e6);
         vm.warp(1_000_000);
     }
@@ -48,7 +48,7 @@ contract ClaimsTest is Test {
     function _post(uint64 epoch, uint256 ca, uint256 cb) internal returns (bytes32 r) {
         r = TwoLeaf.root(alice, ca, bob, cb);
         vm.prank(poster);
-        claims.postRoot(epoch, r, ca + cb);
+        claims.postRoot(epoch, r, ca + cb, cosign(address(claims), epoch, r, ca + cb));
     }
 
     function _claimAlice(uint64 epoch, uint256 cum, uint256 cumBob, uint256 amount) internal {
@@ -69,18 +69,18 @@ contract ClaimsTest is Test {
 
     function test_postRoot_onlyPoster() public {
         vm.expectRevert(ISpindleClaims.NotPoster.selector);
-        claims.postRoot(1, bytes32(uint256(1)), 1);
+        claims.postRoot(1, bytes32(uint256(1)), 1, cosign(address(claims), 1, bytes32(uint256(1)), 1));
     }
 
     function test_postRoot_epochMustIncrease() public {
         _post(5, 1e6, 1e6);
         vm.startPrank(poster);
         vm.expectRevert(ISpindleClaims.EpochNotIncreasing.selector);
-        claims.postRoot(5, bytes32(uint256(1)), 2e6);
+        claims.postRoot(5, bytes32(uint256(1)), 2e6, cosign(address(claims), 5, bytes32(uint256(1)), 2e6));
         vm.expectRevert(ISpindleClaims.EpochNotIncreasing.selector);
-        claims.postRoot(4, bytes32(uint256(1)), 2e6);
+        claims.postRoot(4, bytes32(uint256(1)), 2e6, cosign(address(claims), 4, bytes32(uint256(1)), 2e6));
         vm.expectRevert(ISpindleClaims.ZeroRoot.selector);
-        claims.postRoot(6, bytes32(0), 2e6);
+        claims.postRoot(6, bytes32(0), 2e6, cosign(address(claims), 6, bytes32(0), 2e6));
         vm.stopPrank();
         _post(9, 2e6, 1e6); // gaps allowed
     }
@@ -88,11 +88,13 @@ contract ClaimsTest is Test {
     function test_postRoot_capEnforced() public {
         vm.startPrank(poster);
         vm.expectRevert(ISpindleClaims.IncreaseTooLarge.selector);
-        claims.postRoot(1, bytes32(uint256(1)), CAP + 1);
-        claims.postRoot(1, bytes32(uint256(1)), CAP);
+        claims.postRoot(1, bytes32(uint256(1)), CAP + 1, cosign(address(claims), 1, bytes32(uint256(1)), CAP + 1));
+        claims.postRoot(1, bytes32(uint256(1)), CAP, cosign(address(claims), 1, bytes32(uint256(1)), CAP));
         vm.expectRevert(ISpindleClaims.IncreaseTooLarge.selector);
-        claims.postRoot(2, bytes32(uint256(2)), CAP + CAP + 1);
-        claims.postRoot(2, bytes32(uint256(2)), CAP + CAP);
+        claims.postRoot(
+            2, bytes32(uint256(2)), CAP + CAP + 1, cosign(address(claims), 2, bytes32(uint256(2)), CAP + CAP + 1)
+        );
+        claims.postRoot(2, bytes32(uint256(2)), CAP + CAP, cosign(address(claims), 2, bytes32(uint256(2)), CAP + CAP));
         vm.stopPrank();
     }
 
@@ -100,16 +102,16 @@ contract ClaimsTest is Test {
         _post(1, 100e6, 50e6);
         vm.prank(poster);
         vm.expectRevert(ISpindleClaims.TotalDecreased.selector);
-        claims.postRoot(2, bytes32(uint256(1)), 149e6);
+        claims.postRoot(2, bytes32(uint256(1)), 149e6, cosign(address(claims), 2, bytes32(uint256(1)), 149e6));
     }
 
     function test_postRoot_insolventReverts() public {
-        SpindleClaims c = new SpindleClaims(usdc, poster, guardian, 1_000_000e6, DELAY, 1);
+        SpindleClaims c = new SpindleClaims(usdc, poster, guardian, cosigner, 1_000_000e6, DELAY, 1);
         usdc.mint(address(c), 1000e6);
         vm.startPrank(poster);
         vm.expectRevert(ISpindleClaims.Insolvent.selector);
-        c.postRoot(1, bytes32(uint256(1)), 1000e6 + 1);
-        c.postRoot(1, bytes32(uint256(1)), 1000e6);
+        c.postRoot(1, bytes32(uint256(1)), 1000e6 + 1, cosign(address(c), 1, bytes32(uint256(1)), 1000e6 + 1));
+        c.postRoot(1, bytes32(uint256(1)), 1000e6, cosign(address(c), 1, bytes32(uint256(1)), 1000e6));
         vm.stopPrank();
     }
 
@@ -122,8 +124,10 @@ contract ClaimsTest is Test {
         uint256 covered = 60e6 + claims.totalClaimed();
         vm.startPrank(poster);
         vm.expectRevert(ISpindleClaims.Insolvent.selector);
-        claims.postRoot(2, bytes32(uint256(2)), covered + 1);
-        claims.postRoot(2, bytes32(uint256(2)), covered);
+        claims.postRoot(
+            2, bytes32(uint256(2)), covered + 1, cosign(address(claims), 2, bytes32(uint256(2)), covered + 1)
+        );
+        claims.postRoot(2, bytes32(uint256(2)), covered, cosign(address(claims), 2, bytes32(uint256(2)), covered));
         vm.stopPrank();
         assertEq(claims.lastEpoch(), 2);
     }
@@ -245,10 +249,10 @@ contract ClaimsTest is Test {
         vm.expectRevert(ISpindleClaims.RootIsVetoed.selector);
         claims.vetoRoot(2);
         // veto of the only root rolls back to 0
-        SpindleClaims c = new SpindleClaims(usdc, poster, guardian, CAP, DELAY, 1);
+        SpindleClaims c = new SpindleClaims(usdc, poster, guardian, cosigner, CAP, DELAY, 1);
         usdc.mint(address(c), 10e6);
         vm.prank(poster);
-        c.postRoot(1, bytes32(uint256(1)), 10e6);
+        c.postRoot(1, bytes32(uint256(1)), 10e6, cosign(address(c), 1, bytes32(uint256(1)), 10e6));
         vm.prank(guardian);
         c.vetoRoot(1);
         assertEq(c.lastEpoch(), 0);
@@ -261,7 +265,7 @@ contract ClaimsTest is Test {
         // same epoch number cannot be reused
         vm.prank(poster);
         vm.expectRevert(ISpindleClaims.EpochNotIncreasing.selector);
-        claims.postRoot(1, bytes32(uint256(1)), 1);
+        claims.postRoot(1, bytes32(uint256(1)), 1, cosign(address(claims), 1, bytes32(uint256(1)), 1));
         _post(2, 80e6, 50e6);
         vm.warp(block.timestamp + DELAY);
         _claimAlice(2, 80e6, 50e6, 80e6);
@@ -276,7 +280,7 @@ contract ClaimsTest is Test {
         assertEq(claims.lastEpoch(), 1);
         vm.prank(poster);
         vm.expectRevert(ISpindleClaims.EpochNotIncreasing.selector);
-        claims.postRoot(3, bytes32(uint256(1)), 30e6);
+        claims.postRoot(3, bytes32(uint256(1)), 30e6, cosign(address(claims), 3, bytes32(uint256(1)), 30e6));
         _post(6, 20e6, 10e6);
         assertEq(claims.lastEpoch(), 6);
     }
@@ -286,10 +290,10 @@ contract ClaimsTest is Test {
         string memory json = vm.readFile("test/fixtures/merkle-vector.json");
         bytes32 root = vm.parseJsonBytes32(json, ".root");
         uint256 total = vm.parseJsonUint(json, ".totalEarned");
-        SpindleClaims c = new SpindleClaims(usdc, poster, guardian, total, DELAY, 1);
+        SpindleClaims c = new SpindleClaims(usdc, poster, guardian, cosigner, total, DELAY, 1);
         usdc.mint(address(c), total);
         vm.prank(poster);
-        c.postRoot(1, root, total);
+        c.postRoot(1, root, total, cosign(address(c), 1, root, total));
         vm.warp(block.timestamp + DELAY);
 
         for (uint256 i; i < 5; ++i) {
@@ -312,7 +316,7 @@ contract ClaimsTest is Test {
         bytes32 r = TwoLeaf.root(alice, 100e6, bob, 50e6);
         vm.prank(poster);
         uint256 g = gasleft();
-        claims.postRoot(1, r, 150e6);
+        claims.postRoot(1, r, 150e6, cosign(address(claims), 1, r, 150e6));
         emit log_named_uint("postRoot gas", g - gasleft());
         vm.warp(block.timestamp + DELAY);
         bytes32[] memory proof = TwoLeaf.proofA(bob, 50e6);
