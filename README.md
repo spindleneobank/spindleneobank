@@ -16,7 +16,6 @@
 Spindle connects GPU supply to AI demand, records verified work, and pays providers in USDC. Buyers call an
 OpenAI-compatible API. Independent nodes serve the jobs and sign a receipt for each one. Verified work is
 committed on-chain each epoch, and providers claim their earnings from an owner-less contract.
-
 - **OpenAI-compatible API**: chat completions, streaming and embeddings. Pay with an API key and a USDC balance,
   or per call with [x402](https://www.x402.org/).
 - **Signed receipts**: every job carries a COSE-signed receipt that anyone can verify and prove against the epoch's
