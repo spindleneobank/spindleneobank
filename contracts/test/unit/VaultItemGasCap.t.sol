@@ -27,6 +27,23 @@ contract GriefWallet {
     }
 }
 
+/// Honest ERC-1271 wallet with an expensive check (a multisig, or an on-chain passkey verifier): burns `burn` gas,
+/// then accepts. Like a real wallet, it runs out of gas (reverts) when it gets less than that.
+contract HeavyWallet {
+    uint256 immutable burn;
+
+    constructor(uint256 burn_, IERC20 usdc, address permit2) {
+        burn = burn_;
+        usdc.approve(permit2, type(uint256).max);
+    }
+
+    function isValidSignature(bytes32, bytes calldata) external view returns (bytes4) {
+        uint256 stop = gasleft() - burn;
+        while (gasleft() > stop) {}
+        return 0x1626ba7e;
+    }
+}
+
 /// Regression for audit M-3: one gas-burning payer wallet fails only its own item.
 contract VaultItemGasCapTest is Permit2Sig {
     MockERC20 usdc;
@@ -95,5 +112,60 @@ contract VaultItemGasCapTest is Permit2Sig {
         vm.prank(keeper, keeper);
         vm.expectRevert(IBuyerVault.BatchGasTooLow.selector);
         vault.settle{gas: 200_000}(items);
+    }
+
+    function _heavy(bytes32 id, uint256 burn) internal returns (IBuyerVault.Settlement memory) {
+        HeavyWallet w = new HeavyWallet(burn, IERC20(address(usdc)), PERMIT2_ADDR);
+        usdc.mint(address(w), 10_000);
+        return IBuyerVault.Settlement(_permit(10_000), address(w), id, 5_000, 0, 5_000, hex"01");
+    }
+
+    /// A contract wallet whose check costs 400k gas (more than a pure-Solidity P-256 passkey verifier, and ten
+    /// times a 3-of-5 Safe) still fits under SETTLE_ITEM_GAS together with Permit2's own work.
+    function test_expensiveHonestWalletStillSettles() public {
+        IBuyerVault.Settlement[] memory items = new IBuyerVault.Settlement[](1);
+        items[0] = _heavy(keccak256("heavy"), 400_000);
+        vm.prank(keeper, keeper);
+        vault.settle(items);
+        assertEq(usdc.balanceOf(treasury), 1_000 + 5_000, "heavy wallet item collected");
+    }
+
+    /// The keeper sizes a batch with eth_estimateGas, which looks for the lowest gas limit that does not revert. At
+    /// no gas limit may the batch succeed while an honest item inside the cap was starved into SettleFailed:
+    /// BatchGasTooLow must revert first, or the estimate would make honest payers fail (and get barred). The heavy
+    /// wallet sits near the cap, so the margin in the BatchGasTooLow check matters (without it this test fails).
+    function test_noGasLimitStarvesAnHonestItem() public {
+        IBuyerVault.Settlement[] memory items = new IBuyerVault.Settlement[](3);
+        items[0] = _honest(bytes32(uint256(1)));
+        items[1] = _honest(bytes32(uint256(2)));
+        items[2] = _heavy(keccak256("heavy"), 440_000);
+        uint256 successes;
+        for (uint256 g = 200_000; g <= 1_400_000; g += 10_000) {
+            uint256 snap = vm.snapshotState();
+            vm.prank(keeper, keeper);
+            try vault.settle{gas: g}(items) {
+                ++successes;
+                assertEq(usdc.balanceOf(treasury), 3 * (1_000 + 5_000), "a successful batch collected every item");
+            } catch {}
+            vm.revertToState(snap);
+        }
+        assertGt(successes, 0, "the batch settles once it has enough gas");
+    }
+
+    /// Worst case for the keeper: a full batch (backend BATCH_SIZE 25) of gas-burning payers still fits Elysium's
+    /// 32M per-transaction gas cap, so the batch is mined, every item fails alone, and every payer gets barred.
+    function test_fullBatchOfGriefersFitsTheTxGasCap() public {
+        IBuyerVault.Settlement[] memory items = new IBuyerVault.Settlement[](25);
+        for (uint256 i; i < 25; ++i) {
+            items[i] = IBuyerVault.Settlement(
+                _permit(50_000), address(grief), keccak256(abi.encode("grief", i)), 5_000, 0, 45_000, hex"01"
+            );
+        }
+        vm.prank(keeper, keeper);
+        uint256 before = gasleft();
+        vault.settle{gas: 32_000_000}(items);
+        uint256 used = before - gasleft();
+        assertLt(used, 16_000_000, "25 jammed items use under half the tx cap");
+        assertEq(usdc.balanceOf(treasury), 0);
     }
 }
