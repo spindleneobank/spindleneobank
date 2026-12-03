@@ -6,7 +6,6 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } fr
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { spindleClaimsAbi } from '@spindle/shared/abi';
 import { eq } from 'drizzle-orm';
 import { decodeFunctionData, type Hex } from 'viem';
 import { setupTestDb, type TestDb } from '../../../test/db-setup';
@@ -15,9 +14,13 @@ import { alertSettings } from '../../lib/alerts';
 import { closeRedis, getRedis } from '../../lib/redis';
 import { dbRef } from '../auth/constants';
 import { buildEpoch } from './builder';
+import { postRootCosignedAbi, postRootLegacyAbi } from './cosign';
 import { ATTEMPT_KEY, LOCK_KEY, runEpochOnce } from './jobs';
 import { buildHeadroom, checkLatestRoot, type OnchainRoot, type PosterDeps, postPending } from './poster';
 import { epochSettings } from './service';
+
+/** The poster sends the legacy 3-arg postRoot when no cosigner is configured; the generated ABI only has the 4-arg one. */
+const postRootAbis = [...postRootLegacyAbi, ...postRootCosignedAbi];
 
 let t: TestDb;
 const S = 3600;
@@ -38,7 +41,7 @@ const deps = (): PosterDeps => ({
   criticalNativeWei: 0n,
   now: () => new Date(),
   send: async ({ data }) => {
-    const { args } = decodeFunctionData({ abi: spindleClaimsAbi, data: data as Hex });
+    const { args } = decodeFunctionData({ abi: postRootAbis, data: data as Hex });
     const [epoch, root, total] = args as readonly [bigint, Hex, bigint];
     const prev = posted.get(lastEpoch)?.totalEarned ?? 0n;
     if (total - prev > CAP) throw new Error('chain would revert: over cap');
@@ -155,8 +158,8 @@ test('two vetoes in one hour: the next number waits for its hour instead of reve
   const d = deps();
   const send = d.send;
   d.send = async (input) => {
-    const { args } = decodeFunctionData({ abi: spindleClaimsAbi, data: input.data as Hex });
-    if ((args as readonly [bigint])[0] > current) throw new Error('chain would revert: EpochInFuture');
+    const { args } = decodeFunctionData({ abi: postRootAbis, data: input.data as Hex });
+    if ((args?.[0] ?? 0n) > current) throw new Error('chain would revert: EpochInFuture');
     return send(input);
   };
   const run = (when: Date) => {

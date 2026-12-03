@@ -230,7 +230,7 @@ describe('poster with a cosigner', () => {
 
   test('alerts once the wait passes 30 minutes', async () => {
     await built();
-    await getRedis().del('alert:epoch:100:cosignature');
+    await getRedis().del('alert:webhook:epoch:100:cosignature');
     const calls: string[] = [];
     alertSettings.url = 'http://alerts.test/hook';
     const savedFetch = alertSettings.fetch;
@@ -249,7 +249,7 @@ describe('poster with a cosigner', () => {
       expect(calls[0]).toContain('no cosignature');
     } finally {
       alertSettings.fetch = savedFetch;
-      await getRedis().del('alert:epoch:100:cosignature');
+      await getRedis().del('alert:webhook:epoch:100:cosignature');
     }
   });
 
