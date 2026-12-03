@@ -15,8 +15,9 @@ export const isHeldForX402 = sql`exists (
 type Db = Pick<typeof dbRef.db, 'execute'>;
 
 /**
- * Writes one `x402_reversal` per earning whose payment failed or expired. Idempotent. The reversal keeps the
- * earning's timestamp, so a build assigns the pair to the same epoch and they net to zero.
+ * Writes one `x402_reversal` per earning whose payment failed or expired. Idempotent, also across concurrent runs:
+ * a partial unique index on (job_id, ts) allows one reversal per earning, and a racing run skips the row. The
+ * reversal keeps the earning's timestamp, so a build assigns the pair to the same epoch and they net to zero.
  */
 export async function reverseUnpaidEarnings(db: Db): Promise<number> {
   const rows = await db.execute(sql`
@@ -29,6 +30,7 @@ export async function reverseUnpaidEarnings(db: Db): Promise<number> {
       and not exists (
         select 1 from earning_events r where r.job_id = e.job_id and r.kind = 'x402_reversal'
       )
+    on conflict do nothing
     returning job_id`);
   return rows.length;
 }

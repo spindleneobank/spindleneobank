@@ -64,6 +64,13 @@
       "when": 1794000000000,
       "tag": "0008_stablecoin_usdc",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796301133583,
+      "tag": "0009_x402_reversal_unique",
+      "breakpoints": true
     }
   ]
 }
