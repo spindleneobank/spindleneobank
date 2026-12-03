@@ -24,8 +24,12 @@ export const RPC_RETRY = { attempts: 7, delayMs: 500 };
 
 /** True for a rate-limit refusal anywhere in the error's cause chain. */
 export function isRateLimited(err: unknown): boolean {
-  for (let e = err as { status?: number; code?: number; message?: string; cause?: unknown } | undefined; e; ) {
-    if (e.status === 429 || e.code === -32017 || e.code === 429 || /rate limit/i.test(e.message ?? '')) return true;
+  for (
+    let e = err as { status?: number; code?: number; message?: string; cause?: unknown } | undefined;
+    e;
+  ) {
+    if (e.status === 429 || e.code === -32017 || e.code === 429 || /rate limit/i.test(e.message ?? ''))
+      return true;
     e = e.cause as typeof e;
   }
   return false;

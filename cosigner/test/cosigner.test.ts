@@ -430,7 +430,9 @@ describe('rpcChain on a rate-limited public RPC', () => {
       },
     });
     try {
-      await expect(rpcChain(`http://127.0.0.1:${server.port}`, CLAIMS, { attempts: 4, delayMs: 1 }).chainId()).rejects.toThrow();
+      await expect(
+        rpcChain(`http://127.0.0.1:${server.port}`, CLAIMS, { attempts: 4, delayMs: 1 }).chainId(),
+      ).rejects.toThrow();
       expect(calls).toBe(1);
     } finally {
       server.stop(true);
