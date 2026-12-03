@@ -5,6 +5,7 @@ import { type Address, encodeFunctionData, type Hex, parseEventLogs, type Transa
 import { config } from '../../config';
 import { x402Payments } from '../../db/schema';
 import type { X402Payment } from '../../db/types';
+import { sendAlert } from '../../lib/alerts';
 import { requireAddress } from '../../lib/contracts';
 import { type KeeperTxInput, type KeeperTxResult, keeperBalance, sendKeeperTx } from '../../lib/keeper';
 import { logger } from '../../lib/logger';
@@ -21,9 +22,35 @@ export const URGENT_SEC = 15 * 60;
 /** A payment this close to its deadline can no longer be settled safely. */
 export const EXPIRY_MARGIN_SEC = 60;
 const SETTLE_LOCK = 'x402:settle-lock';
-const MAX_REVERTS = 3;
+const SETTLE_LOCK_SEC = 600;
 const STUCK_SEC = 300;
 const DROPPED_SEC = 1800;
+/**
+ * A batch that cannot be sent, or is mined as a whole-batch revert, is split in halves until the bad item is alone
+ * (audit M-3). These bound one run: sends in total, mined reverts (each can burn the per-tx gas cap), sends before
+ * any sub-batch has settled (with none, the failure looks systemic), and wall time (the run lock lasts 600 s).
+ */
+export const MAX_SENDS_PER_RUN = 24;
+export const MAX_REVERTED_PER_RUN = 6;
+export const MAX_SENDS_WITHOUT_PROOF = 10;
+const ISOLATE_TIME_SEC = 300;
+/** Runs a payment may end unresolved (requeued) before an alert goes out. It keeps retrying until it expires. */
+export const ALERT_AFTER_ATTEMPTS = 5;
+const ATTEMPTS_TTL_SEC = 7 * 86_400;
+export const attemptsKey = (rowId: string) => `x402:attempts:${rowId}`;
+/** `failReason` of a payment that alone made its settle batch fail while other batches settled. */
+export const SETTLE_REVERTED = 'settle_reverted';
+/**
+ * Send errors that depend on what is in the batch (a revert in estimateGas, a gas need above the cap). Anything
+ * else (RPC down, keeper out of funds, lock or nonce trouble) is systemic: the batch is put back as it is.
+ */
+const BATCH_SPECIFIC = /revert|gas required exceeds|out of gas|exceeds block gas limit|gas limit/i;
+const SYSTEMIC =
+  /insufficient funds|nonce|underpriced|timed? ?out|fetch failed|network|econn|socket|rate limit/i;
+export const isBatchSpecific = (err: unknown): boolean => {
+  const m = err instanceof Error ? `${err.name} ${err.message}` : String(err);
+  return BATCH_SPECIFIC.test(m) && !SYSTEMIC.test(m);
+};
 
 export type SettleDeps = {
   now: () => number; // unix seconds
@@ -35,6 +62,7 @@ export type SettleDeps = {
   nonceUsed: (payer: Address, nonce: bigint) => Promise<boolean>;
   keeperBalanceWei: () => Promise<bigint>;
   vault: () => Address;
+  alert: typeof sendAlert;
 };
 
 export const defaultSettleDeps: SettleDeps = {
@@ -53,6 +81,7 @@ export const defaultSettleDeps: SettleDeps = {
   nonceUsed: (p, n) => chainDeps.nonceUsed(p, n),
   keeperBalanceWei: keeperBalance,
   vault: () => requireAddress('vault'),
+  alert: sendAlert,
 };
 
 export function toSettlement(r: X402Payment) {
@@ -80,6 +109,8 @@ export type SettleSummary = {
   settled: number;
   failed: number;
   requeued: number;
+  /** Payments failed and their payers barred because each alone made its batch fail. */
+  isolated?: number;
   txHash?: Hex;
 };
 
@@ -154,6 +185,32 @@ async function requeue(ids: string[], _deps: SettleDeps): Promise<void> {
     .update(x402Payments)
     .set({ status: 'closing', settleTx: null })
     .where(and(inArray(x402Payments.id, ids), eq(x402Payments.status, 'settling')));
+}
+
+/**
+ * Puts back payments a run tried but could not settle, counting the attempt per payment. Nobody is barred: after
+ * `ALERT_AFTER_ATTEMPTS` runs a person is alerted, and the payment keeps retrying until its deadline.
+ */
+async function requeueUnresolved(rows: X402Payment[], deps: SettleDeps, cause: string): Promise<void> {
+  if (rows.length === 0) return;
+  await requeue(
+    rows.map((r) => r.id),
+    deps,
+  );
+  const redis = deps.redis();
+  let most = 0;
+  for (const r of rows) {
+    const n = await redis.incr(attemptsKey(r.id));
+    await redis.expire(attemptsKey(r.id), ATTEMPTS_TTL_SEC);
+    most = Math.max(most, n);
+  }
+  if (most >= ALERT_AFTER_ATTEMPTS) {
+    await deps.alert('x402:settle-stuck', 'critical', 'x402 payments keep failing to settle', {
+      payments: rows.length,
+      attempts: most,
+      cause: cause.slice(0, 300),
+    });
+  }
 }
 
 async function bar(payer: string, deps: Pick<SettleDeps, 'redis'>): Promise<void> {
@@ -240,37 +297,205 @@ export async function applyReceipt(
   }
   const missing = rows.filter((r) => !seen.has(r.id));
   if (missing.length > 0) {
-    // whole tx reverted (or an item left no event): retry a few times, then give up without barring
-    const redis = deps.redis();
-    const retry: string[] = [];
-    for (const r of missing) {
-      const n = await redis.incr(`x402:attempts:${r.id}`);
-      if (n >= MAX_REVERTS) {
-        await dbRef.db
-          .update(x402Payments)
-          .set({
-            status: 'failed',
-            failReason: 'batch_reverted',
-            settleTx: rc.transactionHash,
-            closedAt: new Date(),
-          })
-          .where(and(eq(x402Payments.id, r.id), eq(x402Payments.status, 'settling')));
-        out.failed++;
-      } else retry.push(r.id);
-    }
-    await requeue(retry, deps);
-    out.requeued += retry.length;
+    // whole tx reverted (or an item left no event): never bar here. The next run claims them again and splits the
+    // batch if it still fails; a payment that never settles alerts after a few runs and expires at its deadline.
+    await requeueUnresolved(missing, deps, `settle tx ${rc.transactionHash} left no event for these items`);
+    out.requeued += missing.length;
   }
   return out;
 }
 
+type Isolation = {
+  started: number;
+  sends: number;
+  reverted: number;
+  /** Sub-batches mined with an event per item: proof that the keeper, the RPC and the vault work in this run. */
+  proven: number;
+  stop: boolean;
+  cause: string;
+  settled: number;
+  failed: number;
+  requeued: number;
+  txHash?: Hex;
+  /** Payments that failed alone in a batch of one. Guilty only if another sub-batch settled in the same run. */
+  suspects: { row: X402Payment; tx?: Hex; cause: string }[];
+  unresolved: X402Payment[];
+};
+
+/**
+ * Sends one settle tx for `rows` and applies its receipt. Returns a batch-specific failure, or null when the run
+ * must stop: a systemic send error (the rows go back unresolved) or an unknown outcome (the rows keep the hash).
+ */
+async function sendBatch(
+  rows: X402Payment[],
+  iso: Isolation,
+  deps: SettleDeps,
+): Promise<{ ok: true } | { ok: false; tx?: Hex; cause: string } | null> {
+  iso.sends++;
+  // a run with several sends can outlast the lock; while it holds, no other run can reconcile these settling rows
+  await deps.redis().expire(SETTLE_LOCK, SETTLE_LOCK_SEC);
+  let res: KeeperTxResult;
+  try {
+    res = await deps.send({
+      to: deps.vault(),
+      data: encodeFunctionData({
+        abi: buyerVaultAbi,
+        functionName: 'settle',
+        args: [rows.map(toSettlement)],
+      }),
+      label: 'x402-settle',
+    });
+  } catch (err) {
+    // definitely not broadcast
+    if (isBatchSpecific(err)) return { ok: false, cause: String(err) };
+    logger.error({ err: String(err) }, 'x402: settle not sent; will retry');
+    iso.stop = true;
+    iso.cause = String(err);
+    iso.unresolved.push(...rows);
+    return null;
+  }
+  iso.txHash = res.hash;
+  const rc = res.status === 'unknown' ? null : await deps.receipt(res.hash);
+  if (!rc) {
+    // never re-send: record the hash so reconcile / the indexer can finish it, and send nothing more this run
+    await dbRef.db
+      .update(x402Payments)
+      .set({ settleTx: res.hash })
+      .where(
+        inArray(
+          x402Payments.id,
+          rows.map((r) => r.id),
+        ),
+      );
+    iso.stop = true;
+    iso.cause ||= `settle tx ${res.hash} outcome unknown`;
+    return null;
+  }
+  if (res.status === 'reverted' || rc.status === 'reverted') {
+    iso.reverted++;
+    return { ok: false, tx: res.hash, cause: `settle tx ${res.hash} reverted` };
+  }
+  const applied = await applyReceipt(rows, rc, deps);
+  iso.settled += applied.settled;
+  iso.failed += applied.failed;
+  iso.requeued += applied.requeued;
+  if (applied.requeued === 0) iso.proven++;
+  return { ok: true };
+}
+
+/**
+ * Settles `rows`, splitting a failing batch in halves until each bad item is alone. `knownBad` marks a second half
+ * whose first half settled after their parent failed: the fault must be in it, so it is split without a send of its
+ * own. A batch of one is always sent by itself before it can be blamed.
+ */
+async function settleGroup(
+  rows: X402Payment[],
+  knownBad: boolean,
+  iso: Isolation,
+  deps: SettleDeps,
+): Promise<'ok' | 'failed' | 'skipped'> {
+  const splitOnly = knownBad && rows.length > 1;
+  const overBudget =
+    iso.sends >= MAX_SENDS_PER_RUN ||
+    iso.reverted >= MAX_REVERTED_PER_RUN ||
+    (iso.proven === 0 && iso.sends >= MAX_SENDS_WITHOUT_PROOF) ||
+    deps.now() - iso.started > ISOLATE_TIME_SEC;
+  if (iso.stop || (overBudget && !splitOnly)) {
+    if (!iso.stop) iso.cause ||= 'settle isolation budget used up';
+    iso.unresolved.push(...rows);
+    return 'skipped';
+  }
+  if (!splitOnly) {
+    let r = await sendBatch(rows, iso, deps);
+    // a lone item that failed only in estimation (free) is tried once more, so one flaky answer cannot blame it
+    if (r && !r.ok && !r.tx && rows.length === 1) r = await sendBatch(rows, iso, deps);
+    if (r === null) return 'skipped';
+    if (r.ok) return 'ok';
+    iso.cause ||= r.cause;
+    if (rows.length === 1) {
+      iso.suspects.push({ row: rows[0] as X402Payment, cause: r.cause, ...(r.tx ? { tx: r.tx } : {}) });
+      return 'failed';
+    }
+    logger.warn({ items: rows.length, cause: r.cause }, 'x402: settle batch failed; splitting it');
+  }
+  const mid = Math.ceil(rows.length / 2);
+  const first = await settleGroup(rows.slice(0, mid), false, iso, deps);
+  await settleGroup(rows.slice(mid), first === 'ok', iso, deps);
+  return 'failed';
+}
+
+/** Fails a payment that alone broke its batch and bars its payer through the same path as a `SettleFailed`. */
+async function failIsolated(s: Isolation['suspects'][number], deps: SettleDeps): Promise<boolean> {
+  const upd = await dbRef.db
+    .update(x402Payments)
+    .set({ status: 'failed', failReason: SETTLE_REVERTED, settleTx: s.tx ?? null, closedAt: new Date() })
+    .where(and(eq(x402Payments.id, s.row.id), eq(x402Payments.status, 'settling')))
+    .returning({ id: x402Payments.id });
+  if (upd.length === 0) return false;
+  if (await barUnlessSettled(s.row.id, s.row.payer, deps)) {
+    logger.warn(
+      { paymentId: s.row.paymentId, payer: s.row.payer, cause: s.cause },
+      'x402: payment alone made its settle batch fail; payer barred',
+    );
+    await deps.alert(
+      `x402:settle-isolated:${s.row.payer}`,
+      'warning',
+      'x402 payer barred: its payment made settle batches fail',
+      { payer: s.row.payer, paymentId: s.row.paymentId },
+    );
+  }
+  return true;
+}
+
+/**
+ * Settles a claimed batch. A bad item normally fails alone with `SettleFailed`. One that makes the whole batch fail
+ * (audit M-3: a contract wallet that burns all the gas Permit2 gives it) is isolated by splitting the batch, so the
+ * honest items settle now. It is failed and its payer barred only if another sub-batch settled in the same run.
+ * Otherwise the fault may be the keeper, the RPC or the vault: everything goes back and nobody is barred.
+ */
+async function settleClaimed(
+  claimed: X402Payment[],
+  deps: SettleDeps,
+): Promise<Omit<SettleSummary, 'expired' | 'skipped'> & { systemic: boolean }> {
+  const iso: Isolation = {
+    started: deps.now(),
+    sends: 0,
+    reverted: 0,
+    proven: 0,
+    stop: false,
+    cause: '',
+    settled: 0,
+    failed: 0,
+    requeued: 0,
+    suspects: [],
+    unresolved: [],
+  };
+  await settleGroup(claimed, false, iso, deps);
+  let isolated = 0;
+  const unresolved = [...iso.unresolved];
+  for (const s of iso.suspects) {
+    if (iso.proven === 0) unresolved.push(s.row);
+    else if (await failIsolated(s, deps)) isolated++;
+  }
+  await requeueUnresolved(unresolved, deps, iso.cause);
+  return {
+    settled: iso.settled,
+    failed: iso.failed + isolated,
+    requeued: iso.requeued + unresolved.length,
+    isolated,
+    ...(iso.txHash ? { txHash: iso.txHash } : {}),
+    systemic: iso.proven === 0 && unresolved.length > 0,
+  };
+}
+
 /**
  * One settlement run: sweep expiries, claim up to 25 `closing` payments (urgent first), send
- * `BuyerVault.settle` through the keeper and apply the receipt logs. One bad item only fails itself.
+ * `BuyerVault.settle` through the keeper and apply the receipt logs. One bad item only fails itself, even one that
+ * makes the whole batch fail (see `settleClaimed`).
  */
 export async function runSettle(deps: SettleDeps = defaultSettleDeps): Promise<SettleSummary> {
   const redis = deps.redis();
-  const got = await redis.set(SETTLE_LOCK, '1', 'EX', 600, 'NX');
+  const got = await redis.set(SETTLE_LOCK, '1', 'EX', SETTLE_LOCK_SEC, 'NX');
   if (got !== 'OK') return { skipped: 'locked', expired: 0, settled: 0, failed: 0, requeued: 0 };
   try {
     const sum: SettleSummary = { expired: 0, settled: 0, failed: 0, requeued: 0 };
@@ -319,56 +544,9 @@ export async function runSettle(deps: SettleDeps = defaultSettleDeps): Promise<S
     });
     if (claimed.length === 0) return sum;
 
-    let res: KeeperTxResult;
-    try {
-      res = await deps.send({
-        to: deps.vault(),
-        data: encodeFunctionData({
-          abi: buyerVaultAbi,
-          functionName: 'settle',
-          args: [claimed.map(toSettlement)],
-        }),
-        label: 'x402-settle',
-      });
-    } catch (err) {
-      // definitely not broadcast (insufficient funds, estimate revert, ...): try again next run
-      logger.error({ err: String(err) }, 'x402: settle not sent; will retry');
-      await requeue(
-        claimed.map((r) => r.id),
-        deps,
-      );
-      return { ...sum, requeued: claimed.length, skipped: 'send_failed' };
-    }
-    sum.txHash = res.hash;
-    if (res.status === 'unknown') {
-      // never re-send; record the hash so reconcile / the indexer can finish it
-      await dbRef.db
-        .update(x402Payments)
-        .set({ settleTx: res.hash })
-        .where(
-          inArray(
-            x402Payments.id,
-            claimed.map((r) => r.id),
-          ),
-        );
-      return sum;
-    }
-    const rc = await deps.receipt(res.hash);
-    if (!rc) {
-      await dbRef.db
-        .update(x402Payments)
-        .set({ settleTx: res.hash })
-        .where(
-          inArray(
-            x402Payments.id,
-            claimed.map((r) => r.id),
-          ),
-        );
-      return sum;
-    }
-    const applied = await applyReceipt(claimed, rc, deps);
+    const { systemic, ...out } = await settleClaimed(claimed, deps);
     await reverseUnpaidEarnings(dbRef.db);
-    return { ...sum, ...applied };
+    return { ...sum, ...out, ...(systemic ? { skipped: 'send_failed' } : {}) };
   } finally {
     await redis.del(SETTLE_LOCK);
   }
