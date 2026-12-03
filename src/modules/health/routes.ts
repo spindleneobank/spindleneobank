@@ -39,7 +39,17 @@ async function chainCheck(): Promise<Check> {
   });
 }
 
-type Health = { ok: boolean; version: string; db: Check; redis: Check; chain: Check };
+type Health = {
+  ok: boolean;
+  version: string;
+  /** source commit of this build (private repo) */
+  commit: string | null;
+  /** git tree hash of that commit: identical in the public repo, whose commit hashes differ */
+  tree: string | null;
+  db: Check;
+  redis: Check;
+  chain: Check;
+};
 
 export const healthSettings = { cacheMs: 5_000 };
 let cached: { at: number; result: Promise<Health> } | null = null;
@@ -53,7 +63,15 @@ async function readHealth(): Promise<Health> {
     check(() => getRedis().ping()),
     chainCheck(),
   ]);
-  return { ok: db === 'ok' && redis === 'ok' && chain === 'ok', version: VERSION, db, redis, chain };
+  return {
+    ok: db === 'ok' && redis === 'ok' && chain === 'ok',
+    version: config.APP_VERSION,
+    commit: config.BUILD_COMMIT,
+    tree: config.BUILD_TREE,
+    db,
+    redis,
+    chain,
+  };
 }
 
 export default (app: Hono<Env>) => {
@@ -65,5 +83,3 @@ export default (app: Hono<Env>) => {
     return c.json(await cached.result);
   });
 };
-
-const VERSION = process.env.APP_VERSION ?? '0.0.0';
