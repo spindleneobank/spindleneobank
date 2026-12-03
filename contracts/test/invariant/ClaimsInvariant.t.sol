@@ -5,8 +5,9 @@ import {Test} from "forge-std/Test.sol";
 import {StdInvariant} from "forge-std/StdInvariant.sol";
 import {MockERC20} from "../../src/mocks/MockERC20.sol";
 import {SpindleClaims} from "../../src/SpindleClaims.sol";
+import {Cosign} from "../utils/Cosign.sol";
 
-contract ClaimsHandler is Test {
+contract ClaimsHandler is Cosign {
     MockERC20 public usdc;
     SpindleClaims public claims;
     address public poster;
@@ -57,7 +58,7 @@ contract ClaimsHandler is Test {
         uint256 total = c0 + c1;
         bool shouldRevert = usdc.balanceOf(address(claims)) + claims.totalClaimed() < total;
         vm.prank(poster);
-        try claims.postRoot(epoch, root, total) {
+        try claims.postRoot(epoch, root, total, cosign(address(claims), epoch, root, total)) {
             if (shouldRevert) solvencyBroken = true;
             if (usdc.balanceOf(address(claims)) < total - claims.totalClaimed()) solvencyBroken = true;
             cums[epoch] = [c0, c1];
@@ -110,7 +111,7 @@ contract ClaimsHandler is Test {
     }
 }
 
-contract ClaimsInvariantTest is StdInvariant, Test {
+contract ClaimsInvariantTest is StdInvariant, Cosign {
     MockERC20 usdc;
     SpindleClaims claims;
     ClaimsHandler handler;
@@ -120,7 +121,7 @@ contract ClaimsInvariantTest is StdInvariant, Test {
         usdc = new MockERC20("USDC", "USDC", 6);
         address poster = makeAddr("poster");
         address guardian = makeAddr("guardian");
-        claims = new SpindleClaims(usdc, poster, guardian, 1_000e6, 3600, 1);
+        claims = new SpindleClaims(usdc, poster, guardian, cosigner, 1_000e6, 3600, 1);
         handler = new ClaimsHandler(usdc, claims, poster, guardian);
         targetContract(address(handler));
     }

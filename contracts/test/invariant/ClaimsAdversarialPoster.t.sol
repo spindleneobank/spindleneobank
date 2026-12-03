@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
-import {Test} from "forge-std/Test.sol";
 import {StdInvariant} from "forge-std/StdInvariant.sol";
 import {MockERC20} from "../../src/mocks/MockERC20.sol";
 import {SpindleClaims} from "../../src/SpindleClaims.sol";
 import {ISpindleClaims} from "../../src/interfaces/ISpindleClaims.sol";
+import {Cosign} from "../utils/Cosign.sol";
 
 /// @dev Shared helpers: the leaf and pair hashing of the backend's Merkle tree.
 abstract contract ClaimsTree {
@@ -18,20 +18,24 @@ abstract contract ClaimsTree {
     }
 }
 
-/// Audit L-11: the poster (keeper key) is the adversary here. Next to honest roots it posts roots whose single leaf
-/// pays an attacker up to the whole balance while reporting a zero increase (M-1(a)), and roots for epochs that have
-/// not started (M-1(b)). The guardian sometimes vetoes in time and sometimes does not.
+/// Audit L-11 / M-1(a): the poster (keeper key) is the adversary here, and it holds no cosigner key. Next to honest
+/// roots, which the independent cosigner approves after checking the leaves, it posts roots whose single leaf pays an
+/// attacker up to the whole balance while reporting a zero increase (M-1(a)), signed every way it can without the
+/// cosigner key: no signature, its own key, a stranger's key, an honest approval of another root (replayed or for the
+/// same epoch), and an approval made for another deployment. It also posts roots for epochs that have not started
+/// (M-1(b)). The guardian sometimes vetoes in time and sometimes does not.
 ///
-/// What the contract can and cannot promise against such a poster:
-/// - it cannot tie `totalEarned` to the leaves, so payouts are NOT bounded by the reported totals. That limit is
-///   demonstrated (as a passing test) in `ClaimsKnownLimitTest` below, and only the guardian veto stops it;
-/// - it does promise: no epoch from the future, a vetoed root never pays, an honest poster can always post again
-///   within one epoch whatever was posted or vetoed before, and no USDC is created or lost.
-contract AdversarialPosterHandler is Test, ClaimsTree {
+/// What the contract promises against such a poster: no root without the cosigner's approval of exactly that root,
+/// so payouts stay within the reported totals; no epoch from the future; a vetoed root never pays; an honest poster
+/// can always post again within one epoch; and no USDC is created or lost.
+contract AdversarialPosterHandler is Cosign, ClaimsTree {
     MockERC20 public usdc;
     SpindleClaims public claims;
     address public poster;
+    uint256 public posterKey;
     address public guardian;
+    /// @dev Same cosigner, another deployment: its approvals must not work here.
+    address public otherDeployment;
     uint64 public constant EPOCH = 3600;
     uint64 public constant DELAY = 3600;
     uint256 public constant CAP = 1_000e6;
@@ -43,23 +47,26 @@ contract AdversarialPosterHandler is Test, ClaimsTree {
     uint256[2] public honestCum;
     mapping(uint64 => uint256[2]) public cums;
     uint64[] public honestEpochs;
-    mapping(uint64 => uint256) public grabOf; // attacker leaf of an adversarial root
-    uint64[] public badEpochs;
+    /// @dev Approvals the cosigner gave so far (the attacker sees them on chain and may replay them).
+    bytes[] public seenApprovals;
 
     // ghosts
     uint256 public funded;
+    uint256 public inflatedAccepted; // adversarial roots the contract accepted (must stay 0)
     uint256 public futureAccepted; // adversarial future-epoch roots the contract accepted (must stay 0)
     uint256 public postedBeforeStart; // roots accepted for an epoch that had not started (must stay 0)
     uint256 public paidFromVetoed; // USDC paid against a vetoed root (must stay 0)
-    uint256 public attackerPaid;
+    uint256 public attackerPaid; // must stay 0
     uint256 public maxReportedTotal;
     uint256[2] public maxProven;
 
-    constructor(MockERC20 u, SpindleClaims c, address p, address g) {
+    constructor(MockERC20 u, SpindleClaims c, uint256 posterKey_, address g, address other) {
         usdc = u;
         claims = c;
-        poster = p;
+        posterKey = posterKey_;
+        poster = vm.addr(posterKey_);
         guardian = g;
+        otherDeployment = other;
         owners[0] = makeAddr("o0");
         owners[1] = makeAddr("o1");
         attacker = makeAddr("attacker");
@@ -88,6 +95,16 @@ contract AdversarialPosterHandler is Test, ClaimsTree {
         if (total > maxReportedTotal) maxReportedTotal = total;
     }
 
+    /// The honest cosigner: approves a root only after checking that its two leaves sum to the total, that no
+    /// cumulative decreased and that the increase is within the cap.
+    function _cosignHonest(uint64 epoch, uint256 c0, uint256 c1) internal returns (bytes memory sig, bool ok) {
+        uint256 prev = _prevTotal();
+        if (c0 < honestCum[0] || c1 < honestCum[1] || c0 + c1 < prev || c0 + c1 - prev > CAP) return (sig, false);
+        sig = cosign(address(claims), epoch, _pair(_leaf(owners[0], c0), _leaf(owners[1], c1)), c0 + c1);
+        seenApprovals.push(sig);
+        return (sig, true);
+    }
+
     function fund(uint256 amount) external {
         amount = bound(amount, 0, 2 * CAP);
         usdc.mint(address(claims), amount);
@@ -98,8 +115,10 @@ contract AdversarialPosterHandler is Test, ClaimsTree {
         uint256 c0 = honestCum[0] + bound(inc0, 0, CAP / 2);
         uint256 c1 = honestCum[1] + bound(inc1, 0, CAP / 2);
         uint64 epoch = _nextEpoch();
+        (bytes memory sig, bool ok) = _cosignHonest(epoch, c0, c1);
+        if (!ok) return;
         vm.prank(poster);
-        try claims.postRoot(epoch, _pair(_leaf(owners[0], c0), _leaf(owners[1], c1)), c0 + c1) {
+        try claims.postRoot(epoch, _pair(_leaf(owners[0], c0), _leaf(owners[1], c1)), c0 + c1, sig) {
             _accepted(epoch, c0 + c1);
             honestCum = [c0, c1];
             cums[epoch] = [c0, c1];
@@ -107,17 +126,33 @@ contract AdversarialPosterHandler is Test, ClaimsTree {
         } catch {} // insolvent or over the cap after a veto rolled lastEpoch back
     }
 
-    /// M-1(a): one leaf pays the attacker `grab` while the reported total does not grow at all.
-    function postInflated(uint256 grab, bool guardianVetoes) external {
+    /// M-1(a): one leaf pays the attacker `grab` while the reported total does not grow at all. The poster has no
+    /// cosigner key, so it tries every signature it can get.
+    function postInflated(uint256 grab, uint8 mode, uint256 seed, bool guardianVetoes) external {
         uint256 pool = usdc.balanceOf(address(claims));
         grab = bound(grab, 1, pool + claims.totalClaimed() + 1);
         uint64 epoch = _nextEpoch();
         uint256 reported = _prevTotal();
+        bytes32 root = _leaf(attacker, grab);
+        bytes memory sig;
+        mode = uint8(bound(mode, 0, 5));
+        if (mode == 1) {
+            sig = signDigest(posterKey, approvalDigest(address(claims), epoch, root, reported));
+        } else if (mode == 2) {
+            uint256 strangerKey = uint256(keccak256(abi.encode("stranger", seed))) % 1e70 + 1;
+            sig = signDigest(strangerKey, approvalDigest(address(claims), epoch, root, reported));
+        } else if (mode == 3 && seenApprovals.length != 0) {
+            sig = seenApprovals[seed % seenApprovals.length]; // replay of an earlier honest approval
+        } else if (mode == 4) {
+            // the cosigner approved an honest root for this very epoch; the poster swaps in its own root
+            (sig,) = _cosignHonest(epoch, honestCum[0], honestCum[1]);
+        } else if (mode == 5) {
+            sig = cosign(otherDeployment, epoch, root, reported); // approved for another deployment
+        }
         vm.prank(poster);
-        try claims.postRoot(epoch, _leaf(attacker, grab), reported) {
+        try claims.postRoot(epoch, root, reported, sig) {
+            inflatedAccepted++;
             _accepted(epoch, reported);
-            grabOf[epoch] = grab;
-            badEpochs.push(epoch);
             if (guardianVetoes) {
                 vm.prank(guardian);
                 claims.vetoRoot(epoch);
@@ -125,37 +160,36 @@ contract AdversarialPosterHandler is Test, ClaimsTree {
         } catch {}
     }
 
-    /// M-1(b): a root for an epoch that has not started (up to type(uint64).max).
+    /// M-1(b): a root for an epoch that has not started (up to type(uint64).max), even with a valid approval.
     function postFuture(uint64 ahead) external {
         uint64 current = uint64(block.timestamp / EPOCH);
         uint64 epoch = current + uint64(bound(ahead, 1, type(uint64).max - current));
         uint256 reported = _prevTotal();
+        bytes32 root = keccak256(abi.encode("future", epoch));
+        bytes memory sig = cosign(address(claims), epoch, root, reported);
         vm.prank(poster);
-        try claims.postRoot(epoch, keccak256(abi.encode("future", epoch)), reported) {
+        try claims.postRoot(epoch, root, reported, sig) {
             futureAccepted++;
         } catch (bytes memory reason) {
             assertEq(bytes4(reason), ISpindleClaims.EpochInFuture.selector);
         }
     }
 
-    function veto(uint256 seed, bool bad) external {
-        uint64[] storage list = bad ? badEpochs : honestEpochs;
-        if (list.length == 0) return;
+    function veto(uint256 seed) external {
+        if (honestEpochs.length == 0) return;
         vm.prank(guardian);
-        try claims.vetoRoot(list[seed % list.length]) {} catch {}
+        try claims.vetoRoot(honestEpochs[seed % honestEpochs.length]) {} catch {}
     }
 
-    function attackerClaim(uint256 seed, uint256 amount) external {
-        if (badEpochs.length == 0) return;
-        uint64 epoch = badEpochs[seed % badEpochs.length];
-        uint256 grab = grabOf[epoch];
-        amount = bound(amount, 1, grab);
+    /// The attacker tries its own leaf against every posted root.
+    function attackerClaim(uint256 seed, uint256 grab) external {
+        uint256 n = claims.postedEpochsLength();
+        if (n == 0) return;
+        uint64 epoch = claims.postedEpochs(seed % n);
+        grab = bound(grab, 1, usdc.balanceOf(address(claims)) + 1);
         vm.prank(attacker);
-        try claims.claim(epoch, grab, new bytes32[](0), amount) {
-            (,, uint64 at, bool vetoed) = claims.roots(epoch);
-            if (vetoed) paidFromVetoed += amount;
-            assertGe(block.timestamp, uint256(at) + DELAY);
-            attackerPaid += amount;
+        try claims.claim(epoch, grab, new bytes32[](0), grab) {
+            attackerPaid += grab;
         } catch {}
     }
 
@@ -180,19 +214,32 @@ contract AdversarialPosterHandler is Test, ClaimsTree {
     }
 }
 
-contract ClaimsAdversarialPosterInvariantTest is StdInvariant, Test {
+contract ClaimsAdversarialPosterInvariantTest is StdInvariant, Cosign {
     MockERC20 usdc;
     SpindleClaims claims;
     AdversarialPosterHandler handler;
-    address poster = makeAddr("poster");
+    uint256 constant POSTER_KEY = 0x9057E8;
+    address poster = vm.addr(POSTER_KEY);
     address guardian = makeAddr("guardian");
 
     function setUp() public {
         vm.warp(1_796_234_400); // 2026-12-02 18:00 UTC
         usdc = new MockERC20("USDC", "USDC", 6);
-        claims = new SpindleClaims(usdc, poster, guardian, 1_000e6, 3600, 3600);
-        handler = new AdversarialPosterHandler(usdc, claims, poster, guardian);
+        claims = new SpindleClaims(usdc, poster, guardian, cosigner, 1_000e6, 3600, 3600);
+        SpindleClaims other = new SpindleClaims(usdc, poster, guardian, cosigner, 1_000e6, 3600, 3600);
+        handler = new AdversarialPosterHandler(usdc, claims, POSTER_KEY, guardian, address(other));
         targetContract(address(handler));
+    }
+
+    /// M-1(a) closed: the poster alone never gets a root accepted, so the attacker's leaf never pays.
+    function invariant_noRootWithoutCosignerApproval() public view {
+        assertEq(handler.inflatedAccepted(), 0, "adversarial root accepted");
+        assertEq(handler.attackerPaid(), 0, "attacker paid");
+    }
+
+    /// The invariant audit L-11 asked for (it failed before the cosigner): payouts stay within the reported totals.
+    function invariant_totalClaimedBoundedByReportedTotals() public view {
+        assertLe(claims.totalClaimed(), handler.maxReportedTotal());
     }
 
     /// M-1(b) stays fixed: no root for an epoch that has not started is ever accepted.
@@ -218,12 +265,13 @@ contract ClaimsAdversarialPosterInvariantTest is StdInvariant, Test {
         uint64 last = claims.lastEpoch();
         uint256 prevTotal;
         if (last != 0) (, prevTotal,,) = claims.roots(last);
+        bytes memory sig = cosign(address(claims), epoch, keccak256("honest"), prevTotal);
         vm.prank(poster);
-        claims.postRoot(epoch, keccak256("honest"), prevTotal); // reverts the invariant if blocked
+        claims.postRoot(epoch, keccak256("honest"), prevTotal, sig); // reverts the invariant if blocked
         vm.revertToState(snap);
     }
 
-    /// The defence M-1(a) relies on: a root the guardian vetoed in time never pays anyone.
+    /// A root the guardian vetoed in time never pays anyone.
     function invariant_vetoedRootsNeverPay() public view {
         assertEq(handler.paidFromVetoed(), 0);
     }
@@ -240,12 +288,14 @@ contract ClaimsAdversarialPosterInvariantTest is StdInvariant, Test {
     }
 }
 
-/// Known limit, kept as passing tests so CI stays green while the limit stays visible. If one of these ever
-/// fails, the contract started binding payouts to the reported totals: update the audit notes and SECURITY.md.
-contract ClaimsKnownLimitTest is Test, ClaimsTree {
+/// M-1(a) closed, and what is left. The poster key alone can no longer post the audit's drain root. If BOTH root keys
+/// (poster and cosigner) are compromised, the drain root goes through and only a guardian veto inside the claim delay
+/// stops it: that residual is kept as a passing test so it stays visible (SECURITY.md, Accepted risks).
+contract ClaimsKnownLimitTest is Cosign, ClaimsTree {
     MockERC20 usdc;
     SpindleClaims claims;
-    address poster = makeAddr("poster");
+    uint256 constant POSTER_KEY = 0x9057E8;
+    address poster = vm.addr(POSTER_KEY);
     address guardian = makeAddr("guardian");
     address attacker = makeAddr("attacker");
     uint256 constant CAP = 5_000e6;
@@ -253,34 +303,40 @@ contract ClaimsKnownLimitTest is Test, ClaimsTree {
     function setUp() public {
         vm.warp(1_796_234_400);
         usdc = new MockERC20("USDC", "USDC", 6);
-        claims = new SpindleClaims(usdc, poster, guardian, CAP, 3600, 3600);
+        claims = new SpindleClaims(usdc, poster, guardian, cosigner, CAP, 3600, 3600);
     }
 
-    /// M-1(a), KNOWN LIMIT: `totalClaimed <= max posted totalEarned` does NOT hold against a malicious poster. A root
-    /// whose leaf pays `grab` passes a zero "increase", and without a veto the attacker takes all of it.
-    function testFuzz_KNOWN_LIMIT_M1a_payoutNotBoundedByReportedTotal(uint256 balance, uint256 grab) public {
+    /// M-1(a): a root whose leaf pays `grab` while reporting 1 micro-USDC is refused whatever the poster signs with.
+    function testFuzz_M1a_posterAloneCannotPostTheDrainRoot(uint256 balance, uint256 grab, uint256 otherKey) public {
         balance = bound(balance, 2, 10_000_000e6);
         grab = bound(grab, 1, balance);
+        otherKey = bound(otherKey, 1, 1e70);
+        vm.assume(otherKey != COSIGNER_KEY);
         usdc.mint(address(claims), balance);
         uint64 epoch = uint64(block.timestamp / 3600);
-        vm.prank(poster);
-        claims.postRoot(epoch, _leaf(attacker, grab), 1); // reports 1 micro-USDC earned in total
-        vm.warp(block.timestamp + 3600);
-        vm.prank(attacker);
-        claims.claim(epoch, grab, new bytes32[](0), grab);
-        assertEq(usdc.balanceOf(attacker), grab);
-        assertEq(claims.totalClaimed(), grab);
-        // the limit exists: whenever grab > 1 this pays more than the only total ever reported (1), and it can
-        // exceed maxEpochIncrease and take the whole pool
-        if (grab > 1) assertGt(claims.totalClaimed(), 1);
+        bytes32 root = _leaf(attacker, grab);
+        bytes[3] memory sigs = [
+            bytes(""),
+            signDigest(POSTER_KEY, approvalDigest(address(claims), epoch, root, 1)),
+            signDigest(otherKey, approvalDigest(address(claims), epoch, root, 1))
+        ];
+        for (uint256 i; i < sigs.length; ++i) {
+            vm.prank(poster);
+            vm.expectRevert(ISpindleClaims.BadCosignature.selector);
+            claims.postRoot(epoch, root, 1, sigs[i]);
+        }
+        assertEq(claims.postedEpochsLength(), 0);
+        assertEq(usdc.balanceOf(address(claims)), balance);
     }
 
-    /// The only on-chain defence against M-1(a): a veto inside the claim delay. After it the same root pays nothing.
-    function test_KNOWN_LIMIT_M1a_onlyAVetoInTimeStopsIt() public {
+    /// Residual, both root keys compromised: only a veto inside the claim delay stops the drain root. After it the
+    /// same root pays nothing; a missed window is final.
+    function test_KNOWN_LIMIT_bothKeys_onlyAVetoInTimeStopsIt() public {
         usdc.mint(address(claims), 100_000e6);
         uint64 epoch = uint64(block.timestamp / 3600);
+        bytes32 root = _leaf(attacker, 100_000e6);
         vm.prank(poster);
-        claims.postRoot(epoch, _leaf(attacker, 100_000e6), 0);
+        claims.postRoot(epoch, root, 0, cosign(address(claims), epoch, root, 0));
         vm.prank(guardian);
         claims.vetoRoot(epoch);
         vm.warp(block.timestamp + 3600);
@@ -291,7 +347,7 @@ contract ClaimsKnownLimitTest is Test, ClaimsTree {
         vm.warp(block.timestamp + 3600);
         uint64 next = uint64(block.timestamp / 3600);
         vm.prank(poster);
-        claims.postRoot(next, _leaf(attacker, 100_000e6), 0);
+        claims.postRoot(next, root, 0, cosign(address(claims), next, root, 0));
         vm.warp(block.timestamp + 3600);
         vm.prank(guardian);
         vm.expectRevert(ISpindleClaims.VetoWindowClosed.selector);
@@ -302,12 +358,13 @@ contract ClaimsKnownLimitTest is Test, ClaimsTree {
     function testFuzz_epochAcceptedIffStarted(uint64 epoch, uint32 ts) public {
         vm.warp(uint256(ts) + 1);
         epoch = uint64(bound(epoch, 1, type(uint64).max));
+        bytes memory sig = cosign(address(claims), epoch, keccak256("r"), 0);
         vm.prank(poster);
         if (epoch > block.timestamp / 3600) {
             vm.expectRevert(ISpindleClaims.EpochInFuture.selector);
-            claims.postRoot(epoch, keccak256("r"), 0);
+            claims.postRoot(epoch, keccak256("r"), 0, sig);
         } else {
-            claims.postRoot(epoch, keccak256("r"), 0);
+            claims.postRoot(epoch, keccak256("r"), 0, sig);
             assertEq(claims.maxPostedEpoch(), epoch);
         }
     }

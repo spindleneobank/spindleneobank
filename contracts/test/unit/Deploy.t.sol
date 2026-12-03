@@ -24,7 +24,8 @@ contract SafeStub {
 
 contract PlainContract {}
 
-/// Deploy.s.sol: the guardian guard (audit M-4) and the Claims + Vault redeploy that reuses the registry.
+/// Deploy.s.sol: the guardian guard (audit M-4), the cosigner guard (M-1(a)) and the Claims + Vault redeploy that
+/// reuses the registry.
 contract DeployScriptTest is Test {
     Deploy d;
     address keeper = makeAddr("keeper");
@@ -71,6 +72,18 @@ contract DeployScriptTest is Test {
         d.checkRoleHolder("GUARDIAN", withKeeper, keeper, true);
     }
 
+    function test_cosignerMustBeItsOwnKey() public {
+        address guardian = makeAddr("guardian");
+        address cosigner = makeAddr("cosigner");
+        vm.expectRevert(bytes("Deploy: COSIGNER_ADDRESS is the zero address"));
+        d.checkCosigner(address(0), keeper, guardian);
+        vm.expectRevert(bytes("Deploy: COSIGNER_ADDRESS must not be the keeper"));
+        d.checkCosigner(keeper, keeper, guardian);
+        vm.expectRevert(bytes("Deploy: COSIGNER_ADDRESS must not be the guardian"));
+        d.checkCosigner(guardian, keeper, guardian);
+        d.checkCosigner(cosigner, keeper, guardian);
+    }
+
     /// One test, run in order: the env is shared by the whole test process.
     function test_run_mainnetGuardAndRegistryReuse() public {
         MockERC20 usdc = new MockERC20("USDC", "USDC", 6);
@@ -79,12 +92,20 @@ contract DeployScriptTest is Test {
         vm.setEnv("TREASURY", vm.toString(makeAddr("treasury")));
         vm.setEnv("KEEPER", vm.toString(keeper));
         vm.setEnv("GUARDIAN", vm.toString(eoa));
+        address cosigner = makeAddr("cosigner");
+        vm.setEnv("COSIGNER_ADDRESS", vm.toString(cosigner));
         vm.setEnv("NO_STAKING", "1");
         vm.setEnv("DEPLOY_DEV_STUBS", "false");
         vm.setEnv("ERC8004_IDENTITY", "");
         vm.setEnv("ALLOW_SINGLE_KEY_GUARDIAN", "");
         vm.setEnv("CLAIM_DELAY", "43200");
         vm.setEnv("EPOCH_SECONDS", "3600");
+
+        // a cosigner that is the keeper is refused on any chain, before anything is deployed or written
+        vm.setEnv("COSIGNER_ADDRESS", vm.toString(keeper));
+        vm.expectRevert(bytes("Deploy: COSIGNER_ADDRESS must not be the keeper"));
+        d.run();
+        vm.setEnv("COSIGNER_ADDRESS", vm.toString(cosigner));
 
         // Elysium, not a fork: an EOA guardian is refused before anything is deployed or written
         uint256 chain = block.chainid;
@@ -116,6 +137,8 @@ contract DeployScriptTest is Test {
         assertEq(claims.epochSeconds(), 3600);
         assertEq(claims.claimDelay(), 43200);
         assertEq(vm.parseJsonUint(json, ".args.epochSeconds"), 3600);
+        assertEq(claims.cosigner(), cosigner);
+        assertEq(vm.parseJsonAddress(json, ".args.cosigner"), cosigner, "cosigner recorded");
         assertEq(vault.claims(), address(claims));
         assertEq(vault.settler(), keeper);
 

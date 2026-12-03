@@ -4,8 +4,9 @@ pragma solidity ^0.8.28;
 import {Test} from "forge-std/Test.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SpindleClaims} from "../../src/SpindleClaims.sol";
+import {Cosign} from "../utils/Cosign.sol";
 
-contract ClaimsForkTest is Test {
+contract ClaimsForkTest is Cosign {
     IERC20 constant USDC = IERC20(0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65);
     /// @dev Holds ~752k USDC at the fork block.
     address constant HOLDER = 0xf70da97812CB96acDF810712Aa562db8dfA3dbEF;
@@ -17,7 +18,7 @@ contract ClaimsForkTest is Test {
         address guardian = makeAddr("guardian");
         address alice = makeAddr("alice");
         address bob = makeAddr("bob");
-        SpindleClaims claims = new SpindleClaims(USDC, poster, guardian, 5_000e6, 3600, 3600);
+        SpindleClaims claims = new SpindleClaims(USDC, poster, guardian, cosigner, 5_000e6, 3600, 3600);
 
         uint256 funded = 1_000e6;
         deal(address(USDC), address(claims), funded);
@@ -36,7 +37,7 @@ contract ClaimsForkTest is Test {
 
         vm.prank(poster);
         uint256 g = gasleft();
-        claims.postRoot(1, root, ca + cb);
+        claims.postRoot(1, root, ca + cb, cosign(address(claims), 1, root, ca + cb));
         emit log_named_uint("fork postRoot gas", g - gasleft());
 
         vm.warp(block.timestamp + 3600);

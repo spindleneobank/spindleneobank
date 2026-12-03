@@ -18,7 +18,9 @@ interface ISafeLike {
 }
 
 /// @notice Deploys Registry -> Staking -> Claims -> Vault. Env: USDC, PERMIT2, SPDL, ERC8004_IDENTITY (optional:
-/// unset, empty or the zero address deploys the registry with identity linking off), TREASURY, KEEPER, GUARDIAN, SLASHER, SLASH_RECIPIENT, MIN_STAKE_0..4, MAX_EPOCH_INCREASE, CLAIM_DELAY,
+/// unset, empty or the zero address deploys the registry with identity linking off), TREASURY, KEEPER, GUARDIAN,
+/// COSIGNER_ADDRESS (required: the independent root verifier; not zero, not the keeper, not the guardian), SLASHER,
+/// SLASH_RECIPIENT, MIN_STAKE_0..4, MAX_EPOCH_INCREASE, CLAIM_DELAY,
 /// EPOCH_SECONDS (must equal the backend's), optional DEPLOY_DEV_STUBS (MockERC20 SPDL if unset + RelayStubDepository),
 /// FORK, ALLOW_MAINNET, COMMIT.
 /// NO_STAKING=1 skips SpindleStaking (no SPDL yet): SPDL, SLASHER and MIN_STAKE_* are then ignored and the
@@ -40,6 +42,7 @@ contract Deploy is Script {
         address treasury;
         address keeper;
         address guardian;
+        address cosigner;
         address slasher;
         address slashRecipient;
         uint256 maxEpochIncrease;
@@ -71,6 +74,8 @@ contract Deploy is Script {
         p.treasury = vm.envAddress("TREASURY");
         p.keeper = vm.envAddress("KEEPER");
         p.guardian = vm.envAddress("GUARDIAN");
+        p.cosigner = vm.envAddress("COSIGNER_ADDRESS");
+        checkCosigner(p.cosigner, p.keeper, p.guardian);
         p.slasher = noStaking ? address(0) : vm.envAddress("SLASHER");
         p.slashRecipient = noStaking ? address(0) : vm.envOr("SLASH_RECIPIENT", p.treasury);
         p.maxEpochIncrease = vm.envOr("MAX_EPOCH_INCREASE", uint256(5_000e6));
@@ -128,12 +133,22 @@ contract Deploy is Script {
             );
         }
         claims = address(
-            new SpindleClaims(IERC20(p.usdc), p.keeper, p.guardian, p.maxEpochIncrease, p.claimDelay, p.epochSeconds)
+            new SpindleClaims(
+                IERC20(p.usdc), p.keeper, p.guardian, p.cosigner, p.maxEpochIncrease, p.claimDelay, p.epochSeconds
+            )
         );
         vault = address(new BuyerVault(IERC20(p.usdc), ISignatureTransfer(p.permit2), claims, p.treasury, p.keeper));
         vm.stopBroadcast();
 
         _write(p, mins, deployBlock, isFork);
+    }
+
+    /// @notice The cosigner approves every root next to the keeper, so it must be its own key: not zero, not the keeper
+    ///         (poster) and not the guardian. SpindleClaims enforces the same in its constructor.
+    function checkCosigner(address cosigner, address keeper, address guardian) public pure {
+        require(cosigner != address(0), "Deploy: COSIGNER_ADDRESS is the zero address");
+        require(cosigner != keeper, "Deploy: COSIGNER_ADDRESS must not be the keeper");
+        require(cosigner != guardian, "Deploy: COSIGNER_ADDRESS must not be the guardian");
     }
 
     /// @notice Refuses a role holder that is a single key: no code (an EOA), an EIP-7702 delegated EOA, or a Safe
@@ -201,6 +216,7 @@ contract Deploy is Script {
         vm.serializeAddress(g, "treasury", p.treasury);
         vm.serializeAddress(g, "keeper", p.keeper);
         vm.serializeAddress(g, "guardian", p.guardian);
+        vm.serializeAddress(g, "cosigner", p.cosigner);
         vm.serializeAddress(g, "slasher", p.slasher);
         vm.serializeAddress(g, "slashRecipient", p.slashRecipient);
         vm.serializeUint(g, "maxEpochIncrease", p.maxEpochIncrease);
