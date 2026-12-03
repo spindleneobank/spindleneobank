@@ -596,6 +596,19 @@ describe('reveal and Apple Pay', () => {
     expect((await applePay(b)).code).toBe('222222');
   });
 
+  test('L-9: reading the code needs a fresh wallet signature, like reveal', async () => {
+    const a = await issued();
+    const pcid = (await cardRow(a.cardId)).providerCardId as string;
+    await sendHook(otpEvent(eid(), pcid, '735190', nowSec()));
+    expect((await applePay(a)).code).toBe('735190');
+    await dbRef.db.update(sessions).set({ freshUntil: new Date(Date.now() - 1000) });
+    const stale = await a.u.call('GET', `/v1/app/cards/${a.cardId}/apple-pay`);
+    expect(stale.status).toBe(403);
+    const b = await body(stale);
+    expect(b.error.code).toBe('REAUTH_REQUIRED');
+    expect(JSON.stringify(b)).not.toContain('735190');
+  });
+
   test('only an issued mastercard owned by the caller can read or arm', async () => {
     const a = await issued();
     const other = await kit.as(kit.newUser());

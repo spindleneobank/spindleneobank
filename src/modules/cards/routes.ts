@@ -118,7 +118,8 @@ export default function cardRoutes(app: Hono<Env>): void {
     return c.json(await armApplePay((await me(c)).userId, c.req.param('id')));
   });
 
-  app.get('/v1/app/cards/:id/apple-pay', requireSession, async (c) => {
+  // The code is as sensitive as the card details: it adds the card to a wallet. Same fresh signature as reveal (L-9).
+  app.get('/v1/app/cards/:id/apple-pay', requireSession, requireFreshAuth, async (c) => {
     c.header('cache-control', 'no-store');
     return c.json(await getApplePay((await me(c)).userId, c.req.param('id')));
   });
