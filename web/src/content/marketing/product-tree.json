@@ -17872,7 +17872,7 @@
                                 "--framer-text-transform": "uppercase"
                               }
                             },
-                            "Spec preview"
+                            "Sample data"
                           ]
                         ]
                       ]
@@ -22457,7 +22457,7 @@
                       "--framer-text-color": "var(--sp-fg-token-36fd4801-1ed5-4456-94b3-71f198c2018f, rgba(243, 218, 205, 1))"
                     }
                   },
-                  "The dashboard design brings node state, compute lane, receipt epochs and claim routes into one view. Preview records illustrate the flow; they are not live network metrics."
+                  "The dashboard brings node state, compute lane, receipt epochs and claim routes into one view. The records shown here are sample data, not live network metrics."
                 ]
               ]
             ]
@@ -22705,7 +22705,7 @@
                               "--framer-text-transform": "uppercase"
                             }
                           },
-                          "Preview"
+                          "Live"
                         ]
                       ]
                     ]
@@ -25089,7 +25089,7 @@
                                 "--framer-text-transform": "uppercase"
                               }
                             },
-                            "Preview"
+                            "Live"
                           ]
                         ]
                       ]

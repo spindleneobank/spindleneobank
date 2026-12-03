@@ -130,18 +130,18 @@ export function DemoPanel({
     );
   if (kind === 'dashboard')
     return (
-      <IllusPanel title="Network preview" tag="Spec preview" dark={dark}>
+      <IllusPanel title="Network preview" tag="Sample data" dark={dark}>
         <DashboardPreview />
       </IllusPanel>
     );
   if (kind === 'claim')
     return (
-      <IllusPanel title="Claim flow" tag="Preview" dark={dark}>
+      <IllusPanel title="Claim flow" tag="Live" dark={dark}>
         <FlowDiagram nodes={claim.nodes} branches={claim.branches} />
       </IllusPanel>
     );
   return (
-    <IllusPanel title="Compute stack" tag="Preview" dark={dark}>
+    <IllusPanel title="Compute stack" tag="Live" dark={dark}>
       <div className="spm-tiles" aria-hidden="true">
         {STACK_ICONS.map((n) => (
           <span key={n}>
