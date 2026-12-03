@@ -66,6 +66,8 @@ beforeEach(async () => {
   cosignSettings.address = COSIGNER.address.toLowerCase() as Address;
   cosignSettings.chainId = CHAIN_ID;
   addressOverrides.claims = CLAIMS;
+  const limited = await getRedis().keys('rl:epoch_cosign_ip:*');
+  if (limited.length > 0) await getRedis().del(...limited);
 });
 afterEach(() => {
   alertSettings.url = '';
@@ -201,6 +203,13 @@ describe('POST /v1/epochs/:epoch/cosignature', () => {
     expect((await postSig(100n, '0x1234')).status).toBe(400);
     expect((await postSig('abc', await sign(b))).status).toBe(400);
     expect((await row())?.cosignature).toBeNull();
+  });
+
+  test('is rate limited per IP', async () => {
+    const b = await built();
+    const sig = await sign({ ...b, root: ROOT(1) });
+    for (let i = 0; i < 30; i++) expect((await postSig(100n, sig)).status).toBe(400);
+    expect((await postSig(100n, sig)).status).toBe(429);
   });
 
   test('404 when cosigning is off', async () => {
