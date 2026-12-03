@@ -6,7 +6,7 @@ export const Route = createFileRoute('/(marketing)/privacy-policy')({
   head: () =>
     pageHead(
       'Privacy Policy',
-      'How the Spindle preview handles information, and what a production policy must cover.',
+      'How the Spindle website and dashboard handle information, and what the full policy will cover.',
       '/privacy-policy',
     ),
   component: () => <LegalBody slug="privacy-policy" />,

@@ -36,7 +36,7 @@ export const HEADER_NAV: HeaderNavEntry[] = [
       { label: 'Case studies', note: 'Illustrative flows', to: '/case-study' },
       { label: 'Build notes', note: 'Architecture updates', to: '/changelog' },
       { label: 'Community', note: 'Telegram and X', to: '/community' },
-      { label: 'Terms & Conditions', note: 'Preview and design limits', to: '/terms-conditions' },
+      { label: 'Terms & Conditions', note: 'Interim terms and limits', to: '/terms-conditions' },
       { label: 'Privacy Policy', note: 'Data-flow design', to: '/privacy-policy' },
     ],
     aside: { title: 'What’s New', label: 'Learn more', to: '/changelog' },

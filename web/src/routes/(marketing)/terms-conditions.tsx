@@ -6,7 +6,7 @@ export const Route = createFileRoute('/(marketing)/terms-conditions')({
   head: () =>
     pageHead(
       'Terms & Conditions',
-      'Preview terms for the Spindle website and its illustrative flows.',
+      'Interim terms for the Spindle website, dashboard and API.',
       '/terms-conditions',
     ),
   component: () => <LegalBody slug="terms-conditions" />,

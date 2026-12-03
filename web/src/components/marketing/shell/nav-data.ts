@@ -16,7 +16,7 @@ export const COMPANY_A: SubItem[] = [
 export const COMPANY_B: SubItem[] = [
   { title: 'Build notes', desc: 'Architecture updates', to: '/changelog' },
   { title: 'Community', desc: 'Telegram and X', to: '/community' },
-  { title: 'Terms & Conditions', desc: 'Preview and design limits', to: '/terms-conditions' },
+  { title: 'Terms & Conditions', desc: 'Interim terms and limits', to: '/terms-conditions' },
   { title: 'Privacy Policy', desc: 'Data-flow design', to: '/privacy-policy' },
 ];
 export const NAV_LINKS = {
