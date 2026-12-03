@@ -118,6 +118,11 @@ export interface Session {
   inflight: Map<string, JobCtx>;
   probes: Map<string, ProbeCtx>;
   state: 'idle' | 'busy' | 'loading';
+  /**
+   * The node answered BUSY with nothing of ours running on it. Until it takes a job again it does not count as
+   * available for the floor subsidy (L-6).
+   */
+  refusing: boolean;
   lastSeen: number;
   lastFlush: number;
   lastPing: number;
@@ -265,6 +270,7 @@ export class NodeHub {
       inflight: new Map(),
       probes: new Map(),
       state: 'idle',
+      refusing: false,
       lastSeen: Date.now(),
       lastFlush: Date.now(),
       lastPing: Date.now(),
@@ -896,6 +902,7 @@ export class NodeHub {
   private onJobAccepted(s: Session, m: JobAcceptedMsg): void {
     const ctx = this.ownedJob(s, m.jobId, 'accepted');
     if (!ctx) return;
+    s.refusing = false;
     ctx.accepted = true;
     ctx.resolveAccepted(true);
   }
@@ -903,6 +910,7 @@ export class NodeHub {
   private onJobChunk(s: Session, m: JobChunkMsg): void {
     const ctx = this.ownedJob(s, m.jobId, 'chunk');
     if (!ctx) return;
+    s.refusing = false;
     ctx.accepted = true;
     ctx.resolveAccepted(true);
     ctx.chunksSent++;
@@ -939,6 +947,7 @@ export class NodeHub {
       return;
     }
     if (!this.settle(s, ctx)) return;
+    s.refusing = false;
     ctx.resolve({
       output: m.output,
       usage: m.usage,
@@ -952,6 +961,8 @@ export class NodeHub {
     if (!ctx) return;
     // BUSY may arrive without job.accepted; MODEL_NOT_READY means the node dropped the model.
     const reroute = m.code === 'BUSY' || m.code === 'MODEL_NOT_READY';
+    // BUSY is honest while another job or a probe of ours runs on the node; otherwise it is turning work away
+    if (m.code === 'BUSY' && s.inflight.size <= 1 && s.probes.size === 0) s.refusing = true;
     if (m.code === 'MODEL_NOT_READY') this.dropModels(s, ctx.jobId);
     this.failJob(s, ctx, m.code, m.message, reroute);
   }
@@ -1015,7 +1026,8 @@ export class NodeHub {
         this.closeConn(s, 1001, 'liveness timeout');
         continue;
       }
-      void markAvailable(s.node.id, now).catch(() => {}); // availability floor: one bit per minute
+      // availability floor: one bit per minute, only while the node takes jobs
+      if (!s.refusing) void markAvailable(s.node.id, now).catch(() => {});
       if (now - s.lastPing >= nodeSettings.pingMs) {
         s.lastPing = now;
         this.send(s, { v: 1, type: 'ping' });

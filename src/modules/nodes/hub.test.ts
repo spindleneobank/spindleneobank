@@ -3,10 +3,11 @@ import { eq } from 'drizzle-orm';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { setupTestDb, type TestDb } from '../../../test/db-setup';
 import { enrollments, nodes, users } from '../../db/schema';
-import { closeRedis } from '../../lib/redis';
+import { closeRedis, getRedis } from '../../lib/redis';
 import { nodeBindingTypedData } from '../../shared/binding';
 import { CLOSE_CODES, helloSigningMessage } from '../../shared/node-protocol';
 import { dbRef } from '../auth/constants';
+import { availKey, availSettings, onlineMinutes } from '../floor/availability';
 import {
   approvePairing,
   CROCKFORD,
@@ -430,6 +431,33 @@ describe('jobs', () => {
     const err = await nodeHub.dispatch(row.id, job('j4')).done.catch((e) => e);
     expect(err).toBeInstanceOf(JobFailure);
     expect(err).toMatchObject({ code: 'BUSY', requeueable: true });
+  });
+
+  test('L-6: a node that answers BUSY to every job earns no floor availability until it takes one', async () => {
+    let refuse = true;
+    const { row } = await enrolled({
+      onJob: (node, j) =>
+        refuse
+          ? node.conn.send({ v: 1, type: 'job.error', jobId: j.jobId, code: 'BUSY', message: 'busy' })
+          : streamer(node, j),
+    });
+    await register(row.id);
+    const minutes = async (at: number) => {
+      await new Promise((r) => setTimeout(r, 50)); // markAvailable is fire-and-forget
+      return onlineMinutes(row.id, BigInt(Math.floor(at / 1000 / availSettings.epochSeconds)));
+    };
+    await nodeHub.dispatch(row.id, job('busy-1')).done.catch(() => {});
+    // drop any bit a background sweep set before the refusal
+    await getRedis().del(availKey(row.id, Math.floor(Date.now() / 1000 / availSettings.epochSeconds)));
+    const t1 = Date.now();
+    await nodeHub.sweep(t1);
+    expect(await minutes(t1)).toBe(0);
+
+    refuse = false;
+    await nodeHub.dispatch(row.id, job('busy-2')).done;
+    const t2 = Date.now();
+    await nodeHub.sweep(t2);
+    expect(await minutes(t2)).toBe(1);
   });
 
   test('node loss before any chunk -> nodeLost requeue callback; after chunks -> no requeue', async () => {
