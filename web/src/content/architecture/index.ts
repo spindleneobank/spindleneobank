@@ -29,7 +29,7 @@ export const COMPONENTS: Component[] = [
     dataFlow:
       'A node registers a key hash, GPU class, confidential-compute capability and attestation reference from its owner wallet. Linking an ERC-8004 identity is optional and is off on Elysium for now. Registration is required before a node can serve.',
     boundary:
-      'Staking is optional. A node that holds the stake minimum for its GPU class joins a routing priority tier; unstaked nodes can still serve. Registration is not a guarantee of work, utilization or earnings. The registry contracts have no owner and no admin setters.',
+      'Staking is not deployed; nodes serve without it. Registration is not a guarantee of work, utilization or earnings. The registry contracts have no owner and no admin setters.',
     fits: 'The Docker node agent benchmarks hardware and builds the registration request for the owner’s wallet to sign.',
     lifecycle: LIFECYCLE,
   },
@@ -75,7 +75,7 @@ export const COMPONENTS: Component[] = [
     records: 'Spec preview',
     flow: 'Specification',
     dataFlow:
-      'Routing uses compute lane, VRAM fit, latency and reputation, with staked nodes in a priority tier. The same scheduler connects buyer demand to open-lane or eligible sealed-lane GPU supply.',
+      'Routing uses compute lane, VRAM fit, latency and reputation. The same scheduler connects buyer demand to open-lane or eligible sealed-lane GPU supply.',
     boundary:
       'Open-lane jobs must be non-sensitive. Sealed-lane work requires the eligible confidential-compute stack and attestation, and the sealed lane is in testing.',
     fits: 'A request arrives through the gateway. The scheduler checks its lane and requirements before assigning a suitable registered node.',
@@ -109,7 +109,7 @@ export const COMPONENTS: Component[] = [
     dataFlow:
       'The epoch builder gathers cumulative USDC earnings by owner, builds the Merkle tree and a fixed poster address publishes its root on Elysium. The proof supports the provider’s next claim.',
     boundary:
-      'The claims contract has no owner. Its poster and slasher addresses are immutable, and a guardian can only veto a pending root during its delay window. It cannot move funds. The contract checks funding before accepting a root.',
+      'The claims contract has no owner. Its poster and guardian addresses are immutable, and the guardian can only veto a pending root during its delay window. It cannot move funds. The contract checks funding before accepting a root.',
     fits: 'Verified work enters the ledger. Hourly epochs turn that cumulative record into a root and a retrievable proof.',
     lifecycle: LIFECYCLE,
   },

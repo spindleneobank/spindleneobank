@@ -26,7 +26,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     dataFlow:
       'A node registers a key hash, GPU class, confidential-compute capability and attestation reference. The owner is a wallet address. Linking an ERC-8004 identity is optional and is off on Elysium for now.',
     boundary:
-      'Stake and reputation support routing and accountability. Registration is not a guarantee of work, utilization or earnings.',
+      'Reputation supports routing and accountability; staking is not deployed. Registration is not a guarantee of work, utilization or earnings.',
     fits: 'The Docker node agent benchmarks hardware and builds the registration request for the owner’s wallet.',
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
@@ -75,7 +75,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     lead: 'The scheduler matches accepted AI jobs to suitable nodes in the intended compute lane.',
     indexLead: 'The scheduler matches accepted AI jobs to suitable nodes in the intended compute lane.',
     dataFlow:
-      'Routing uses compute lane, VRAM fit, stake weight, latency and reputation. The same scheduler design connects buyer demand to open-lane GPU supply; sealed-lane supply is in testing.',
+      'Routing uses compute lane, VRAM fit, latency and reputation. The same scheduler design connects buyer demand to open-lane GPU supply; sealed-lane supply is in testing.',
     boundary:
       'Open-lane jobs must be non-sensitive. Sealed-lane work requires the eligible confidential-compute stack and attestation.',
     fits: 'A request arrives through the gateway. The scheduler checks its lane and requirements before assigning a suitable node.',

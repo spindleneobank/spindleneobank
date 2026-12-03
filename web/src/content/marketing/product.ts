@@ -42,7 +42,7 @@ export const networkDiagram = {
   title: 'How the pieces connect',
   nodes: [
     { id: 'api', icon: 'api', label: 'API gateway', note: 'OpenAI-compatible' },
-    { id: 'sched', icon: 'scheduler', label: 'Scheduler', note: 'lane, VRAM, stake, reputation' },
+    { id: 'sched', icon: 'scheduler', label: 'Scheduler', note: 'lane, VRAM, latency, reputation' },
     { id: 'node', icon: 'nodes', label: 'Registered node', note: 'Docker agent, GPU' },
     { id: 'receipt', icon: 'receipts', label: 'Signed receipt', note: 'COSE per job' },
     { id: 'epoch', icon: 'merkle', label: 'Hourly root', note: 'on Elysium' },
@@ -111,8 +111,8 @@ export const onboarding = {
       body: 'Install the Docker node agent. Benchmark the GPU, detect its capabilities and register the node from your wallet. Nodes must register to receive work.',
     },
     {
-      title: 'Stake if you want priority',
-      body: 'Staking is optional. It puts a node in a routing priority tier once it meets the per-class minimum.',
+      title: 'Build a track record',
+      body: 'Reputation from verified work guides routing. Staking is not deployed.',
     },
     {
       title: 'Claim, then choose',

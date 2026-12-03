@@ -66,7 +66,7 @@ export const sharedProof = {
     'Hourly cumulative Merkle roots',
     'Registered node identity',
     'Reputation-guided routing',
-    'Optional stake for routing priority',
+    'Owner-wallet binding for each node key',
   ],
   footer: 'One verified work ledger. Evidence before accounting.',
 };

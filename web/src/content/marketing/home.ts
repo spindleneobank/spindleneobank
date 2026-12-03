@@ -84,7 +84,7 @@ export const roles = {
       id: 'gpu',
       label: 'GPU providers',
       title: 'Put your GPU to work, with a clear payout path.',
-      body: 'Install the node agent, benchmark the GPU, register the node with a wallet transaction and serve jobs suited to its compute lane. Staking is optional and gives routing priority.',
+      body: 'Install the node agent, benchmark the GPU, register the node with a wallet transaction and serve jobs suited to its compute lane.',
       bullets: [
         'Register the node on-chain before it can take work',
         'A compute lane matched to GPU capability',
@@ -112,9 +112,9 @@ export const roles = {
       id: 'operators',
       label: 'Node operators',
       title: 'Operate a node with evidence behind the work.',
-      body: 'Inspect GPU capability, node identity, stake and reputation next to signed job receipts and receipt epochs.',
+      body: 'Inspect GPU capability, node identity and reputation next to signed job receipts and receipt epochs.',
       bullets: [
-        'Node registration and optional stake from your wallet',
+        'Node registration from your wallet',
         'Metering checked against the gateway record',
         'Attestation checks for eligible sealed-lane nodes (in testing)',
       ],
@@ -241,7 +241,7 @@ export const specNotes = {
     {
       tag: 'Nodes',
       title: 'Registered identity',
-      body: 'Registration, optional stake and reputation guide routing.',
+      body: 'Registration and reputation guide routing.',
     },
   ],
 };
@@ -275,7 +275,7 @@ export const faq = {
     },
     {
       q: 'How does node onboarding work?',
-      a: 'Install the node agent, benchmark the GPU, then register the node with a wallet transaction. Staking is optional: it places the node in a priority tier for routing and is not needed to serve.',
+      a: 'Install the node agent, benchmark the GPU, then register the node with a wallet transaction. Staking is not deployed; nodes serve without it.',
     },
   ] satisfies FAQItem[],
 };

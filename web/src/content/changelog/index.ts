@@ -74,7 +74,7 @@ export const RELEASES: Release[] = [
       'Confidential-compute capability detection',
       'Wallet-signed node registration',
       'Optional ERC-8004 identity (off on Elysium)',
-      'Stake and reputation in routing design',
+      'Reputation in routing (staking not deployed)',
     ],
   },
   {
@@ -86,8 +86,8 @@ export const RELEASES: Release[] = [
       alt: 'Illuminated computer cooling system for node operation notes',
       filter: 'orchid',
     },
-    heading: 'Bonded identity',
-    summary: 'Node identity, stake and reputation guide routing.',
+    heading: 'Node identity',
+    summary: 'Each node key is bound on-chain to its owner wallet.',
     items: [
       'Eligible TDX confidential GPU stack',
       'OHTTP relay for sealed requests',

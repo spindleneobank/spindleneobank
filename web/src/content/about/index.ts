@@ -42,7 +42,7 @@ export const ROLES: Role[] = [
     chips: ['Developer tools', 'Node design'],
     list: { design: 'Node design', state: 'Specification', category: 'Developer tools' },
     about:
-      'The node operator maintains the node that serves suitable AI work. The specification combines GPU benchmarking, node registration, stake and reputation with signed receipts and lane-aware job routing. This page describes that network role, not an employment opening.',
+      'The node operator maintains the node that serves suitable AI work. The specification combines GPU benchmarking, on-chain node registration and reputation with signed receipts and lane-aware job routing. This page describes that network role, not an employment opening.',
     flow: [
       'Register the node key and detected GPU capabilities',
       'Inspect node state, lane and attestation status',
@@ -109,7 +109,7 @@ export const PRIMITIVES = [
 
 /** Idea paragraphs (two blocks). Second carries approved exceptions (/about, Network roles). */
 export const ABOUT_IDEA = [
-  'Spindle connects GPU supply to AI demand. Providers register a bonded node, serve suitable jobs and receive a signed record of the work.',
+  'Spindle connects GPU supply to AI demand. Providers register a node on-chain, serve suitable jobs and receive a signed record of the work.',
   'Verified earnings accrue in USDC. Hourly receipt roots support claims, while providers claim USDC, then choose a Stock Token or card. The design keeps compute lanes, evidence and payout choice visible.',
 ];
 
@@ -117,7 +117,7 @@ export const ABOUT_BUILD = [
   {
     n: 'M1',
     title: 'Node identity',
-    body: 'The specification begins with bonded node identity, registry contracts and an open-lane agent.',
+    body: 'The specification begins with on-chain node identity, registry contracts and an open-lane agent.',
   },
   {
     n: 'M2',
