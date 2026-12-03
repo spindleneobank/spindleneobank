@@ -12,6 +12,8 @@ export type ArchComponent = {
   category: string;
   records: string;
   flow: string;
+  /** Optional external link shown under the facts, e.g. the public repository. */
+  link?: { href: string; label: string };
 };
 
 export const ARCH_COMPONENTS: ArchComponent[] = [
@@ -22,7 +24,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     lead: 'The node registry links node keys, GPU class and owner wallet on Elysium.',
     indexLead: 'The node registry links node keys, GPU class and owner wallet on Elysium.',
     dataFlow:
-      'A node registers a key hash, GPU class, confidential-compute capability and attestation reference. The owner is a wallet address, with an ERC-8004 identity linked to the node.',
+      'A node registers a key hash, GPU class, confidential-compute capability and attestation reference. The owner is a wallet address. Linking an ERC-8004 identity is optional and is off on Elysium for now.',
     boundary:
       'Stake and reputation support routing and accountability. Registration is not a guarantee of work, utilization or earnings.',
     fits: 'The Docker node agent benchmarks hardware and builds the registration request for the owner’s wallet.',
@@ -58,7 +60,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     dataFlow:
       'Signed receipts feed metering, which applies the rate card to verified work. The resulting USDC earning events link an owner, node and job to the cumulative entitlement used for claims.',
     boundary:
-      'Receipts evidence work execution and metering; they do not prove that an AI output was correct. The ledger is a component of the specification, not a live balance on this preview.',
+      'Receipts evidence work execution and metering; they do not prove that an AI output was correct. The ledger is a component of the specification, not a live balance on this page.',
     fits: 'A verified receipt enters metering. The epoch builder gathers cumulative earnings and publishes the hourly Merkle root.',
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
@@ -121,17 +123,19 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     slug: 'source-code',
     icon: 'github',
     title: 'GitHub',
-    lead: 'Source and developer community details are coming soon. Explore the architecture preview.',
-    indexLead: 'Source and developer community details are coming soon. Explore the architecture preview.',
+    lead: 'The source is public on GitHub under the MIT license: backend, contracts, node agent and web app.',
+    indexLead:
+      'The source is public on GitHub under the MIT license: backend, contracts, node agent and web app.',
     dataFlow:
-      'GitHub access and repository links are coming soon. This page describes the planned developer-facing architecture rather than a connected GitHub integration or a published repository.',
-    boundary: 'This preview does not connect to your GitHub account, read repositories or create issues.',
-    fits: 'Use the dashboard and field notes to explore the specification. Repository access details will be published separately.',
+      'The public GitHub repository holds the API, the contracts deployed on Elysium, the node agent and this website. The deployed contracts were built from public commit 5bc065f.',
+    boundary: 'This website does not connect to your GitHub account, read repositories or create issues.',
+    fits: 'Read the code, check the deployed contracts with the repository’s verify script, and report security issues privately through GitHub.',
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
     category: 'Developer tools',
-    records: 'Coming soon',
-    flow: 'Specification',
+    records: 'Public, MIT license',
+    flow: 'Source code',
+    link: { href: 'https://github.com/spindleneobank/spindleneobank', label: 'View on GitHub' },
   },
   {
     slug: 'epoch-builder',
@@ -193,7 +197,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     dataFlow:
       'The card step spends claimed USDC on-chain before issuance. An idempotent claim ID ties the provider request to delivery, and the design returns USDC entitlement after issuance failure.',
     boundary:
-      'Card regions, limits and any verification requirements belong to the third-party program. Production availability is not implied by this preview.',
+      'Card regions, limits and any verification requirements belong to the third-party program. Availability is not implied by this page.',
     fits: 'The owner chooses a card route, signs the request and follows the intended in-app delivery status.',
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',

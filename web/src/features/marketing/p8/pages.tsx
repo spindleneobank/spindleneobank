@@ -18,8 +18,8 @@ export function ArchitectureIndex() {
             <Pill>Architecture</Pill>
             <h1 className="p8-h1">Explore the compute architecture</h1>
             <p className="p8-lead">
-              The components behind node registration, AI requests, signed receipts and payout routing.
-              Specification preview.
+              The components behind node registration, AI requests, signed receipts and payout routing. The
+              API, open lane and claims are live on Elysium; the sealed lane is in testing.
             </p>
           </div>
         </div>
@@ -115,6 +115,7 @@ export function ArchitectureDetail({ c }: { c: ArchComponent }) {
             {fact('Category', c.category)}
             {fact('Records', c.records)}
             {fact('Flow', c.flow)}
+            {c.link && <ButtonSecondary to={c.link.href}>{c.link.label}</ButtonSecondary>}
             <ButtonSecondary to="/dashboard">Explore dashboard</ButtonSecondary>
           </div>
         </div>

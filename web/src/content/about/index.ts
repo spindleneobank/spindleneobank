@@ -19,7 +19,7 @@ export const ROLES: Role[] = [
     slug: 'api-developer',
     name: 'API developer',
     chips: ['Developer tools', 'API design'],
-    list: { design: 'API design', state: 'Preview', category: 'Developer tools' },
+    list: { design: 'API design', state: 'Live', category: 'Developer tools' },
     about:
       'The API developer builds applications on the gateway design. OpenAI-compatible chat, embedding and image endpoints connect a request to suitable compute and its signed receipt. This page describes the integration role, not an employment opening.',
     flow: [
@@ -33,7 +33,7 @@ export const ROLES: Role[] = [
       'Sealed requests need the eligible confidential stack (in testing)',
       'Open-lane prompts are visible to the operator',
       'Receipts evidence execution, not output correctness',
-      'Production access and launch details are coming soon',
+      'The API is live on Elysium mainnet, with no outside audit yet',
     ],
   },
   {
@@ -80,7 +80,7 @@ export const ROLES: Role[] = [
     slug: 'payout-explorer',
     name: 'Payout explorer',
     chips: ['Payout routes', 'Claim design'],
-    list: { design: 'Claim design', state: 'Preview', category: 'Payout routes' },
+    list: { design: 'Claim design', state: 'Live', category: 'Payout routes' },
     about:
       'The payout explorer follows a claim from verified USDC earnings to the route selected by its owner. This is a network role in the v1.1 design, not an employment opening. It covers quotes, claim signatures, delivery status and program conditions.',
     flow: [

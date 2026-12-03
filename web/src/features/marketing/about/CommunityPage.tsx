@@ -17,7 +17,7 @@ export function CommunityPage() {
           </div>
           <div className="ab-cm-c">
             <div className="ab-cm-t">
-              <Badge tone="black">SPECIFICATION PREVIEW</Badge>
+              <Badge tone="black">LIVE ON ELYSIUM</Badge>
               <h1 className="ab-ch1">Follow the network</h1>
               <p>
                 Explore Spindle’s compute and payout design. Join the community on Telegram and X, and follow
