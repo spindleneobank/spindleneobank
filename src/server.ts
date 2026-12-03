@@ -1,5 +1,5 @@
 import { buildApp, serveOptions } from './app';
-import { config } from './config';
+import { config, configWarnings } from './config';
 import { sql } from './db/client';
 import { logger } from './lib/logger';
 import { routeModules } from './lib/modules';
@@ -8,6 +8,7 @@ import { closeRedis } from './lib/redis';
 import { warmTokenizers } from './modules/gateway/tokenizer';
 import { nodeHub } from './modules/nodes/hub';
 
+for (const warning of configWarnings) logger.warn(warning);
 const app = buildApp(routeModules);
 const server = Bun.serve(serveOptions(app, config.PORT));
 logger.info({ port: server.port }, 'api listening');

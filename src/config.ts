@@ -1,4 +1,6 @@
 import { APP_CHAIN_ID, APP_RPC_URL, KNOWN } from '@spindle/shared/chain';
+import type { Hex } from 'viem';
+import { privateKeyToAccount } from 'viem/accounts';
 import { z } from 'zod';
 
 const csv = z
@@ -91,7 +93,13 @@ const envSchema = z.object({
   UNISWAP_V3_ROUTER: address,
   TREASURY_ADDRESS: address,
   HOUSE_OWNER_ADDRESS: address,
+  /**
+   * Keeper hot key. Only the worker role keeps it (it signs postRoot and settle); every other role drops it at load.
+   * Production: set it for the worker service only.
+   */
   KEEPER_PRIVATE_KEY: optionalHexKey32,
+  /** Keeper address, for the roles that only read its balance or estimate gas from it. Derived from the key if unset. */
+  KEEPER_ADDRESS: address,
   DEPLOY_BLOCK: nonnegativeInt(0),
   /**
    * Blocks the indexer stays behind the head. Elysium makes ~10 blocks/s, so 150 is ~15 s (about one indexer
@@ -257,8 +265,40 @@ export function hasAlertChannel(
   );
 }
 
-/** Parses env and splits secrets from config. Throws ConfigError carrying variable names only. */
-export function loadConfig(env: Record<string, string | undefined>): { config: Config; secrets: Secrets } {
+/**
+ * Settles the keeper key and address: the address comes from KEEPER_ADDRESS or the key (they must agree), and only the
+ * worker role keeps the key. Returns warnings for the caller to log (the logger depends on this module).
+ */
+function settleKeeper(parsed: Env): string[] {
+  const key = parsed.KEEPER_PRIVATE_KEY;
+  if (!key) return [];
+  let derived: string;
+  try {
+    derived = privateKeyToAccount((key.startsWith('0x') ? key : `0x${key}`) as Hex).address.toLowerCase();
+  } catch {
+    throw new ConfigError(['KEEPER_PRIVATE_KEY']);
+  }
+  if (parsed.KEEPER_ADDRESS && parsed.KEEPER_ADDRESS !== derived)
+    throw new ConfigError(['KEEPER_ADDRESS'], 'does not match KEEPER_PRIVATE_KEY');
+  parsed.KEEPER_ADDRESS = derived;
+  if (parsed.ROLE === 'worker') return [];
+  parsed.KEEPER_PRIVATE_KEY = '';
+  return parsed.ROLE === 'api' && parsed.NODE_ENV === 'production'
+    ? [
+        'KEEPER_PRIVATE_KEY is set for the api role: it is ignored here, but remove it from the api service env and set KEEPER_ADDRESS instead',
+      ]
+    : [];
+}
+
+/**
+ * Parses env and splits secrets from config. Throws ConfigError carrying variable names only. `warnings` are
+ * settings that work but should be changed.
+ */
+export function loadConfig(env: Record<string, string | undefined>): {
+  config: Config;
+  secrets: Secrets;
+  warnings: string[];
+} {
   const result = envSchema.safeParse(env);
   if (!result.success) {
     throw new ConfigError([...new Set(result.error.issues.map((i) => String(i.path[0] ?? 'environment')))]);
@@ -272,18 +312,22 @@ export function loadConfig(env: Record<string, string | undefined>): { config: C
       'production needs an alert channel: a webhook, or Telegram chat ids plus TELEGRAM_BOT_TOKEN',
     );
   }
+  const warnings = settleKeeper(parsed);
   const secrets = {} as Record<string, unknown>;
   const rest: Record<string, unknown> = { ...parsed };
   for (const key of SECRET_KEYS) {
     secrets[key] = parsed[key];
     delete rest[key];
   }
-  return { config: Object.freeze(rest) as Config, secrets: Object.freeze(secrets) as Secrets };
+  return { config: Object.freeze(rest) as Config, secrets: Object.freeze(secrets) as Secrets, warnings };
 }
 
 function loadOrExit() {
   try {
-    return loadConfig(process.env);
+    const loaded = loadConfig(process.env);
+    // only the worker signs keeper txs; keep the key out of this process's environment as well
+    if (loaded.config.ROLE !== 'worker') delete process.env.KEEPER_PRIVATE_KEY;
+    return loaded;
   } catch (error) {
     if (error instanceof ConfigError) {
       process.stderr.write(`${error.message}\n`);
@@ -296,3 +340,5 @@ function loadOrExit() {
 const loaded = loadOrExit();
 export const config: Config = loaded.config;
 export const secrets: Secrets = loaded.secrets;
+/** Settings that work but should be changed; the entrypoints log them at start. */
+export const configWarnings: readonly string[] = loaded.warnings;
