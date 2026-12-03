@@ -2548,7 +2548,7 @@
               [
                 "p",
                 { "dir": "auto", "className": "framer-text framer-styles-preset-19rt131" },
-                "The specification includes sealed-lane confidential GPUs such as H100, H200 and B200-class hardware, alongside an open lane for non-sensitive work on suitable consumer GPUs. The API design supports chat completions, embeddings and images. The node agent benchmarks each GPU and detects its available lane; the open lane is live on Elysium mainnet."
+                "The specification includes sealed-lane confidential GPUs such as H100, H200 and B200-class hardware, alongside an open lane for non-sensitive work on suitable consumer GPUs. The API design supports chat completions, streaming and embeddings. The node agent benchmarks each GPU and detects its available lane; the open lane is live on Elysium mainnet."
               ]
             ]
           ]
@@ -17872,7 +17872,7 @@
                                 "--framer-text-transform": "uppercase"
                               }
                             },
-                            "Spec preview"
+                            "Sample data"
                           ]
                         ]
                       ]
@@ -22457,7 +22457,7 @@
                       "--framer-text-color": "var(--sp-fg-token-36fd4801-1ed5-4456-94b3-71f198c2018f, rgba(243, 218, 205, 1))"
                     }
                   },
-                  "The dashboard design brings node state, compute lane, receipt epochs and claim routes into one view. Preview records illustrate the flow; they are not live network metrics."
+                  "The dashboard brings node state, compute lane, receipt epochs and claim routes into one view. The records shown here are sample data, not live network metrics."
                 ]
               ]
             ]
@@ -22705,7 +22705,7 @@
                               "--framer-text-transform": "uppercase"
                             }
                           },
-                          "Preview"
+                          "Live"
                         ]
                       ]
                     ]
@@ -25089,7 +25089,7 @@
                                 "--framer-text-transform": "uppercase"
                               }
                             },
-                            "Preview"
+                            "Live"
                           ]
                         ]
                       ]
@@ -28240,7 +28240,7 @@
                       "--framer-text-color": "var(--sp-fg-token-36fd4801-1ed5-4456-94b3-71f198c2018f, rgba(243, 218, 205, 1))"
                     }
                   },
-                  "The API design supports chat completions, embeddings and images, with a compute-lane header."
+                  "The API design supports chat completions, streaming and embeddings, with a compute-lane header."
                 ]
               ]
             ]

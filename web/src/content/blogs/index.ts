@@ -72,7 +72,7 @@ export const POSTS: Post[] = [
       },
       {
         t: 'p',
-        text: 'AI builders use the OpenAI-compatible gateway design for chat, embeddings and images. A request selects a compute lane. The scheduler chooses a suitable node using lane, VRAM fit, latency, stake and reputation. Sealed requests use the eligible confidential stack; open requests must be non-sensitive.',
+        text: 'AI builders use the OpenAI-compatible gateway design for chat and embeddings. A request selects a compute lane. The scheduler chooses a suitable node using lane, VRAM fit, latency and reputation. Sealed requests use the eligible confidential stack; open requests must be non-sensitive.',
       },
       {
         t: 'h4',
@@ -159,7 +159,7 @@ export const POSTS: Post[] = [
       },
       {
         t: 'p',
-        text: 'The verifier checks the signature, job-to-billing match and measured token counts. Metering applies the posted rate card to verified work and records the resulting USDC amount in the earnings ledger. SPDL is used for access and stake, rather than as the unit of earnings.',
+        text: 'The verifier checks the signature, job-to-billing match and measured token counts. Metering applies the posted rate card to verified work and records the resulting USDC amount in the earnings ledger. SPDL is not the unit of earnings, and SPDL staking is not deployed.',
       },
       {
         t: 'h4',
@@ -341,7 +341,7 @@ export const POSTS: Post[] = [
       },
       {
         t: 'p',
-        text: 'Consumer GPUs and non-confidential hardware serve non-sensitive open-lane work. Operators may see open-lane prompts. Public-model batch inference, embeddings, evaluations and image generation are examples of work that can fit that lane when the inputs are suitable.',
+        text: 'Consumer GPUs and non-confidential hardware serve non-sensitive open-lane work. Operators may see open-lane prompts. Public-model batch inference, embeddings and evaluations are examples of work that can fit that lane when the inputs are suitable.',
       },
       {
         t: 'h4',
@@ -420,7 +420,7 @@ export const POSTS: Post[] = [
       },
       {
         t: 'p',
-        text: 'Routing considers compute lane, VRAM fit, stake weight, latency and reputation. The sealed lane (in testing) is for private jobs on the attested stack. The open lane handles non-sensitive workloads such as public-model batch inference, embeddings, evaluations and image generation.',
+        text: 'Routing considers compute lane, VRAM fit, latency and reputation. The sealed lane (in testing) is for private jobs on the attested stack. The open lane handles non-sensitive workloads such as public-model batch inference, embeddings and evaluations.',
       },
       {
         t: 'h4',
@@ -473,14 +473,14 @@ export const POSTS: Post[] = [
     slug: 'node-identity-and-reputation',
     oldSlug: 'better-systems-reduce-delays-across-daily-operations',
     category: 'Claim flow',
-    bold: 'Bonded identity and receipt checks support node accountability.',
-    dim: 'How Node Identity, Stake and Reputation Fit the Compute Network',
+    bold: 'On-chain node identity and receipt checks support node accountability.',
+    dim: 'How Node Identity and Reputation Fit the Compute Network',
     cardImg: {
       src: '/assets/stock/concrete-empty-hall-web-v10.webp',
       alt: 'Empty concrete room and geometric sunlight',
       filter: 'ember',
     },
-    title: 'Bonded identity and receipt checks support node accountability.',
+    title: 'On-chain node identity and receipt checks support node accountability.',
     hero: {
       src: '/assets/stock/steel-beam-geometry-web-v10.webp',
       alt: 'Abstract intersecting steel beam geometry',
@@ -503,11 +503,11 @@ export const POSTS: Post[] = [
       },
       {
         t: 'h4',
-        text: 'Connect stake to the node role',
+        text: 'Staking is not deployed',
       },
       {
         t: 'p',
-        text: 'SPDL is an access and routing token in the specification, not the unit of provider earnings. The minimum stake scales with GPU class. The design uses stake and reputation alongside VRAM fit, latency and compute lane when choosing a suitable node for a job.',
+        text: 'SPDL staking is in the specification but not deployed, and SPDL is not the unit of provider earnings. Today the scheduler uses reputation alongside VRAM fit, latency and compute lane when choosing a suitable node for a job.',
       },
       {
         t: 'h4',
@@ -580,7 +580,7 @@ export const POSTS: Post[] = [
       },
       {
         t: 'p',
-        text: 'The gateway design uses OpenAI-compatible endpoints for chat completions, embeddings and images. Builders select a compute lane for the request instead of assuming all GPUs offer the same privacy. A completed job has a receipt that can be retrieved by its job ID.',
+        text: 'The gateway design uses OpenAI-compatible endpoints for chat completions, streaming and embeddings. Builders select a compute lane for the request instead of assuming all GPUs offer the same privacy. A completed job has a receipt that can be retrieved by its job ID.',
       },
       {
         t: 'img',

@@ -91,7 +91,7 @@ export const FLOWS: Flow[] = [
       },
       {
         t: 'p',
-        text: 'The provider installs the Docker node agent. It benchmarks GPU capability, creates a node key and registers through a wallet signature. The scheduler matches suitable jobs by lane, VRAM fit, latency, stake and reputation. Completed jobs produce signed receipts; verified work accrues in USDC and enters the next cumulative receipt epoch.',
+        text: 'The provider installs the Docker node agent. It benchmarks GPU capability, creates a node key and registers through a wallet signature. The scheduler matches suitable jobs by lane, VRAM fit, latency and reputation. Completed jobs produce signed receipts; verified work accrues in USDC and enters the next cumulative receipt epoch.',
       },
       {
         t: 'h4',
@@ -329,8 +329,8 @@ export const FLOWS: Flow[] = [
       src: '/assets/pixel/badge-node-operators.svg',
       alt: '',
     },
-    cardTitle: 'A Node Operator’s View of Bonded Identity and Verified Job Receipts',
-    title: 'A Node Operator’s View of Bonded Identity and Verified Job Receipts',
+    cardTitle: 'A Node Operator’s View of On-Chain Node Identity and Verified Job Receipts',
+    title: 'A Node Operator’s View of On-Chain Node Identity and Verified Job Receipts',
     hero: {
       src: '/assets/stock/weathered-spiral-web-v10.webp',
       alt: 'Stone Spiral Staircase from Above',
@@ -350,7 +350,7 @@ export const FLOWS: Flow[] = [
       },
       {
         t: 'p',
-        text: 'Illustrative flow: a node operator needs to connect completed AI work to the node that served it, the units billed and the earnings recorded. A hardware label alone does not establish that work occurred. The Spindle specification uses bonded node identity and signed receipts as the common references for this path.',
+        text: 'Illustrative flow: a node operator needs to connect completed AI work to the node that served it, the units billed and the earnings recorded. A hardware label alone does not establish that work occurred. The Spindle specification uses on-chain node identity and signed receipts as the common references for this path.',
       },
       {
         t: 'img',

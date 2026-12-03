@@ -84,7 +84,7 @@ export const roles = {
       id: 'gpu',
       label: 'GPU providers',
       title: 'Put your GPU to work, with a clear payout path.',
-      body: 'Install the node agent, benchmark the GPU, register the node with a wallet transaction and serve jobs suited to its compute lane. Staking is optional and gives routing priority.',
+      body: 'Install the node agent, benchmark the GPU, register the node with a wallet transaction and serve jobs suited to its compute lane.',
       bullets: [
         'Register the node on-chain before it can take work',
         'A compute lane matched to GPU capability',
@@ -100,7 +100,7 @@ export const roles = {
       title: 'Choose a compute lane for your AI request.',
       body: 'The compatible API routes work to the open lane today. The sealed lane is in testing and is not offered for production traffic yet.',
       bullets: [
-        'Chat, embeddings and image endpoints',
+        'Chat and embedding endpoints',
         'Pick the lane with a request header',
         'USDC balance or per-call x402 payment',
       ],
@@ -112,9 +112,9 @@ export const roles = {
       id: 'operators',
       label: 'Node operators',
       title: 'Operate a node with evidence behind the work.',
-      body: 'Inspect GPU capability, node identity, stake and reputation next to signed job receipts and receipt epochs.',
+      body: 'Inspect GPU capability, node identity and reputation next to signed job receipts and receipt epochs.',
       bullets: [
-        'Node registration and optional stake from your wallet',
+        'Node registration from your wallet',
         'Metering checked against the gateway record',
         'Attestation checks for eligible sealed-lane nodes (in testing)',
       ],
@@ -126,7 +126,7 @@ export const roles = {
       id: 'developers',
       label: 'Developers',
       title: 'Build around an OpenAI-compatible API.',
-      body: 'The gateway supports chat completions, embeddings and images, with job receipts retrievable by ID.',
+      body: 'The gateway supports chat completions, streaming and embeddings, with job receipts retrievable by ID.',
       bullets: [
         'Choose sealed or open in the request header',
         'Retrieve the signed receipt for a completed job',
@@ -211,7 +211,7 @@ export const evidence = {
 export const apiBlock = {
   eyebrow: 'MCP and API',
   title: 'Built for AI workloads with a familiar API',
-  body: 'The API supports chat completions, embeddings and images. Select the open lane today; the sealed lane is in testing. Illustration below uses no live requests.',
+  body: 'The API supports chat completions, streaming and embeddings. Select the open lane today; the sealed lane is in testing. Illustration below uses no live requests.',
   cta: { label: 'Use the API', to: '/developers' } satisfies Cta,
   ways: {
     eyebrow: 'One compatible API',
@@ -219,7 +219,7 @@ export const apiBlock = {
     items: [
       { title: 'Chat completions', body: 'Generate responses from suitable AI models.' },
       { title: 'Embeddings', body: 'Turn inputs into vectors for AI workloads.' },
-      { title: 'Image generation', body: 'Route image workloads to eligible GPUs.' },
+      { title: 'Streaming chat', body: 'Tokens stream back as the model writes them.' },
     ],
     note: 'Choose the open lane today; the sealed lane is in testing. Each completed job emits a signed receipt.',
   },
@@ -241,7 +241,7 @@ export const specNotes = {
     {
       tag: 'Nodes',
       title: 'Registered identity',
-      body: 'Registration, optional stake and reputation guide routing.',
+      body: 'Registration and reputation guide routing.',
     },
   ],
 };
@@ -255,7 +255,7 @@ export const faq = {
     },
     {
       q: 'Which GPUs and APIs are supported?',
-      a: 'Consumer and data-centre NVIDIA GPUs can serve open-lane jobs through the Docker node agent. The API is OpenAI-compatible for chat completions, embeddings and images.',
+      a: 'Consumer and data-centre NVIDIA GPUs can serve open-lane jobs through the Docker node agent. The API is OpenAI-compatible for chat completions, streaming and embeddings.',
     },
     {
       q: 'What does a receipt prove?',
@@ -275,7 +275,7 @@ export const faq = {
     },
     {
       q: 'How does node onboarding work?',
-      a: 'Install the node agent, benchmark the GPU, then register the node with a wallet transaction. Staking is optional: it places the node in a priority tier for routing and is not needed to serve.',
+      a: 'Install the node agent, benchmark the GPU, then register the node with a wallet transaction. Staking is not deployed; nodes serve without it.',
     },
   ] satisfies FAQItem[],
 };

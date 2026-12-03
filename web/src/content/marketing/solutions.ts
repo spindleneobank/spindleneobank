@@ -46,7 +46,7 @@ const PHOTOS: Record<string, Omit<Photo, 'name'>> = {
     stockW: 1600,
   },
   'node-components': {
-    alt: 'Precision electronic components for bonded node identity',
+    alt: 'Precision electronic components for on-chain node identity',
     width: 1480,
     height: 1600,
     mobileW: 600,
@@ -125,7 +125,7 @@ export const foundation: { eyebrow: string; title: string; cards: FoundationCard
         ['USDC', 'ELYS'],
       ],
       title: 'Matches the compute lane',
-      body: 'Route jobs by GPU capability, lane, VRAM fit, latency, stake and reputation.',
+      body: 'Route jobs by GPU capability, lane, VRAM fit, latency and reputation.',
     },
     {
       kind: 'receipt',
@@ -186,7 +186,7 @@ export const roles: Role[] = [
     title: 'Choose a compute lane for your AI request.',
     lead: 'The compatible API routes non-sensitive work to the open lane; the sealed lane is in testing.',
     bullets: [
-      'Chat, embeddings and image endpoints in the API design',
+      'Chat and embedding endpoints in the API design',
       'Sealed-lane requests use eligible attested GPUs',
       'USDC balance or per-call x402 payment design',
     ],
@@ -200,7 +200,7 @@ export const roles: Role[] = [
     id: 'node-operators',
     eyebrow: 'Node operators',
     title: 'Operate a node with evidence behind the work.',
-    lead: 'Inspect GPU capability, node identity, stake and reputation alongside signed job receipts and receipt epochs.',
+    lead: 'Inspect GPU capability, node identity and reputation alongside signed job receipts and receipt epochs.',
     bullets: [
       'Node registration with a wallet signature', // exception (approved)
       'Metering checked against the gateway record',
@@ -216,7 +216,7 @@ export const roles: Role[] = [
     id: 'developers',
     eyebrow: 'Developers',
     title: 'Build around an OpenAI-compatible API.',
-    lead: 'The gateway design supports chat completions, embeddings and images, with job receipts retrievable by ID.',
+    lead: 'The gateway design supports chat completions, streaming and embeddings, with job receipts retrievable by ID.',
     bullets: [
       'Choose the open lane in the request header', // exception: old "Choose sealed or open in the request header"
       'Retrieve the signed receipt for a completed job',

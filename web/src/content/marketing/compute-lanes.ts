@@ -11,7 +11,7 @@ export const lanesMeta: PageMeta = {
 export const lanesHero = {
   eyebrow: 'Compute lanes',
   title: 'Two lanes. One network.',
-  lead: 'Match each workload to the right hardware. The open lane serves public-model jobs, embeddings, evaluations and image generation. The sealed lane, for sensitive prompts, is in testing.',
+  lead: 'Match each workload to the right hardware. The open lane serves public-model jobs, embeddings and evaluations. The sealed lane, for sensitive prompts, is in testing.',
   ctas: [CTA_API, CTA_DASHBOARD] as Cta[],
 };
 
@@ -47,7 +47,7 @@ export const openLane = {
   details: [
     'RTX 3090 / 4090 / 5090 class',
     'Public-model batch inference',
-    'Embeddings, evaluations and images',
+    'Embeddings and evaluations',
     'Non-sensitive workloads only',
     'Workload-aware scheduler',
   ],
@@ -66,7 +66,7 @@ export const sharedProof = {
     'Hourly cumulative Merkle roots',
     'Registered node identity',
     'Reputation-guided routing',
-    'Optional stake for routing priority',
+    'Owner-wallet binding for each node key',
   ],
   footer: 'One verified work ledger. Evidence before accounting.',
 };

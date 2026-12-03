@@ -26,29 +26,29 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     dataFlow:
       'A node registers a key hash, GPU class, confidential-compute capability and attestation reference. The owner is a wallet address. Linking an ERC-8004 identity is optional and is off on Elysium for now.',
     boundary:
-      'Stake and reputation support routing and accountability. Registration is not a guarantee of work, utilization or earnings.',
+      'Reputation supports routing and accountability; staking is not deployed. Registration is not a guarantee of work, utilization or earnings.',
     fits: 'The Docker node agent benchmarks hardware and builds the registration request for the owner’s wallet.',
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
     category: 'Registry',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
   },
   {
     slug: 'api-gateway',
     icon: 'gateway',
     title: 'API gateway',
-    lead: 'An OpenAI-compatible gateway accepts chat, embedding and image requests.',
-    indexLead: 'An OpenAI-compatible gateway accepts chat, embedding and image requests.',
+    lead: 'An OpenAI-compatible gateway accepts chat and embedding requests.',
+    indexLead: 'An OpenAI-compatible gateway accepts chat and embedding requests.',
     dataFlow:
-      'The API design supports chat completions, embeddings and images. Builders select the compute lane and use a USDC API balance or per-call x402 payment design.',
+      'The API design supports chat completions, streaming and embeddings. Builders select the compute lane and use a USDC API balance or per-call x402 payment design.',
     boundary:
       'Sealed requests use the eligible confidential stack. Open-lane prompts are not private from the operator.',
     fits: 'Select the compute lane with the X-Spindle-Lane header. The gateway then routes the request to scheduling.',
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
     category: 'API gateway',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
   },
   {
@@ -65,7 +65,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
     category: 'Work ledger',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
   },
   {
@@ -75,14 +75,14 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     lead: 'The scheduler matches accepted AI jobs to suitable nodes in the intended compute lane.',
     indexLead: 'The scheduler matches accepted AI jobs to suitable nodes in the intended compute lane.',
     dataFlow:
-      'Routing uses compute lane, VRAM fit, stake weight, latency and reputation. The same scheduler design connects buyer demand to open-lane GPU supply; sealed-lane supply is in testing.',
+      'Routing uses compute lane, VRAM fit, latency and reputation. The same scheduler design connects buyer demand to open-lane GPU supply; sealed-lane supply is in testing.',
     boundary:
       'Open-lane jobs must be non-sensitive. Sealed-lane work requires the eligible confidential-compute stack and attestation.',
     fits: 'A request arrives through the gateway. The scheduler checks its lane and requirements before assigning a suitable node.',
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
     category: 'Job routing',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
   },
   {
@@ -99,7 +99,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
     category: 'Node hardware',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
   },
   {
@@ -116,7 +116,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
     category: 'Registry',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
   },
   {
@@ -151,7 +151,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
     category: 'Epoch records',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
   },
   {
@@ -185,7 +185,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
     category: 'Developer tools',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
   },
   {
@@ -197,12 +197,12 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     dataFlow:
       'The card step spends claimed USDC on-chain before issuance. An idempotent claim ID ties the provider request to delivery, and the design returns USDC entitlement after issuance failure.',
     boundary:
-      'Card regions, limits and any verification requirements belong to the third-party program. Availability is not implied by this page.',
+      'Card regions, limits and any verification requirements belong to the third-party program, which can limit or pause availability.',
     fits: 'The owner chooses a card route, signs the request and follows the intended in-app delivery status.',
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
     category: 'Card routing',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
   },
   {
@@ -219,7 +219,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
     category: 'Epoch records',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
   },
 ];
