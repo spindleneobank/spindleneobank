@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { auditLog } from '../../db/schema';
 import { AppError } from '../../lib/errors';
 import type { Env } from '../../lib/http';
+import { logger } from '../../lib/logger';
 import { rateLimit } from '../../lib/ratelimit';
 import { requireAdmin, requireFreshAuth, requireSession } from '../auth/middleware';
 import { chainDeps } from '../relay/orders';
@@ -137,7 +138,9 @@ export function stockRoutes(auth: StockAuth) {
       // disabled first pin too, since re-enabling keeps the pin.
       if (!poolFee && existing?.poolFee == null) {
         const pools = await poolsFor(address.toLowerCase() as Address).catch((err: unknown) => {
-          throw new AppError('UPSTREAM_UNAVAILABLE', `chain read failed: ${String(err)}`);
+          // viem errors can carry the RPC URL (and its key): log them, never return them
+          logger.warn({ err: String(err), token: address }, 'stocks: pool lookup failed');
+          throw new AppError('UPSTREAM_UNAVAILABLE', 'stocks chain read failed');
         });
         if (pools.length > 1) {
           throw new AppError('VALIDATION', 'this token has several pools: name poolFee', 400, {
