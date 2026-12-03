@@ -41,6 +41,15 @@ jobs:
       - run: bun run lint
       - run: bun test ./src ./dev
       - run: cd node && bun test
+      # cosigner/ is a standalone package (own lockfile, deployed as a Cloudflare Worker); root lint covers it
+      - run: bun install --frozen-lockfile --ignore-scripts
+        working-directory: cosigner
+      - run: bun run typecheck
+        working-directory: cosigner
+      - run: bun test test
+        working-directory: cosigner
+      - run: bun run build:check
+        working-directory: cosigner
 
   contracts:
     runs-on: ubuntu-24.04
@@ -73,7 +82,7 @@ jobs:
       - name: Slither
         run: slither contracts --foundry-out-directory out --filter-paths 'lib/|test/|script/|src/dev/|src/mocks/' --exclude-informational --exclude-low --fail-medium
       - name: Semgrep
-        run: semgrep scan --error --metrics=off --config p/default --config p/secrets --config p/typescript src node/src
+        run: semgrep scan --error --metrics=off --config p/default --config p/secrets --config p/typescript src node/src cosigner/src
       - name: Gitleaks
         run: |
           curl -sSfL -o gitleaks.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz

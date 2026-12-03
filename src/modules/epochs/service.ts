@@ -1,13 +1,14 @@
 import { existsSync } from 'node:fs';
 import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { desc, eq, lt } from 'drizzle-orm';
+import { and, desc, eq, lt } from 'drizzle-orm';
 import { config } from '../../config';
 import { epochs, kv } from '../../db/schema';
 import { AppError } from '../../lib/errors';
 import type { EpochStatus } from '../../shared/enums';
 import { dbRef } from '../auth/constants';
 import { CLAIM_DELAY_MS } from '../metering/service';
+import { onCurrentClaims } from './claims-scope';
 import { ALERT_KEY } from './poster';
 
 export { CLAIM_DELAY_MS };
@@ -48,11 +49,12 @@ export function epochEnd(epoch: bigint): Date {
 
 export type EpochRow = typeof epochs.$inferSelect;
 
+/** Newest epoch posted to the current SpindleClaims. */
 export async function latestPostedEpoch(): Promise<EpochRow | undefined> {
   const [row] = await dbRef.db
     .select()
     .from(epochs)
-    .where(eq(epochs.status, 'posted'))
+    .where(and(eq(epochs.status, 'posted'), onCurrentClaims()))
     .orderBy(desc(epochs.epoch))
     .limit(1);
   return row;
@@ -85,7 +87,6 @@ export async function epochTreePath(epoch: bigint): Promise<string> {
   return p;
 }
 
-/** Epochs newest first. Cursor is the last epoch number of the previous page. */
 /** Maps the poster's precheck reason to the public "waiting for" code. */
 export function waitingFor(reason: string | undefined): 'settlement' | 'keeper_gas' | 'epoch_cap' | 'other' {
   if (reason?.startsWith('insolvent')) return 'settlement';
@@ -94,11 +95,15 @@ export function waitingFor(reason: string | undefined): 'settlement' | 'keeper_g
   return 'other';
 }
 
+/**
+ * Epochs of the current SpindleClaims, newest first (roots posted on an earlier Claims are left out). Cursor is the
+ * last epoch number of the previous page.
+ */
 export async function listEpochs(q: { cursor?: string; limit: number }) {
   const rows = await dbRef.db
     .select()
     .from(epochs)
-    .where(q.cursor ? lt(epochs.epoch, BigInt(q.cursor)) : undefined)
+    .where(and(q.cursor ? lt(epochs.epoch, BigInt(q.cursor)) : undefined, onCurrentClaims()))
     .orderBy(desc(epochs.epoch))
     .limit(q.limit + 1);
   const page = rows.slice(0, q.limit);

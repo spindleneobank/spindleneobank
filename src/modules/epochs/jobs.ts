@@ -5,6 +5,7 @@ import type { JobModule } from '../../lib/modules';
 import { getRedis } from '../../lib/redis';
 import { dbRef } from '../auth/constants';
 import { buildEpoch, nextEpochNumber } from './builder';
+import { backfillClaimsAddress } from './claims-scope';
 import {
   buildHeadroom,
   checkClaimsParams,
@@ -74,6 +75,9 @@ export async function runEpochOnce(now = new Date(), posterDeps?: PosterDeps): P
           .onConflictDoUpdate({ target: kv.key, set: { value, updatedAt: new Date() } });
       }
     }
+    await backfillClaimsAddress(deps).catch((err) =>
+      logger.warn({ err: String(err) }, 'could not backfill the claims address of posted epochs'),
+    );
     await checkLatestRoot(deps).catch((err) =>
       logger.warn({ err: String(err) }, 'could not compare the latest root with the chain'),
     );

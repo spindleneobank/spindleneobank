@@ -85,6 +85,11 @@ const envSchema = z.object({
   REGISTRY_ADDRESS: address,
   STAKING_ADDRESS: address,
   CLAIMS_ADDRESS: address,
+  /**
+   * Independent root cosigner (`cosigner/`). Set: roots are posted with the 4-argument postRoot and only once the
+   * cosigner's EIP-712 RootApproval is stored. Empty: legacy 3-argument postRoot (SpindleClaims without a cosigner).
+   */
+  COSIGNER_ADDRESS: address,
   VAULT_ADDRESS: address,
   /** ERC-8004 identity registry. Empty: identity linking is off (the registry is not deployed on every chain). */
   ERC8004_IDENTITY_ADDRESS: address,

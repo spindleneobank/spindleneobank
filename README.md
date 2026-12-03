@@ -94,6 +94,7 @@ It exits non-zero on any difference.
 | Database     | PostgreSQL (TimescaleDB) with Drizzle, Redis              | `src/db/`, `drizzle/` |
 | Contracts    | Solidity, Foundry, OpenZeppelin, Permit2                  | `contracts/`          |
 | Node agent   | Bun, Docker, Ollama or vLLM                               | `node/`               |
+| Cosigner     | Cloudflare Worker (viem) approving each epoch root        | `cosigner/`           |
 | Web app      | React, TanStack Router, Vite, wagmi                       | `web/`                |
 | API examples | curl, OpenAI SDKs, x402 clients, receipt verification     | `examples/`           |
 
@@ -108,6 +109,7 @@ src/modules/<name>/     routes.ts, jobs.ts and tests, registered in src/lib/modu
 src/shared/             types and schemas shared with node/ and web/
 contracts/              Foundry project (dependencies vendored in lib/)
 node/                   node agent and installer
+cosigner/               independent epoch-root cosigner (own package, Cloudflare Worker)
 web/                    marketing site and dashboard
 dev/                    mocks and seed scripts
 ```
@@ -121,6 +123,7 @@ bun install --frozen-lockfile --ignore-scripts
 bun run typecheck && bun run lint
 bun run test:host                                    # backend unit tests, against the dev stack's Postgres and Redis
 (cd node && bun test)
+(cd cosigner && bun install --frozen-lockfile --ignore-scripts && bun test test)
 (cd web && bun run test)
 (cd contracts && forge build && forge test --no-match-path 'test/fork/*')
 ELYSIUM_RPC_URL=https://rpc.elysium.kinetiq.xyz bun run contracts:fork     # contract fork tests

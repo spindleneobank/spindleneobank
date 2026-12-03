@@ -399,8 +399,15 @@ export const epochs = pgTable(
     status: text('status').notNull(),
     builtAt: ts('built_at').notNull().defaultNow(),
     postedAt: ts('posted_at'),
+    /** EIP-712 RootApproval signature from the independent cosigner (null = not cosigned yet). */
+    cosignature: text('cosignature'),
+    /** SpindleClaims the root was posted to (lowercase); null until posting, or for rows posted before it existed. */
+    claimsAddress: text('claims_address'),
   },
-  (t) => [check('epochs_status_chk', inList(t.status, EpochStatus))],
+  (t) => [
+    check('epochs_status_chk', inList(t.status, EpochStatus)),
+    check('epochs_claims_address_chk', isAddressOrNull(t.claimsAddress)),
+  ],
 );
 
 export const epochBalances = pgTable(

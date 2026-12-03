@@ -1,0 +1,23 @@
+# Spindle root cosigner: checks each pending epoch root from public data and signs it (see README.md).
+# Secret (never in this file): wrangler secret put COSIGNER_PRIVATE_KEY
+name = "spindle-cosigner"
+main = "src/worker.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+# Cron only: no public URL.
+workers_dev = false
+
+[triggers]
+crons = ["*/2 * * * *"]
+
+[vars]
+# Spindle API base URL (no trailing slash).
+API_URL = "https://api.spindleneobank.com"
+# A JSON-RPC endpoint of the chain, ideally NOT the one the Spindle backend uses.
+RPC_URL = "https://rpc.elysium.kinetiq.xyz"
+# SpindleClaims (lowercase or checksummed) and its chain id. Set to the cosigner-enabled Claims once deployed;
+# the zero address makes every run fail safely (nothing is signed).
+CLAIMS_ADDRESS = "0x0000000000000000000000000000000000000000"
+CHAIN_ID = "99901"
+# Optional: Slack/Discord-style webhook for refusals.
+ALERT_WEBHOOK_URL = ""
