@@ -157,3 +157,57 @@ test('identity linking off: a zero or missing identity registry matches a regist
   // a registry wired to some identity contract while the manifest says off is still caught
   expect((await verifyDeployment(off, artifacts, honest()))[0]).toContain('registry.identityRegistry');
 });
+
+/** honest(), but the role holders get their own code and Safe getters. */
+const withRoles = (
+  roles: Record<string, { code: string; threshold?: bigint; owners?: string[] }>,
+  over: Partial<Record<string, unknown>> = {},
+): Chain => {
+  const chain = honest(over);
+  return {
+    ...chain,
+    code: async (a) => roles[a]?.code ?? chain.code(a),
+    read: async (a, signature, args) => {
+      const role = roles[a];
+      if (!role) return chain.read(a, signature, args);
+      if (signature.includes('getThreshold') && role.threshold !== undefined) return role.threshold;
+      if (signature.includes('getOwners') && role.owners) return role.owners;
+      throw new Error('execution reverted');
+    },
+  };
+};
+const guardian = manifest.args.guardian as string;
+const slasher = manifest.args.slasher as string;
+const keeper = manifest.args.keeper as string;
+
+test('a guardian with no code (an EOA or an EIP-7702 account) is a problem', async () => {
+  const eoa = await verifyDeployment(manifest, artifacts, withRoles({ [guardian]: { code: '0x' } }));
+  expect(eoa).toEqual([`claims.guardian ${guardian} has no contract code: a single key (EOA), not a Safe`]);
+  const delegated = withRoles({ [guardian]: { code: `0xef0100${'ab'.repeat(20)}` } });
+  expect(await verifyDeployment(manifest, artifacts, delegated)).toHaveLength(1);
+});
+
+test('the slasher is checked only when staking is deployed', async () => {
+  const chain = withRoles({ [slasher]: { code: '0x' } });
+  expect((await verifyDeployment(manifest, artifacts, chain))[0]).toContain('staking.slasher');
+  const zero = addr(0);
+  const noStaking = { ...manifest, addresses: { ...manifest.addresses, staking: zero, spdl: zero } };
+  expect(await verifyDeployment(noStaking, artifacts, chain)).toEqual([]);
+});
+
+test('a guardian that is the keeper, a 1-of-n Safe or a Safe the keeper signs for is a problem', async () => {
+  const same = { ...manifest, args: { ...manifest.args, guardian: keeper } };
+  const p = await verifyDeployment(same, artifacts, honest({ [`${addr(7)}.guardian`]: keeper }));
+  expect(p).toEqual([`claims.guardian ${keeper} is the keeper: one hot key would both post and veto`]);
+  const code = '0x6001cccc6002';
+  const oneKey = withRoles({ [guardian]: { code, threshold: 1n, owners: [addr(50), addr(51)] } });
+  expect(await verifyDeployment(manifest, artifacts, oneKey)).toEqual([
+    `claims.guardian ${guardian} is a Safe with threshold 1: a single key`,
+  ]);
+  const keeperSigns = withRoles({ [guardian]: { code, threshold: 2n, owners: [addr(50), keeper] } });
+  expect(await verifyDeployment(manifest, artifacts, keeperSigns)).toEqual([
+    `claims.guardian ${guardian} is a Safe the keeper signs for`,
+  ]);
+  const good = withRoles({ [guardian]: { code, threshold: 2n, owners: [addr(50), addr(51), addr(52)] } });
+  expect(await verifyDeployment(manifest, artifacts, good)).toEqual([]);
+});
