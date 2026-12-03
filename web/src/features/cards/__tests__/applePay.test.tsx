@@ -81,11 +81,11 @@ describe('ApplePayBody', () => {
   });
 
   it('stays paused with a retry button when the wallet signature is refused', async () => {
-    reauth.mockRejectedValueOnce(new Error('User rejected the request.'));
+    reauth.mockRejectedValueOnce(Object.assign(new Error('User rejected the request.'), { code: 4001 }));
     const fetchCode = vi.fn().mockRejectedValue(stale());
     render(<ApplePayBody cardId="c1" onClose={() => {}} fetchCode={fetchCode} />);
     await flush();
-    expect(screen.getByRole('alert')).toHaveTextContent('User rejected');
+    expect(screen.getByRole('alert')).toHaveTextContent('You declined in your wallet');
     expect(screen.getByRole('button', { name: 'Confirm with wallet' })).toBeInTheDocument();
     await tick(4000 * 2);
     expect(fetchCode).toHaveBeenCalledTimes(1);

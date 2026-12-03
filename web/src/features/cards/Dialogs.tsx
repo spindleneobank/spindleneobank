@@ -6,6 +6,7 @@ import { CTA } from '../../components/CTA';
 import { Dialog } from '../../components/Dialog';
 import { formatCents } from '../../components/Money';
 import { StatusPill } from '../../components/StatusPill';
+import { isUserRejection } from '../../components/TxButton';
 import { useNow } from '../shell/ui';
 import { EMAIL_RE, friendlyError, parseDollars, validateTopup } from './logic';
 import { pollApplePay, revealCard, useCardPricing, useCreateCard, useTopup } from './queries';
@@ -449,7 +450,11 @@ export function ApplePayBody({
       })
       .catch((e) => {
         if (!mounted.current) return;
-        setError(friendlyError(e));
+        setError(
+          isUserRejection(e)
+            ? 'You declined in your wallet. Confirm again when you are ready.'
+            : friendlyError(e),
+        );
         setPhase('paused');
       })
       .finally(() => {
