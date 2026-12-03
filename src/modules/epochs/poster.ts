@@ -1,6 +1,6 @@
 import { erc20Abi, spindleClaimsAbi } from '@spindle/shared/abi';
 import { and, desc, eq, gt, inArray, ne } from 'drizzle-orm';
-import { type Address, encodeFunctionData, type Hex } from 'viem';
+import type { Address, Hex } from 'viem';
 import { config } from '../../config';
 import { auditLog, epochs, kv } from '../../db/schema';
 import { sendAlert } from '../../lib/alerts';
@@ -9,6 +9,7 @@ import { type KeeperTxInput, type KeeperTxResult, keeperAccount, sendKeeperTx } 
 import { logger } from '../../lib/logger';
 import { publicClient } from '../../lib/viem';
 import { dbRef } from '../auth/constants';
+import { cosignSettings, postRootCall, postRootCosignedAbi } from './cosign';
 import type { EpochRow } from './service';
 
 export type OnchainRoot = { root: Hex; totalEarned: bigint; postedAt: bigint };
@@ -25,6 +26,8 @@ export interface PosterChain {
   keeperNative(): Promise<bigint>;
   /** null = not found (yet) */
   receiptStatus(hash: Hex): Promise<'success' | 'reverted' | null>;
+  /** SpindleClaims.cosigner(); only read when a cosigner is configured. */
+  cosigner?(): Promise<Address>;
 }
 
 export interface PosterDeps {
@@ -33,6 +36,10 @@ export interface PosterDeps {
   claims: Address;
   criticalNativeWei: bigint;
   now(): Date;
+  /** Independent root cosigner; undefined = legacy 3-argument postRoot. */
+  cosigner?: Address;
+  /** EIP-712 chain id of the cosignature (defaults to CHAIN_ID). */
+  chainId?: number;
 }
 
 export const postingKey = (epoch: bigint) => `epoch:posting:${epoch}`;
@@ -55,6 +62,8 @@ export function defaultPosterDeps(): PosterDeps {
     criticalNativeWei: BigInt(config.KEEPER_CRITICAL_NATIVE_WEI),
     now: () => new Date(),
     send: sendKeeperTx,
+    cosigner: cosignSettings.address,
+    chainId: cosignSettings.chainId,
     chain: {
       maxPostedEpoch: () => read<bigint>('maxPostedEpoch'),
       lastEpoch: () => read<bigint>('lastEpoch'),
@@ -79,6 +88,8 @@ export function defaultPosterDeps(): PosterDeps {
           return null;
         }
       },
+      cosigner: () =>
+        publicClient.readContract({ address: claims, abi: postRootCosignedAbi, functionName: 'cosigner' }),
     },
   };
 }
@@ -282,6 +293,7 @@ export async function reconcilePosting(row: EpochRow, deps: PosterDeps): Promise
       await setStatus(row.epoch, ['posting', 'built', 'failed'], {
         status: 'posted',
         postedAt: new Date(Number(onchain.postedAt) * 1000),
+        claimsAddress: deps.claims.toLowerCase(),
       });
       return { kind: 'posted', epoch: row.epoch, txHash: (row.txHash ?? '0x') as Hex };
     }
@@ -359,13 +371,16 @@ export async function postEpoch(epoch: bigint, deps: PosterDeps = defaultPosterD
   if (pre.native < deps.criticalNativeWei)
     return fail(epoch, 'keeper gas below critical', { ...info, keeperNative: pre.native.toString() });
 
-  await setStatus(epoch, ['built', 'failed'], { status: 'posting' });
-  await markPostingSince(epoch, deps.now());
-  const data = encodeFunctionData({
-    abi: spindleClaimsAbi,
-    functionName: 'postRoot',
-    args: [epoch, row.root as Hex, total],
+  const call = await postRootCall(row, deps);
+  if (call.kind === 'wait') return { kind: 'noop', reason: call.reason };
+  if (call.kind === 'fail') return fail(epoch, call.reason, { ...info, ...call.extra });
+  const data = call.data;
+
+  await setStatus(epoch, ['built', 'failed'], {
+    status: 'posting',
+    claimsAddress: deps.claims.toLowerCase(),
   });
+  await markPostingSince(epoch, deps.now());
   let res: KeeperTxResult;
   try {
     res = await deps.send({ to: deps.claims, data, label: `postRoot:${epoch}` });

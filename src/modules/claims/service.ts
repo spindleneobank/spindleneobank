@@ -8,6 +8,7 @@ import { AppError } from '../../lib/errors';
 import { publicClient } from '../../lib/viem';
 import { proofFor, treeFromJson } from '../../shared/merkle';
 import { dbRef } from '../auth/constants';
+import { onCurrentClaims } from '../epochs/claims-scope';
 import { CLAIM_DELAY_MS, epochSettings, treePathOf } from '../epochs/service';
 
 export interface ProofDeps {
@@ -29,12 +30,18 @@ export const defaultProofDeps: ProofDeps = {
     }) as Promise<bigint>,
 };
 
-/** Newest posted, non-vetoed epoch whose claim delay has elapsed. */
+/** Newest posted, non-vetoed epoch of the current SpindleClaims whose claim delay has elapsed. */
 export async function latestClaimableEpoch(now: Date) {
   const [row] = await dbRef.db
     .select()
     .from(epochs)
-    .where(and(eq(epochs.status, 'posted'), lte(epochs.postedAt, new Date(now.getTime() - CLAIM_DELAY_MS))))
+    .where(
+      and(
+        eq(epochs.status, 'posted'),
+        lte(epochs.postedAt, new Date(now.getTime() - CLAIM_DELAY_MS)),
+        onCurrentClaims(),
+      ),
+    )
     .orderBy(desc(epochs.epoch))
     .limit(1);
   return row;
