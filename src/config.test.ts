@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { APP_CHAIN_ID, KNOWN } from '@spindle/shared/chain';
+import { generatePrivateKey, privateKeyToAddress } from 'viem/accounts';
 import { ConfigError, loadConfig } from './config';
 
 test('defaults load', () => {
@@ -64,9 +65,9 @@ test('BUILD_COMMIT and BUILD_TREE accept full git ids only, anything else is nul
 });
 
 describe('keeper key stays in the worker (audit L-2)', () => {
-  // anvil account 1: a public dev key
-  const key = '0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d';
-  const addr = '0x70997970c51812dc3a010c7d01b50e0d17dc79c8';
+  // a throwaway key per run, so no key literal sits in the repository
+  const key = generatePrivateKey();
+  const addr = privateKeyToAddress(key).toLowerCase();
 
   test('the worker keeps the key and derives the address', () => {
     const { config, secrets, warnings } = loadConfig({ ROLE: 'worker', KEEPER_PRIVATE_KEY: key });
