@@ -42,6 +42,16 @@ export type VerifyOutcome =
 
 const NONCE = /^[0-9a-fA-F]{64}$/;
 
+/**
+ * The GPU class the NVIDIA evidence proves. NRAS verifies the evidence for the architecture it is sent as, so an
+ * overall pass confirms the arch: Hopper (H100 / H200) is class 3, Blackwell (B200 / B300) class 4.
+ */
+export function attestedGpuClass(arch: string): number {
+  if (arch === 'BLACKWELL') return 4;
+  if (arch === 'HOPPER') return 3;
+  return 0;
+}
+
 /** Checks the TDX measurements against the allowlist. Fail-closed on empty lists. */
 export function checkAllowlist(m: TdxMeasurements, composeHash: string | undefined): void {
   const a = loadAllowlist();
@@ -90,9 +100,8 @@ export async function verifyAttestation(bundle: AttestationBundle, nodeKey: stri
     const composeHash = named.get('compose-hash');
     checkAllowlist(tdx, composeHash);
 
-    // 4. GPU
-    const gpu = await verifyNvidia(bundle.nvidiaEvidence);
-    void gpu;
+    // 4. GPU: the attested arch, not the node's own hardware report, is what proves its class
+    const { arch: gpuArch } = await verifyNvidia(bundle.nvidiaEvidence);
 
     return {
       ok: true,
@@ -110,7 +119,7 @@ export async function verifyAttestation(bundle: AttestationBundle, nodeKey: stri
         rtmr1: tdx.rtmr1,
         rtmr2: tdx.rtmr2,
         nonce,
-        gpuArch: (bundle.nvidiaEvidence as { arch: string }).arch,
+        gpuArch,
       },
     };
   } catch (e) {
@@ -137,6 +146,17 @@ export async function recordAttestation(
 ): Promise<VerifyOutcome> {
   const db = dbRef.db;
   let out = await verifyAttestation(bundle, nodeKey);
+  if (out.ok) {
+    // the sealed lane bills at the node's class, which it reports itself: the attested GPU must back it (L-7)
+    const [node] = await db.select({ gpuClass: nodes.gpuClass }).from(nodes).where(eq(nodes.id, nodeId));
+    const attested = attestedGpuClass(out.evidence.gpuArch);
+    if (!node || node.gpuClass > attested)
+      out = {
+        ok: false,
+        reason: 'GPU_CLASS_MISMATCH',
+        detail: `class ${node?.gpuClass} claimed, ${out.evidence.gpuArch} attests class ${attested}`,
+      };
+  }
   if (out.ok) {
     // replay protection: a quote that was already accepted cannot refresh freshness again
     const [dup] = await db

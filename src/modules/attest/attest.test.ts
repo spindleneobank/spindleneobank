@@ -190,6 +190,46 @@ describe('recordAttestation + freshness', () => {
   });
 });
 
+describe('L-7: the attested GPU backs the claimed class', () => {
+  test('a class 4 claim attested as Hopper is refused and gets no sealed jobs', async () => {
+    await t.db.update(nodes).set({ gpuClass: 4, gpuModel: 'B200' }).where(eq(nodes.id, nodeId));
+    const { bundle } = await env.makeBundle(nodeKey, { arch: 'HOPPER' });
+    expect(await recordAttestation(nodeId, nodeKey, bundle)).toMatchObject({
+      ok: false,
+      reason: 'GPU_CLASS_MISMATCH',
+    });
+    expect(await latestAttestation(nodeId)).toBeNull();
+    const [n] = await t.db.select().from(nodes).where(eq(nodes.id, nodeId));
+    expect(n?.lastAttestAt).toBeNull();
+  });
+  test('Blackwell backs class 4, and a lower claim than attested is fine', async () => {
+    await t.db.update(nodes).set({ gpuClass: 4 }).where(eq(nodes.id, nodeId));
+    expect(
+      (
+        await recordAttestation(
+          nodeId,
+          nodeKey,
+          (
+            await env.makeBundle(nodeKey, { arch: 'BLACKWELL' })
+          ).bundle,
+        )
+      ).ok,
+    ).toBe(true);
+    await t.db.update(nodes).set({ gpuClass: 3 }).where(eq(nodes.id, nodeId));
+    expect(
+      (
+        await recordAttestation(
+          nodeId,
+          nodeKey,
+          (
+            await env.makeBundle(nodeKey, { arch: 'BLACKWELL' })
+          ).bundle,
+        )
+      ).ok,
+    ).toBe(true);
+  });
+});
+
 describe('transient outages and uniqueness', () => {
   test('a PCS/NRAS outage keeps the node eligible; a real failure evicts it', async () => {
     await recordAttestation(nodeId, nodeKey, (await env.makeBundle(nodeKey)).bundle);
