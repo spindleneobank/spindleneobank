@@ -31,6 +31,11 @@ const DEFINITE_REJECT =
   /insufficient funds|intrinsic gas too low|exceeds block gas limit|invalid sender|invalid chain id/i;
 const RECEIPT_TIMEOUT_MS = 120_000;
 
+/**
+ * `gas`: a fixed gas limit (x402 settle sizes its own, audit M-3b). Without it the limit is `eth_estimateGas x 1.2`.
+ * Either way the tx is simulated first with the real gas price set: on Elysium (Nitro) a call without fee fields
+ * runs with `block.basefee == 0`, which a contract can tell apart from the mined tx.
+ */
 export type KeeperTxInput = { to: Address; data?: Hex; value?: bigint; gas?: bigint; label: string };
 export type KeeperTxResult =
   | { hash: Hex; status: 'success' | 'reverted'; gasUsed: bigint; effectiveGasPrice: bigint }
@@ -80,7 +85,7 @@ export type KeeperDeps = {
   /** Read client (nonce, gas, receipts). */
   client: Pick<
     PublicClient,
-    'getTransactionCount' | 'estimateGas' | 'getGasPrice' | 'waitForTransactionReceipt'
+    'getTransactionCount' | 'estimateGas' | 'call' | 'getGasPrice' | 'waitForTransactionReceipt'
   >;
   wallet: (account: Account) => Pick<WalletClient, 'sendRawTransaction'> & {
     signTransaction: (args: never) => Promise<Hex>;
@@ -120,17 +125,16 @@ export function createKeeper(deps: KeeperDeps) {
         if (latest > last) await redis.del(KEEPER_LAST_NONCE_KEY);
         else nonce = Math.max(pending, last + 1);
       }
-      const gas =
-        input.gas ??
-        ((await deps.client.estimateGas({
-          account: from,
-          to: input.to,
-          data: input.data,
-          value: input.value,
-        })) *
-          12n) /
-          10n;
       const price = (gasPrice * 11n) / 10n;
+      // Simulate with the price we pay (basefee != 0, like the mined tx). A revert throws here: nothing is signed.
+      const call = { account: from, to: input.to, data: input.data, value: input.value, gasPrice: price };
+      let gas: bigint;
+      if (input.gas !== undefined) {
+        gas = input.gas;
+        await deps.client.call({ ...call, gas });
+      } else {
+        gas = ((await deps.client.estimateGas(call)) * 12n) / 10n;
+      }
       const wallet = deps.wallet(acct);
       const serialized = await wallet.signTransaction({
         account: acct,
