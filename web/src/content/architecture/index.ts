@@ -24,7 +24,7 @@ export const COMPONENTS: Component[] = [
     title: 'Node registry',
     lead: 'The node registry links node keys, GPU class and owner wallet on Elysium.',
     category: 'Registry',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
     dataFlow:
       'A node registers a key hash, GPU class, confidential-compute capability and attestation reference from its owner wallet. Linking an ERC-8004 identity is optional and is off on Elysium for now. Registration is required before a node can serve.',
@@ -40,7 +40,7 @@ export const COMPONENTS: Component[] = [
     title: 'API gateway',
     lead: 'An OpenAI-compatible gateway accepts chat, embedding and image requests.',
     category: 'Gateway',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
     dataFlow:
       'The API supports chat completions, embeddings and images. Builders select the compute lane and pay from a USDC API balance in the BuyerVault, or per call with x402, which adds a small surcharge that covers settlement gas.',
@@ -56,7 +56,7 @@ export const COMPONENTS: Component[] = [
     title: 'Receipt ledger',
     lead: 'Verified work is recorded as USDC earning events before an hourly root is built.',
     category: 'Work ledger',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
     dataFlow:
       'Signed receipts feed metering, which applies the rate card to verified work. The provider share is 80% of the buyer charge. The resulting USDC earning events link an owner, node and job to the cumulative entitlement used for claims.',
@@ -72,7 +72,7 @@ export const COMPONENTS: Component[] = [
     title: 'Scheduler',
     lead: 'The scheduler matches accepted AI jobs to suitable nodes in the intended compute lane.',
     category: 'Job routing',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
     dataFlow:
       'Routing uses compute lane, VRAM fit, latency and reputation. The same scheduler connects buyer demand to open-lane or eligible sealed-lane GPU supply.',
@@ -88,7 +88,7 @@ export const COMPONENTS: Component[] = [
     title: 'Node benchmark',
     lead: 'The agent checks GPU class, available VRAM and confidential-compute capability.',
     category: 'Node hardware',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
     dataFlow:
       'Onboarding benchmarks the hardware and detects confidential-compute capability. Periodic benchmark and VRAM probes compare the node with its claimed GPU class.',
@@ -104,7 +104,7 @@ export const COMPONENTS: Component[] = [
     title: 'Epoch builder',
     lead: 'Cumulative earnings are grouped into an hourly Merkle tree and posted on-chain.',
     category: 'Epoch records',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
     dataFlow:
       'The epoch builder gathers cumulative USDC earnings by owner, builds the Merkle tree and a fixed poster address publishes its root on Elysium. The proof supports the provider’s next claim.',
@@ -135,12 +135,12 @@ export const COMPONENTS: Component[] = [
     title: 'Card adapter',
     lead: 'The card adapter funds a card from the owner wallet through izipay and Relay.',
     category: 'Card routing',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
     dataFlow:
       'Funding a card starts from USDC already in the owner wallet. An izipay invoice and a Relay quote set the route, and the owner approves and deposits from the wallet. Funds arrive as USDT on BSC or TRON and are credited to the card. An idempotent operation ID ties each request to its status.',
     boundary:
-      'Card regions, limits and any verification requirements belong to the card program. Production availability is not implied by this website.',
+      'Card regions, limits and any verification requirements belong to the card program, which can limit or pause availability.',
     fits: 'The owner chooses Fund card in the dashboard, signs the wallet transactions and follows the in-app status of the operation.',
     lifecycle: LIFECYCLE,
   },
@@ -167,7 +167,7 @@ export const COMPONENTS: Component[] = [
     title: 'Receipt verifier',
     lead: 'Signed job records are checked against node identity, billing and measured work.',
     category: 'Developer tools',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
     dataFlow:
       'The receipt verifier checks the COSE signature and the job-to-billing match. Measured token counts are compared with the gateway before metering records USDC earnings.',
@@ -183,7 +183,7 @@ export const COMPONENTS: Component[] = [
     title: 'Stock list',
     lead: 'The swap route offers a curated list of stock tokens that Spindle maintains.',
     category: 'Stock list',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
     dataFlow:
       'After a claim, the owner can swap USDC from their wallet for a token on the curated stock list. The quote presents price and impact, and the swap carries a minimum-output value. The owner approves and signs the swap in the wallet.',
@@ -199,7 +199,7 @@ export const COMPONENTS: Component[] = [
     title: 'Claim service',
     lead: 'The claim service builds the proof that lets an owner claim USDC to their wallet.',
     category: 'Claims',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
     dataFlow:
       'A cumulative entitlement supports every claim. The service returns the epoch, cumulative amount and Merkle proof, and the owner submits the claim from their own wallet. Claims always pay the wallet, never a card or a swap directly.',

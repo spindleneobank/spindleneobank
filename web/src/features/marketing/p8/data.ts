@@ -31,7 +31,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
     category: 'Registry',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
   },
   {
@@ -48,7 +48,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
     category: 'API gateway',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
   },
   {
@@ -65,7 +65,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
     category: 'Work ledger',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
   },
   {
@@ -82,7 +82,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
     category: 'Job routing',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
   },
   {
@@ -99,7 +99,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
     category: 'Node hardware',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
   },
   {
@@ -116,7 +116,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
     category: 'Registry',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
   },
   {
@@ -151,7 +151,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
     category: 'Epoch records',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
   },
   {
@@ -185,7 +185,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
     category: 'Developer tools',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
   },
   {
@@ -197,12 +197,12 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     dataFlow:
       'The card step spends claimed USDC on-chain before issuance. An idempotent claim ID ties the provider request to delivery, and the design returns USDC entitlement after issuance failure.',
     boundary:
-      'Card regions, limits and any verification requirements belong to the third-party program. Availability is not implied by this page.',
+      'Card regions, limits and any verification requirements belong to the third-party program, which can limit or pause availability.',
     fits: 'The owner chooses a card route, signs the request and follows the intended in-app delivery status.',
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
     category: 'Card routing',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
   },
   {
@@ -219,7 +219,7 @@ export const ARCH_COMPONENTS: ArchComponent[] = [
     lifecycle:
       'The same cumulative claimed balance prevents consuming one entitlement again through a different route.',
     category: 'Epoch records',
-    records: 'Spec preview',
+    records: 'Live on Elysium',
     flow: 'Specification',
   },
 ];
