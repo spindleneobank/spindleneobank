@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
-import {Test} from "forge-std/Test.sol";
 import {SpindleClaims} from "../../src/SpindleClaims.sol";
 import {ISpindleClaims} from "../../src/interfaces/ISpindleClaims.sol";
 import {MockERC20} from "../../src/mocks/MockERC20.sol";
