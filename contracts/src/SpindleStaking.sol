@@ -49,7 +49,9 @@ contract SpindleStaking is ISpindleStaking, ReentrancyGuardTransient {
         slasher = slasher_;
         slashRecipient = slashRecipient_;
         // a zero minimum would put unstaked nodes in the priority tier
-        if (minStake0 == 0 || minStake1 == 0 || minStake2 == 0 || minStake3 == 0 || minStake4 == 0) revert ZeroAmount();
+        if (minStake0 == 0 || minStake1 == 0 || minStake2 == 0 || minStake3 == 0 || minStake4 == 0) {
+            revert ZeroAmount();
+        }
         _min0 = minStake0;
         _min1 = minStake1;
         _min2 = minStake2;
