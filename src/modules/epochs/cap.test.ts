@@ -150,6 +150,34 @@ test('a chain read failure builds nothing and retries the next minute', async ()
   expect(kvRows).toHaveLength(0);
 });
 
+test('two vetoes in one hour: the next number waits for its hour instead of reverting with EpochInFuture', async () => {
+  let current = 0n;
+  const d = deps();
+  const send = d.send;
+  d.send = async (input) => {
+    const { args } = decodeFunctionData({ abi: spindleClaimsAbi, data: input.data as Hex });
+    if ((args as readonly [bigint])[0] > current) throw new Error('chain would revert: EpochInFuture');
+    return send(input);
+  };
+  const run = (when: Date) => {
+    current = BigInt(Math.floor(when.getTime() / 1000 / S));
+    return runEpochOnce(when, d);
+  };
+  const veto = (e: bigint) => t.db.update(epochs).set({ status: 'vetoed' }).where(eq(epochs.epoch, e));
+  await earn(100, 10n * USDC);
+  expect((await run(at(100))).build).toBe('built'); // hour 100 builds the closed hour 99
+  await veto(99n);
+  expect((await run(at(100))).build).toBe('built'); // rebuilt as 100, the current hour
+  await veto(100n);
+  expect((await run(at(100))).build).toBe('skipped:epoch-not-started'); // 101 has not started
+  expect(sent).toHaveLength(2);
+  const next = await run(at(101)); // hour 101: 101 is the current hour
+  expect(next.build).toBe('built');
+  expect(next.post?.kind).toBe('posted');
+  expect(sent).toHaveLength(3);
+  expect([...posted.keys()]).toEqual([99n, 100n, 101n]);
+});
+
 describe('D: veto watch', () => {
   const sent: string[] = [];
   const saved = { ...alertSettings };

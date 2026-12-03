@@ -38,6 +38,10 @@ export async function writeFileAtomic(path: string, data: string): Promise<void>
 export function closedEpochAt(now: Date): bigint {
   return BigInt(Math.floor(now.getTime() / 1000 / epochSettings.epochSeconds)) - 1n;
 }
+/** SpindleClaims.postRoot accepts `epoch` only once it has started: epoch <= block.timestamp / epochSeconds. */
+export function epochStarted(epoch: bigint, now: Date): boolean {
+  return epoch <= BigInt(Math.floor(now.getTime() / 1000 / epochSettings.epochSeconds));
+}
 export function epochEnd(epoch: bigint): Date {
   return new Date(Number(epoch + 1n) * epochSettings.epochSeconds * 1000);
 }

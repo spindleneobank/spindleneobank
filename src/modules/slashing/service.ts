@@ -27,6 +27,7 @@ import { CLOSE_CODES } from '../../shared/node-protocol';
 import { receiptToBase64 } from '../../shared/receipt';
 import { dbRef } from '../auth/constants';
 import { EPOCH_BUILD_LOCK } from '../epochs/builder';
+import { CLAIM_DELAY_MS } from '../metering/service';
 import { requestFromWorker } from '../nodes/jobs';
 
 export type SlashReason = 'canary_fraud' | 'probe_misrepresentation' | 'receipt_fraud';
@@ -317,7 +318,7 @@ export async function suspendNode(
 }
 
 /** SpindleClaims.claimDelay: how long after posting a root can still be vetoed. */
-const VETO_WINDOW_MS = 3600_000;
+const VETO_WINDOW_MS = CLAIM_DELAY_MS;
 
 /**
  * Bans a node for cheating: suspends it and stops its unposted earnings being paid. Earnings in a built but

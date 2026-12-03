@@ -144,7 +144,10 @@ const envSchema = z.object({
   ALERT_WEBHOOK_URL: z.string().default(''),
   /** A single claim above this raises an alert, in USDC micros. */
   ALERT_LARGE_CLAIM_MICROS: intString('1000000000'),
+  /** Must equal SpindleClaims.epochSeconds() (the worker checks it at start). */
   EPOCH_SECONDS: positiveInt(3600),
+  /** Must equal SpindleClaims.claimDelay(): when a posted root becomes claimable and stops being vetoable. */
+  CLAIM_DELAY_SECONDS: positiveInt(3600),
   CLAIM_MIN_USDC_MICROS: intString('10000000'),
   X402_ENABLED: boolean(true),
   X402_MIN_SURCHARGE_MICROS: intString('5000'),
