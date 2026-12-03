@@ -30,6 +30,7 @@ const manifest: Manifest = {
     treasury: addr(9),
     keeper: addr(10),
     guardian: addr(11),
+    cosigner: addr(14),
     slasher: addr(12),
     slashRecipient: addr(13),
     maxEpochIncrease: '5000000000',
@@ -55,6 +56,7 @@ const honest = (over: Partial<Record<string, unknown>> = {}, code = '0x6001bbbb6
       usdc: m.usdc,
       poster: a.keeper,
       guardian: a.guardian,
+      cosigner: a.cosigner,
       maxEpochIncrease: 5000000000n,
       claimDelay: 3600n,
       epochSeconds: 3600n,
@@ -210,4 +212,24 @@ test('a guardian that is the keeper, a 1-of-n Safe or a Safe the keeper signs fo
   ]);
   const good = withRoles({ [guardian]: { code, threshold: 2n, owners: [addr(50), addr(51), addr(52)] } });
   expect(await verifyDeployment(manifest, artifacts, good)).toEqual([]);
+});
+
+test('the cosigner is read from Claims and must be its own key', async () => {
+  const cosigner = manifest.args.cosigner as string;
+  const wrong = await verifyDeployment(manifest, artifacts, honest({ [`${addr(7)}.cosigner`]: addr(99) }));
+  expect(wrong).toEqual([`claims.cosigner() is ${addr(99)}, manifest says ${cosigner}`]);
+
+  const { cosigner: _, ...withoutCosigner } = manifest.args;
+  expect(await verifyDeployment({ ...manifest, args: withoutCosigner }, artifacts, honest())).toEqual([
+    'claims.cosigner(): not in the manifest',
+  ]);
+
+  const asKeeper = { ...manifest, args: { ...manifest.args, cosigner: keeper } };
+  expect(await verifyDeployment(asKeeper, artifacts, honest({ [`${addr(7)}.cosigner`]: keeper }))).toEqual([
+    `claims.cosigner ${keeper} is the keeper: one hot key would both post and approve`,
+  ]);
+  const asGuardian = { ...manifest, args: { ...manifest.args, cosigner: guardian } };
+  expect(
+    await verifyDeployment(asGuardian, artifacts, honest({ [`${addr(7)}.cosigner`]: guardian })),
+  ).toEqual([`claims.cosigner ${guardian} is the guardian: approving and vetoing are one key`]);
 });
