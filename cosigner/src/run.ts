@@ -1,6 +1,5 @@
 /** One cosigner pass: fetch the pending root, verify it against the chain, sign and upload it, or refuse. */
-import type { LocalAccount } from 'viem';
-import { type Address, getAddress, isAddress } from 'viem';
+import { type Address, getAddress, isAddress, type LocalAccount } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { type Fetch, httpApi, type SpindleApi } from './api';
 import { rpcChain } from './chain';
