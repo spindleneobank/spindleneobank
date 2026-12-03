@@ -154,6 +154,7 @@ function summary(a: Record<string, Address>, deployBlock: number) {
     ['Admin / house owner (acct 0)', account(0).address],
     ['Keeper (acct 1)', account(1).address],
     ['Guardian/slasher/treasury (acct 2)', account(2).address],
+    ['Claims root cosigner (acct 10)', account(10).address],
     ['Test users (acct 3-9)', `${ALL_ACCOUNTS[3]?.address} .. ${ALL_ACCOUNTS[9]?.address}`],
     ['Anvil RPC', ANVIL_URL],
     ['API', 'http://127.0.0.1:7200 (https://ascsuqqaav.mycoin.wtf)'],

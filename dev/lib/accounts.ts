@@ -11,6 +11,8 @@ export const ROLES = {
   guardian: 2, // guardian + slasher + treasury
   firstUser: 3,
   lastUser: 9,
+  // SpindleClaims root cosigner: signs RootApproval only, so it needs no gas (outside the funded accounts 0-9)
+  cosigner: 10,
 } as const;
 
 /** Private key of an anvil account as 0x hex (HD key of the default mnemonic). */

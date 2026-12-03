@@ -17,7 +17,7 @@ import { privateKeyToAccount } from 'viem/accounts';
 import { spindleRegistryAbi } from '../../src/shared/abi/SpindleRegistry';
 import { nodeBindingTypedData } from '../../src/shared/binding';
 import { APP_RPC_URL, chainFor, KNOWN, LOCAL_FORK_CHAIN_ID, MULTICALL3 } from '../../src/shared/chain';
-import { ALL_ACCOUNTS, account, privateKey } from './accounts';
+import { ALL_ACCOUNTS, account, privateKey, ROLES } from './accounts';
 import { CONTRACTS_DIR, DEPLOYMENT_FILE } from './paths';
 
 export const ANVIL_URL = process.env.ANVIL_URL ?? 'http://127.0.0.1:7245';
@@ -151,6 +151,7 @@ export function deployContracts(): void {
     TREASURY: gs,
     KEEPER: keeper,
     GUARDIAN: gs,
+    COSIGNER_ADDRESS: account(ROLES.cosigner).address,
     SLASHER: gs,
     SLASH_RECIPIENT: gs,
     MIN_STAKE_1: String(1_000n * 10n ** 18n),
