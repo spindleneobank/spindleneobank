@@ -32,12 +32,28 @@ const addressOr = (fallback: string) =>
 const addressList = csv.pipe(z.array(z.string().regex(/^0x[0-9a-f]{40}$/)));
 const hexKey32 = z.string().regex(/^(0x)?[0-9a-fA-F]{64}$/);
 const optionalHexKey32 = z.union([hexKey32, z.literal('')]).default('');
+/** Full git object id (SHA-1 or SHA-256), lowercased. Anything else becomes null instead of failing startup. */
+const gitObjectId = z
+  .string()
+  .optional()
+  .transform((value) => {
+    const id = value?.trim().toLowerCase();
+    return id && /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(id) ? id : null;
+  });
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   ROLE: z.enum(['api', 'worker', 'migrate']).default('api'),
   PORT: z.coerce.number().int().min(1).max(65535).default(8080),
   LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'silent']).default('info'),
+  /** Free-text release label shown by /v1/health. */
+  APP_VERSION: z.string().default('0.0.0'),
+  /**
+   * Source commit and git tree hash of the build, set by the release (docs/deploy). Shown by /v1/health. The public
+   * mirror re-signs commits, so its commit hashes differ; the tree hash is the same and links the deploy to it.
+   */
+  BUILD_COMMIT: gitObjectId,
+  BUILD_TREE: gitObjectId,
   DATABASE_URL: z.string().min(1).default('postgres://spindle:spindle@localhost:7232/spindle'),
   TEST_DATABASE_URL: z.string().default(''),
   REDIS_URL: z.string().min(1).default('redis://localhost:7279'),

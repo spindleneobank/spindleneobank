@@ -9,8 +9,11 @@ test('health responds with check fields', async () => {
   const res = await app.request('/v1/health');
   const body = (await res.json()) as Record<string, unknown>;
   expect(res.status).toBe(200);
-  expect(Object.keys(body).sort()).toEqual(['chain', 'db', 'ok', 'redis', 'version']);
+  expect(Object.keys(body).sort()).toEqual(['chain', 'commit', 'db', 'ok', 'redis', 'tree', 'version']);
   expect(['ok', 'down']).toContain(body.db as string);
+  for (const id of [body.commit, body.tree]) {
+    if (id !== null) expect(id).toMatch(/^[0-9a-f]{40}$|^[0-9a-f]{64}$/);
+  }
 });
 
 test('L-4: requests inside the cache window share one check', async () => {
