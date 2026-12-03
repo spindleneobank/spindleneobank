@@ -3,7 +3,7 @@ import { type Address, encodeFunctionData, type Hex, toHex } from 'viem';
 import gas from '../../../contracts/gas/settle-gas.json';
 import { config } from '../../config';
 import { requireAddress } from '../../lib/contracts';
-import { keeperAccount } from '../../lib/keeper';
+import { keeperAddress } from '../../lib/keeper';
 import { logger } from '../../lib/logger';
 import { getNativeUsdMicros } from '../../lib/nativePrice';
 import { publicClient } from '../../lib/viem';
@@ -84,7 +84,7 @@ export const defaultSurchargeDeps: SurchargeDeps = {
   gasPriceWei: () => publicClient.getGasPrice(),
   estimateBatchGas: (n) =>
     publicClient.estimateGas({
-      account: keeperAccount().address,
+      account: keeperAddress(),
       to: requireAddress('vault'),
       data: sampleSettleCalldata(
         n,

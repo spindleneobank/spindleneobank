@@ -5,6 +5,7 @@ import {
   type Address,
   createWalletClient,
   custom,
+  getAddress,
   type Hex,
   keccak256,
   type PublicClient,
@@ -12,7 +13,7 @@ import {
   type WalletClient,
 } from 'viem';
 import { type PrivateKeyAccount, privateKeyToAccount } from 'viem/accounts';
-import { secrets } from '../config';
+import { config, secrets } from '../config';
 import { AppError } from './errors';
 import { logger } from './logger';
 import { getRedis } from './redis';
@@ -37,13 +38,27 @@ export type KeeperTxResult =
   | { hash: Hex; status: 'unknown' };
 
 let account: PrivateKeyAccount | undefined;
-/** Keeper account. Throws lazily on first use if KEEPER_PRIVATE_KEY is missing (api role boots without it). */
+/**
+ * Keeper signing account, for the worker role only: config drops KEEPER_PRIVATE_KEY in every other role (the API is
+ * internet-facing). Throws lazily on first use when the key is missing. Code that only needs the address uses
+ * `keeperAddress()`.
+ */
 export function keeperAccount(): PrivateKeyAccount {
   if (account) return account;
   const key = secrets.KEEPER_PRIVATE_KEY;
-  if (!key) throw new AppError('INTERNAL', 'KEEPER_PRIVATE_KEY is not configured', 500);
+  if (!key) {
+    const why =
+      config.ROLE === 'worker' ? 'is not configured' : `is only loaded by the worker (role ${config.ROLE})`;
+    throw new AppError('INTERNAL', `KEEPER_PRIVATE_KEY ${why}`, 500);
+  }
   account = privateKeyToAccount(key.startsWith('0x') ? (key as Hex) : (`0x${key}` as Hex));
   return account;
+}
+
+/** Keeper address from KEEPER_ADDRESS (config derives it from the key when that is set). Needs no key. */
+export function keeperAddress(): Address {
+  if (!config.KEEPER_ADDRESS) throw new AppError('INTERNAL', 'KEEPER_ADDRESS is not configured', 500);
+  return getAddress(config.KEEPER_ADDRESS);
 }
 
 const RELEASE_LUA = `if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end`;
@@ -201,5 +216,5 @@ const defaultKeeper = createKeeper({
 export const sendKeeperTx = defaultKeeper.sendKeeperTx;
 
 export async function keeperBalance(): Promise<bigint> {
-  return publicClient.getBalance({ address: keeperAccount().address });
+  return publicClient.getBalance({ address: keeperAddress() });
 }

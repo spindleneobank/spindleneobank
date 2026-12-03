@@ -4,7 +4,15 @@ import { Redis } from 'ioredis';
 import { createPublicClient, createWalletClient, http, parseTransaction } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { forkHealthy } from '../../test/fork';
-import { createKeeper, KEEPER_LAST_NONCE_KEY, KEEPER_LOCK_KEY, type KeeperDeps } from './keeper';
+import { config } from '../config';
+import {
+  createKeeper,
+  KEEPER_LAST_NONCE_KEY,
+  KEEPER_LOCK_KEY,
+  type KeeperDeps,
+  keeperAccount,
+  keeperAddress,
+} from './keeper';
 
 const ANVIL = process.env.ANVIL_URL ?? 'http://127.0.0.1:7245';
 const REDIS = process.env.TEST_REDIS_URL ?? 'redis://127.0.0.1:7279/14'; // own logical DB: never touch the dev api's keeper keys (db 0)
@@ -163,4 +171,15 @@ describe.skipIf(!up)('sendKeeperTx', () => {
     expect(r.hash).toMatch(/^0x[0-9a-f]{64}$/);
     await redis.del(KEEPER_LAST_NONCE_KEY);
   }, 30_000);
+});
+
+describe('the api role has no keeper key (audit L-2)', () => {
+  test.skipIf(config.ROLE !== 'api' || Boolean(config.KEEPER_ADDRESS))(
+    'signing refuses; the address needs KEEPER_ADDRESS',
+    () => {
+      expect(() => keeperAccount()).toThrow('only loaded by the worker');
+      expect(() => keeperAddress()).toThrow('KEEPER_ADDRESS is not configured');
+      expect(process.env.KEEPER_PRIVATE_KEY).toBeUndefined();
+    },
+  );
 });

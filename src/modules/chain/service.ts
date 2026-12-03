@@ -1,7 +1,7 @@
 import type { Address } from 'viem';
 import { config } from '../../config';
 import { sql } from '../../db/client';
-import { keeperAccount, keeperBalance } from '../../lib/keeper';
+import { keeperAddress, keeperBalance } from '../../lib/keeper';
 import { getNativeUsdMicros } from '../../lib/nativePrice';
 import { publicClient } from '../../lib/viem';
 
@@ -64,7 +64,7 @@ export async function computeKeeperState(now = new Date(), previous?: KeeperStat
     getNativeUsdMicros().catch(() => null),
   ]);
   return {
-    address: keeperAccount().address,
+    address: keeperAddress(),
     balanceWei: balance.toString(),
     nativeUsdMicros: resolveNativeUsd(nativeUsd, previous, now),
     gasPriceWei: gasPrice.toString(),

@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import { APP_CHAIN_ID, KNOWN } from '@spindle/shared/chain';
 import { ConfigError, loadConfig } from './config';
 
@@ -61,4 +61,106 @@ test('BUILD_COMMIT and BUILD_TREE accept full git ids only, anything else is nul
   }
   expect(loadConfig({}).config.APP_VERSION).toBe('0.0.0');
   expect(loadConfig({ APP_VERSION: 'mainnet-test-1' }).config.APP_VERSION).toBe('mainnet-test-1');
+});
+
+describe('keeper key stays in the worker (audit L-2)', () => {
+  // anvil account 1: a public dev key
+  const key = '0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d';
+  const addr = '0x70997970c51812dc3a010c7d01b50e0d17dc79c8';
+
+  test('the worker keeps the key and derives the address', () => {
+    const { config, secrets, warnings } = loadConfig({ ROLE: 'worker', KEEPER_PRIVATE_KEY: key });
+    expect(secrets.KEEPER_PRIVATE_KEY).toBe(key);
+    expect(config.KEEPER_ADDRESS).toBe(addr);
+    expect(warnings).toEqual([]);
+  });
+
+  test('the api drops the key and keeps only the address', () => {
+    const { config, secrets, warnings } = loadConfig({ ROLE: 'api', KEEPER_PRIVATE_KEY: key });
+    expect(secrets.KEEPER_PRIVATE_KEY).toBe('');
+    expect(config.KEEPER_ADDRESS).toBe(addr);
+    expect(warnings).toEqual([]);
+    expect(loadConfig({ ROLE: 'migrate', KEEPER_PRIVATE_KEY: key }).secrets.KEEPER_PRIVATE_KEY).toBe('');
+  });
+
+  test('the api needs only KEEPER_ADDRESS', () => {
+    const { config, secrets } = loadConfig({ ROLE: 'api', KEEPER_ADDRESS: addr });
+    expect(config.KEEPER_ADDRESS).toBe(addr);
+    expect(secrets.KEEPER_PRIVATE_KEY).toBe('');
+  });
+
+  test('a production api with the key starts, with a warning', () => {
+    const { secrets, warnings } = loadConfig({
+      NODE_ENV: 'production',
+      ROLE: 'api',
+      ALERT_WEBHOOK_URL: 'https://hooks.test/x',
+      KEEPER_PRIVATE_KEY: key,
+    });
+    expect(secrets.KEEPER_PRIVATE_KEY).toBe('');
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('KEEPER_PRIVATE_KEY');
+    expect(warnings[0]).not.toContain(key.slice(2));
+  });
+
+  test('a KEEPER_ADDRESS that does not match the key fails, without printing the key', () => {
+    const other = '0x00000000000000000000000000000000000000c1';
+    try {
+      loadConfig({ ROLE: 'worker', KEEPER_PRIVATE_KEY: key, KEEPER_ADDRESS: other });
+      throw new Error('should fail');
+    } catch (e) {
+      expect(e).toBeInstanceOf(ConfigError);
+      expect((e as ConfigError).variables).toEqual(['KEEPER_ADDRESS']);
+      expect((e as Error).message).not.toContain(key.slice(2));
+    }
+    expect(
+      loadConfig({ ROLE: 'worker', KEEPER_PRIVATE_KEY: key, KEEPER_ADDRESS: addr }).config.KEEPER_ADDRESS,
+    ).toBe(addr);
+  });
+});
+
+describe('production needs an alert channel (audit L-1)', () => {
+  const prod = { NODE_ENV: 'production' };
+
+  test('no channel fails at startup', () => {
+    try {
+      loadConfig(prod);
+      throw new Error('should fail');
+    } catch (e) {
+      expect(e).toBeInstanceOf(ConfigError);
+      expect((e as ConfigError).variables).toEqual(['ALERT_WEBHOOK_URL', 'ALERT_TELEGRAM_CHAT_ID']);
+    }
+  });
+
+  test('telegram chat ids without the bot token fail', () => {
+    expect(() => loadConfig({ ...prod, ALERT_TELEGRAM_CHAT_ID: '-1001234567890' })).toThrow(
+      'TELEGRAM_BOT_TOKEN',
+    );
+  });
+
+  test('a bot token alone is not a channel', () => {
+    expect(() => loadConfig({ ...prod, TELEGRAM_BOT_TOKEN: '1:x' })).toThrow(ConfigError);
+  });
+
+  test('a webhook or telegram chat ids plus token are enough', () => {
+    expect(loadConfig({ ...prod, ALERT_WEBHOOK_URL: 'https://hooks.test/x' }).config.NODE_ENV).toBe(
+      'production',
+    );
+    const { config, secrets } = loadConfig({
+      ...prod,
+      ALERT_TELEGRAM_CHAT_ID: '-1001234567890, 42,@spindle_alerts',
+      TELEGRAM_BOT_TOKEN: '1:x',
+    });
+    expect(config.ALERT_TELEGRAM_CHAT_ID).toEqual(['-1001234567890', '42', '@spindle_alerts']);
+    expect(secrets.TELEGRAM_BOT_TOKEN).toBe('1:x');
+    expect('TELEGRAM_BOT_TOKEN' in config).toBe(false);
+  });
+
+  test('a malformed chat id is refused', () => {
+    expect(() => loadConfig({ ALERT_TELEGRAM_CHAT_ID: 'not a chat' })).toThrow('ALERT_TELEGRAM_CHAT_ID');
+  });
+
+  test('development and test need no channel', () => {
+    expect(loadConfig({ NODE_ENV: 'development' }).config.ALERT_WEBHOOK_URL).toBe('');
+    expect(loadConfig({ NODE_ENV: 'test' }).config.ALERT_TELEGRAM_CHAT_ID).toEqual([]);
+  });
 });
