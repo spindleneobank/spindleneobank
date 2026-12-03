@@ -3,6 +3,7 @@ import { StandardMerkleTree } from '@openzeppelin/merkle-tree';
 import { type Address, type Hex, hashTypedData, recoverTypedDataAddress } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { httpApi, type SpindleApi } from '../src/api';
+import { isRateLimited, rpcChain } from '../src/chain';
 import { type Leaf, leafHash, merkleRoot } from '../src/merkle';
 import { depsFromEnv, type RunDeps, type RunResult, runOnce } from '../src/run';
 import {
@@ -365,5 +366,74 @@ describe('API parsing and transport', () => {
     }
     expect(() => depsFromEnv({ ...env, COSIGNER_PRIVATE_KEY: KEY, CHAIN_ID: '' })).toThrow(/CHAIN_ID/);
     expect(depsFromEnv({ ...env, COSIGNER_PRIVATE_KEY: KEY }).account.address).toBe(ME.address);
+  });
+});
+
+describe('rpcChain on a rate-limited public RPC', () => {
+  test('reads go out one at a time and a 429 is retried instead of failing the run', async () => {
+    let inFlight = 0;
+    let maxInFlight = 0;
+    let served = 0;
+    let limited = 0;
+    const server = Bun.serve({
+      port: 0,
+      async fetch(req) {
+        const { id, method } = (await req.json()) as { id: number; method: string };
+        inFlight++;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        await Bun.sleep(5);
+        inFlight--;
+        // every third request is refused the way Conduit does it
+        if (++served % 3 === 0) {
+          limited++;
+          const error = { code: -32017, message: 'Rate Limit Exceeded.' };
+          return Response.json({ jsonrpc: '2.0', id, error }, { status: 429 });
+        }
+        const result =
+          method === 'eth_chainId'
+            ? `0x${CHAIN_ID.toString(16)}`
+            : method === 'eth_getBlockByNumber'
+              ? { number: '0x10', timestamp: '0x5', hash: `0x${'1'.repeat(64)}`, transactions: [] }
+              : `0x${'0'.repeat(63)}7`;
+        return Response.json({ jsonrpc: '2.0', id, result });
+      },
+    });
+    try {
+      const chain = rpcChain(`http://127.0.0.1:${server.port}`, CLAIMS, { attempts: 4, delayMs: 1 });
+      const [cid, cap, claimed, last, epochSeconds] = await Promise.all([
+        chain.chainId(),
+        chain.maxEpochIncrease(),
+        chain.totalClaimed(),
+        chain.lastEpoch(),
+        chain.epochSeconds(),
+      ]);
+      expect(cid).toBe(CHAIN_ID);
+      expect([cap, claimed, last, epochSeconds]).toEqual([7n, 7n, 7n, 7n]);
+      expect(limited).toBeGreaterThan(0);
+      expect(maxInFlight).toBe(1);
+    } finally {
+      server.stop(true);
+    }
+  });
+
+  test('only rate limits are retried', async () => {
+    expect(isRateLimited({ code: -32017, message: 'x' })).toBe(true);
+    expect(isRateLimited(new Error('wrapped', { cause: { status: 429 } }))).toBe(true);
+    expect(isRateLimited(new Error('execution reverted'))).toBe(false);
+    let calls = 0;
+    const server = Bun.serve({
+      port: 0,
+      async fetch(req) {
+        const { id } = (await req.json()) as { id: number };
+        calls++;
+        return Response.json({ jsonrpc: '2.0', id, error: { code: 3, message: 'execution reverted' } });
+      },
+    });
+    try {
+      await expect(rpcChain(`http://127.0.0.1:${server.port}`, CLAIMS, { attempts: 4, delayMs: 1 }).chainId()).rejects.toThrow();
+      expect(calls).toBe(1);
+    } finally {
+      server.stop(true);
+    }
   });
 });
