@@ -16,6 +16,7 @@
 Spindle connects GPU supply to AI demand, records verified work, and pays providers in USDC. Buyers call an
 OpenAI-compatible API. Independent nodes serve the jobs and sign a receipt for each one. Verified work is
 committed on-chain each epoch, and providers claim their earnings from an owner-less contract.
+
 - **OpenAI-compatible API**: chat completions, streaming and embeddings. Pay with an API key and a USDC balance,
   or per call with [x402](https://www.x402.org/).
 - **Signed receipts**: every job carries a COSE-signed receipt that anyone can verify and prove against the epoch's
@@ -40,21 +41,26 @@ audit.
 
 ## Deployed contracts
 
-Elysium (chain ID `99901`, gas in HYPE), deployed at block `15591778` from source identical to public commit
-[`5bc065f`](https://github.com/spindleneobank/spindleneobank/commit/5bc065f) (git tree `6876589`). The full record,
-including constructor arguments, is in [`contracts/deployments/99901.json`](contracts/deployments/99901.json); its
-`commit` field is the hash in the private development repository, and its `tree` field is the same tree as the public
-commit. Each address links to the Elysium explorer, where the contract source is verified.
+Elysium (chain ID `99901`, gas in HYPE). `SpindleRegistry` was deployed at block `15591778`; `SpindleClaims` and
+`BuyerVault` were redeployed at block `16083359` (2026-12-03) with the audit fixes, a 12-hour claim delay and a 2-of-3
+Safe as guardian. They were built from source with git tree `5cf61f4`, which is the same tree in the public repository
+(`git log --format='%h %T' | grep 5cf61f4` finds the commit). The full record, including constructor arguments, is in
+[`contracts/deployments/99901.json`](contracts/deployments/99901.json); its `commit` field is the hash in the private
+development repository and its `tree` field links it to the public commit. Each address links to the Elysium explorer,
+where the contract source is verified.
 
 | Contract          | Address                                                                                                                        | Role                                                                                     |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
 | `SpindleRegistry` | [`0xED53E157d8d48Fd951381ebD7E664f708070cE90`](https://elysium.kinetiq.xyz/address/0xED53E157d8d48Fd951381ebD7E664f708070cE90) | Binds each node key to its owner wallet; the node key consents with an EIP-712 signature |
-| `SpindleClaims`   | [`0xbb51Cc9A45b9669329356E38a2d81B4436eA798b`](https://elysium.kinetiq.xyz/address/0xbb51Cc9A45b9669329356E38a2d81B4436eA798b) | Cumulative Merkle payouts: epoch roots, guardian veto window, USDC claims                |
-| `BuyerVault`      | [`0x0F2D643BDdD6662ddB01991e6bF97eD2904932b3`](https://elysium.kinetiq.xyz/address/0x0F2D643BDdD6662ddB01991e6bF97eD2904932b3) | Takes buyer deposits and x402 settlements, splits them 80/20 to claims and treasury      |
+| `SpindleClaims`   | [`0x10677D0BA46AdE1B9623a29b291e55555fB1c908`](https://elysium.kinetiq.xyz/address/0x10677D0BA46AdE1B9623a29b291e55555fB1c908) | Cumulative Merkle payouts: epoch roots, guardian veto window, USDC claims                |
+| `BuyerVault`      | [`0x3615c591BF363a1e5871Fefd05FDf5CC2dbACDf1`](https://elysium.kinetiq.xyz/address/0x3615c591BF363a1e5871Fefd05FDf5CC2dbACDf1) | Takes buyer deposits and x402 settlements, splits them 80/20 to claims and treasury      |
 
 `SpindleStaking` ($SPDL staking per node) is in this repository but is not deployed yet.
 
-**Parameters**: claim delay 1 hour; maximum increase per epoch root 5,000 USDC. That cap applies to the total the
+**Parameters**: claim delay 12 hours; epochs of 1 hour (a root can't be posted for an epoch that hasn't started);
+maximum increase per epoch root 5,000 USDC; guardian Safe
+[`0x59Cb7Cabe757843Fb8e3Db021Cdb281d9eC5ff40`](https://elysium.kinetiq.xyz/address/0x59Cb7Cabe757843Fb8e3Db021Cdb281d9eC5ff40)
+(2 of 3 signers). That cap applies to the total the
 poster reports, not to the individual payouts in the Merkle tree, so the guardian's veto during the claim delay is
 what stops a bad root (see [`SECURITY.md`](SECURITY.md#privileged-roles)).
 
