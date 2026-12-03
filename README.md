@@ -41,9 +41,9 @@ audit.
 ## Deployed contracts
 
 Elysium (chain ID `99901`, gas in HYPE). `SpindleRegistry` was deployed at block `15591778`; `SpindleClaims` and
-`BuyerVault` were redeployed at block `16083359` (2026-12-03) with the audit fixes, a 12-hour claim delay and a 2-of-3
-Safe as guardian. They were built from source with git tree `5cf61f4`, which is the same tree in the public repository
-(`git log --format='%h %T' | grep 5cf61f4` finds the commit). The full record, including constructor arguments, is in
+`BuyerVault` were redeployed at block `16250646` (2026-12-03) with the root cosigner, a 12-hour claim delay and a 2-of-3
+Safe as guardian. They were built from source with git tree `63044c6`, which is the same tree in the public repository
+(`git log --format='%h %T' | grep 63044c6` finds the commit). The full record, including constructor arguments, is in
 [`contracts/deployments/99901.json`](contracts/deployments/99901.json); its `commit` field is the hash in the private
 development repository and its `tree` field links it to the public commit. Each address links to the Elysium explorer,
 where the contract source is verified.
@@ -51,8 +51,8 @@ where the contract source is verified.
 | Contract          | Address                                                                                                                        | Role                                                                                     |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
 | `SpindleRegistry` | [`0xED53E157d8d48Fd951381ebD7E664f708070cE90`](https://elysium.kinetiq.xyz/address/0xED53E157d8d48Fd951381ebD7E664f708070cE90) | Binds each node key to its owner wallet; the node key consents with an EIP-712 signature |
-| `SpindleClaims`   | [`0x10677D0BA46AdE1B9623a29b291e55555fB1c908`](https://elysium.kinetiq.xyz/address/0x10677D0BA46AdE1B9623a29b291e55555fB1c908) | Cumulative Merkle payouts: epoch roots, guardian veto window, USDC claims                |
-| `BuyerVault`      | [`0x3615c591BF363a1e5871Fefd05FDf5CC2dbACDf1`](https://elysium.kinetiq.xyz/address/0x3615c591BF363a1e5871Fefd05FDf5CC2dbACDf1) | Takes buyer deposits and x402 settlements, splits them 80/20 to claims and treasury      |
+| `SpindleClaims`   | [`0xb3ADE60B81092f897CA830920b18D1970B106a79`](https://elysium.kinetiq.xyz/address/0xb3ADE60B81092f897CA830920b18D1970B106a79) | Cumulative Merkle payouts: epoch roots, guardian veto window, USDC claims                |
+| `BuyerVault`      | [`0x7973b856a1aFFF6Eec9A76e33611035B25691eeD`](https://elysium.kinetiq.xyz/address/0x7973b856a1aFFF6Eec9A76e33611035B25691eeD) | Takes buyer deposits and x402 settlements, splits them 80/20 to claims and treasury      |
 
 `SpindleStaking` ($SPDL staking per node) is in this repository but is not deployed yet.
 
@@ -60,12 +60,12 @@ where the contract source is verified.
 maximum increase per epoch root 5,000 USDC; guardian Safe
 [`0x59Cb7Cabe757843Fb8e3Db021Cdb281d9eC5ff40`](https://elysium.kinetiq.xyz/address/0x59Cb7Cabe757843Fb8e3Db021Cdb281d9eC5ff40)
 (2 of 3 signers). That cap applies to the total the
-poster reports, not to the individual payouts in the Merkle tree. In the contracts in this repository, every root also
-needs an EIP-712 approval from an independent cosigner key on a separate host, which checks that the leaves sum to the
-total, that no cumulative decreases and that the increase is within the cap; the guardian's veto during the claim delay
-is the last defence if both keys are compromised (see [`SECURITY.md`](SECURITY.md#privileged-roles)). The cosigner
-takes effect with the next `SpindleClaims` redeploy: the contracts at the addresses above predate it, so there the
-guardian's veto is what stops a bad root.
+poster reports, not to the individual payouts in the Merkle tree, so every root also needs an EIP-712 approval from
+the cosigner
+[`0x79261F2Cf0e46535Eb9D9f7ed81e9B9949d082A2`](https://elysium.kinetiq.xyz/address/0x79261F2Cf0e46535Eb9D9f7ed81e9B9949d082A2),
+a separate key on a separate server that checks that the leaves sum to the total, that no cumulative decreases and that
+the increase is within the cap. The guardian's veto during the claim delay is the last defence if both keys are
+compromised (see [`SECURITY.md`](SECURITY.md#privileged-roles)).
 
 **Role holders** (guardian, keeper, cosigner, treasury) are fixed at deploy and listed in the deployment record (what
 each role can and can't do is in [`SECURITY.md`](SECURITY.md#privileged-roles)).
@@ -98,7 +98,7 @@ It exits non-zero on any difference.
 | Database     | PostgreSQL (TimescaleDB) with Drizzle, Redis              | `src/db/`, `drizzle/` |
 | Contracts    | Solidity, Foundry, OpenZeppelin, Permit2                  | `contracts/`          |
 | Node agent   | Bun, Docker, Ollama or vLLM                               | `node/`               |
-| Cosigner     | Cloudflare Worker (viem) approving each epoch root        | `cosigner/`           |
+| Cosigner     | viem; systemd timer or Cloudflare Worker, approves roots  | `cosigner/`           |
 | Web app      | React, TanStack Router, Vite, wagmi                       | `web/`                |
 | API examples | curl, OpenAI SDKs, x402 clients, receipt verification     | `examples/`           |
 
@@ -113,7 +113,7 @@ src/modules/<name>/     routes.ts, jobs.ts and tests, registered in src/lib/modu
 src/shared/             types and schemas shared with node/ and web/
 contracts/              Foundry project (dependencies vendored in lib/)
 node/                   node agent and installer
-cosigner/               independent epoch-root cosigner (own package, Cloudflare Worker)
+cosigner/               independent epoch-root cosigner (own package; CLI or Cloudflare Worker)
 web/                    marketing site and dashboard
 dev/                    mocks and seed scripts
 ```

@@ -1,6 +1,6 @@
 {
   "addresses": {
-    "claims": "0x10677D0BA46AdE1B9623a29b291e55555fB1c908",
+    "claims": "0xb3ADE60B81092f897CA830920b18D1970B106a79",
     "erc8004Identity": "0x0000000000000000000000000000000000000000",
     "permit2": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
     "registry": "0xED53E157d8d48Fd951381ebD7E664f708070cE90",
@@ -8,10 +8,11 @@
     "spdl": "0x0000000000000000000000000000000000000000",
     "staking": "0x0000000000000000000000000000000000000000",
     "usdc": "0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65",
-    "vault": "0x3615c591BF363a1e5871Fefd05FDf5CC2dbACDf1"
+    "vault": "0x7973b856a1aFFF6Eec9A76e33611035B25691eeD"
   },
   "args": {
     "claimDelay": 43200,
+    "cosigner": "0x79261F2Cf0e46535Eb9D9f7ed81e9B9949d082A2",
     "epochSeconds": 3600,
     "guardian": "0x59Cb7Cabe757843Fb8e3Db021Cdb281d9eC5ff40",
     "keeper": "0x7F34c3548447Ad3A548767CeE7877897DE440A8e",
@@ -26,8 +27,8 @@
     "treasury": "0x147331906ee6eb2BaA0006CD6CE87fFB3eC37063"
   },
   "chainId": 99901,
-  "commit": "3e3ddcf787ddde49469f7230971f220137b21c69",
-  "tree": "5cf61f45e9296d3958efcc3bb1292eeced2f2202",
+  "commit": "83a16aa3efc4beee30be0aec35eb471188d45f30",
+  "tree": "63044c6fd6ed08dfa72b55866ea2f0658ed93d69",
   "deployBlock": 15591778,
   "reused": [
     "registry"
