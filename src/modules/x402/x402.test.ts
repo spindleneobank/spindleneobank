@@ -902,7 +902,8 @@ describe('settlement: a payment that breaks the whole batch (M-3)', () => {
       const sum = await runSettle(deps);
       expect(sum).toMatchObject({ settled: 24, failed: 1, isolated: 1, requeued: 0 });
       expect(sum.skipped).toBeUndefined();
-      expect(c.batches.length).toBeLessThanOrEqual(10);
+      // halving 25 down to one bad item: at most 12 sends (11 + the lone retry), wherever the item sits in the batch
+      expect(c.batches.length).toBeLessThanOrEqual(12);
       const all = await rows();
       expect(all.filter((r) => r.status === 'settled')).toHaveLength(24);
       expect(all.find((r) => jams.has(r.paymentId))).toMatchObject({
