@@ -17,7 +17,15 @@ import { dbRef } from '../auth/constants';
 import { addressOverride } from './challenge';
 import { closeSession, reserveSession, settleSessionUse } from './sessions';
 import { barUnlessSettled } from './settle';
-import { chainDeps, creditLimit, isBarred, resetPayerCache, verifyAndOpen, x402Limits } from './verify';
+import {
+  chainDeps,
+  creditLimit,
+  isBarred,
+  MAX_SIGNATURE_BYTES,
+  resetPayerCache,
+  verifyAndOpen,
+  x402Limits,
+} from './verify';
 
 const USD = 1_000_000n;
 const SIGNED = 20n * USD;
@@ -53,7 +61,13 @@ beforeEach(async () => {
 const fresh = () => privateKeyToAccount(generatePrivateKey()).address.toLowerCase() as Address;
 const open = (
   payer: Address,
-  o: { scheme?: 'exact' | 'session'; cap?: bigint; surcharge?: bigint; clientIp?: string } = {},
+  o: {
+    scheme?: 'exact' | 'session';
+    cap?: bigint;
+    surcharge?: bigint;
+    clientIp?: string;
+    signature?: Hex;
+  } = {},
 ) =>
   verifyAndOpen({
     scheme: o.scheme ?? 'exact',
@@ -64,7 +78,7 @@ const open = (
     nonce: 1n,
     deadline: BigInt(Math.floor(Date.now() / 1000) + 3600),
     validAfter: 0n,
-    signature: '0x00',
+    signature: o.signature ?? '0x00',
     ...(o.clientIp ? { clientIp: o.clientIp } : {}),
     consume: async () => true,
   });
@@ -94,6 +108,17 @@ const reserve = async (payer: Address, amount: bigint) => {
   return { row, r: await reserveSession(row as never, amount, 60_000) };
 };
 const sqlId = (id: string) => eq(x402Payments.id, id);
+
+test('a payment signature over 4096 bytes is refused before anything is stored (exact and session)', async () => {
+  const at = (n: number) => `0x${'ab'.repeat(n)}` as Hex;
+  for (const scheme of ['exact', 'session'] as const) {
+    expect(await refusal(open(fresh(), { scheme, signature: at(MAX_SIGNATURE_BYTES + 1) }))).toContain(
+      'too long',
+    );
+    expect(await refusal(open(fresh(), { scheme, signature: at(MAX_SIGNATURE_BYTES) }))).toBeNull();
+  }
+  expect(await t.db.select().from(x402Payments)).toHaveLength(2);
+});
 
 test('M-7: 25 unused $20 sessions no longer lock an honest buyer out', async () => {
   for (let i = 0; i < 25; i++) await open(fresh(), { scheme: 'session', cap: SIGNED });

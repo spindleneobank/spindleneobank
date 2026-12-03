@@ -183,3 +183,78 @@ describe('the api role has no keeper key (audit L-2)', () => {
     },
   );
 });
+
+/**
+ * Audit M-3b: on Elysium (Nitro) a call without fee fields runs with `block.basefee == 0`, which a payer wallet can
+ * tell apart from the mined tx. Every keeper tx is simulated with the gas price it pays; a fixed `gas` is kept as is.
+ */
+describe.skipIf(!redisUp)('sendKeeperTx simulation (mocked chain)', () => {
+  const GAS_PRICE = 500_000_000n;
+  function mk(opts: { callFails?: boolean } = {}) {
+    const calls: { method: string; args: Record<string, unknown> }[] = [];
+    const signed: Record<string, unknown>[] = [];
+    let sent = 0;
+    const keeper = createKeeper({
+      redis: () => redis,
+      account: () => account,
+      client: {
+        getTransactionCount: async () => 7,
+        getGasPrice: async () => GAS_PRICE,
+        estimateGas: async (args: Record<string, unknown>) => {
+          calls.push({ method: 'estimateGas', args });
+          return 100_000n;
+        },
+        call: async (args: Record<string, unknown>) => {
+          calls.push({ method: 'call', args });
+          if (opts.callFails) throw new Error('CallExecutionError: execution reverted');
+          return { data: '0x' };
+        },
+        waitForTransactionReceipt: async () => ({ status: 'success', gasUsed: 1n, effectiveGasPrice: 1n }),
+      } as unknown as KeeperDeps['client'],
+      wallet: () =>
+        ({
+          signTransaction: async (tx: Record<string, unknown>) => {
+            signed.push(tx);
+            return `0x${'02'.repeat(40)}`;
+          },
+          sendRawTransaction: async () => {
+            sent++;
+            return `0x${'aa'.repeat(32)}`;
+          },
+        }) as unknown as ReturnType<KeeperDeps['wallet']>,
+      receiptTimeoutMs: 10,
+    });
+    return { keeper, calls, signed, sent: () => sent };
+  }
+  const price = (GAS_PRICE * 11n) / 10n;
+
+  test('a fixed gas limit is used as given and simulated with the real gas price, without an estimate', async () => {
+    await redis.del(KEEPER_LAST_NONCE_KEY);
+    const k = mk();
+    await k.keeper.sendKeeperTx({ to: SINK, data: '0x1234', gas: 20_000_000n, label: 'fixed' });
+    expect(k.calls.map((c) => c.method)).toEqual(['call']);
+    expect(k.calls[0]?.args).toMatchObject({ gas: 20_000_000n, gasPrice: price, data: '0x1234' });
+    expect(k.signed[0]).toMatchObject({ gas: 20_000_000n, gasPrice: price });
+  });
+
+  test('without a gas limit the estimate carries the gas price too (basefee != 0)', async () => {
+    await redis.del(KEEPER_LAST_NONCE_KEY);
+    const k = mk();
+    await k.keeper.sendKeeperTx({ to: SINK, data: '0x1234', label: 'estimated' });
+    expect(k.calls.map((c) => c.method)).toEqual(['estimateGas']);
+    expect(k.calls[0]?.args).toMatchObject({ gasPrice: price });
+    expect(k.signed[0]).toMatchObject({ gas: 120_000n });
+  });
+
+  test('a simulation revert throws before anything is signed or sent', async () => {
+    await redis.del(KEEPER_LAST_NONCE_KEY);
+    const k = mk({ callFails: true });
+    await expect(k.keeper.sendKeeperTx({ to: SINK, gas: 1_000_000n, label: 'reverts' })).rejects.toThrow(
+      /execution reverted/,
+    );
+    expect(k.signed).toHaveLength(0);
+    expect(k.sent()).toBe(0);
+    expect(await redis.get(KEEPER_LAST_NONCE_KEY)).toBeNull();
+    expect(await redis.get(KEEPER_LOCK_KEY)).toBeNull();
+  });
+});

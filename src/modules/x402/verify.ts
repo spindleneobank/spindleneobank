@@ -210,6 +210,13 @@ async function enforceNewPayerIpCap(ip: string, payer: string): Promise<void> {
   }
 }
 
+/**
+ * Longest payment signature accepted. The next BuyerVault fails an item whose signature is longer (`SignatureTooLong`),
+ * and the settle gas limit (settleGas.ts) charges every signature byte, so a longer one is refused before any job runs.
+ * 4 KiB fits ERC-1271 multisig and passkey signatures, ERC-6492 wrapped ones included.
+ */
+export const MAX_SIGNATURE_BYTES = 4096;
+
 const CAPACITY_MESSAGE =
   'x402 is at capacity while earlier payments settle. Use an API key or try again shortly.';
 
@@ -222,6 +229,9 @@ export async function verifyAndOpen(i: OpenInput): Promise<{ id: string }> {
   const now = BigInt(i.nowSec ?? Math.floor(Date.now() / 1000));
   const a = x402Addresses();
   const payer = i.payer.toLowerCase() as Address;
+  if (Math.ceil((i.signature.length - 2) / 2) > MAX_SIGNATURE_BYTES) {
+    throw refuse(`Payment signature is too long (at most ${MAX_SIGNATURE_BYTES} bytes).`);
+  }
   if (i.surcharge > i.cap) throw refuse('Signed amount does not cover the surcharge.');
   if (i.validAfter > now) throw refuse('Payment is not valid yet.');
   if (i.deadline < now + BigInt(MIN_DEADLINE_LEAD_SEC)) {
