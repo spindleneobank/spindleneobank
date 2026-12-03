@@ -348,6 +348,11 @@ export const earningEvents = pgTable(
     check('earning_events_kind_chk', inList(t.kind, EarningKind)),
     index('earning_events_owner_ts_idx').on(t.owner, t.ts.desc()),
     index('earning_events_epoch_idx').on(t.epoch),
+    // one reversal per reversed job, even when two runs of reverseUnpaidEarnings race (L-4). A unique index on this
+    // hypertable must include `ts`; a reversal copies its earning's ts, so duplicates still collide.
+    uniqueIndex('earning_events_x402_reversal_job_uq')
+      .on(t.jobId, t.ts)
+      .where(sql`${t.kind} = 'x402_reversal'`),
   ],
 );
 

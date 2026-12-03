@@ -508,7 +508,7 @@ export async function handleCanaryFinished(e: CanaryFinished): Promise<void> {
       text: text.slice(0, 200),
       receiptVerified: e.verified,
       receiptReason: e.reason,
-      ...(r ? { cosine: r.cosine, houseSelf: r.houseSelf } : {}),
+      ...(r ? { cosine: r.cosine, houseSelf: r.houseSelf, tailCosine: r.tailCosine } : {}),
     };
   } else {
     kind = 'embeddings';

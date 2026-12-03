@@ -4,7 +4,7 @@
  * server-generated prompt on the class's reference model, and times the stream it gets back. That measurement
  * decides the speed check whenever it completes. Two consecutive misses suspend the node (never the house node)
  * and open a slash case if it is staked. Answering probes with `aborted` to stay inconclusive stops working after
- * three in a row, which count as a miss.
+ * three in a row, which count as a miss. A node that reports `busy` is probed too, an hour later than an online one.
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { and, desc, eq, gte, inArray } from 'drizzle-orm';
@@ -32,6 +32,12 @@ export const probeSettings = {
   maxTokens: 128,
   prompt: 'Write one short paragraph about graphics cards.',
   missesToSuspend: 2,
+  /**
+   * A node that reports `busy` is still probed, once its last probe is this much older than the normal interval.
+   * A busy node gets the probe queued behind its job, so an honest one is only delayed; one that claims `busy`
+   * forever cannot dodge probes (L-3).
+   */
+  busyGraceMs: 60 * 60_000,
   /** After an inconclusive probe (timeout, offline, stopped for a job) the node is retried this much later. */
   retryMs: 30 * 60_000,
   /** This many `aborted` probes in a row count as a miss. */
@@ -283,18 +289,24 @@ function jitterOf(id: string): number {
   return Number.parseInt(id.replace(/-/g, '').slice(0, 8), 16) / 0xffffffff;
 }
 
-/** Registered, online nodes whose last probe is older than 6 h minus their jitter. */
+/**
+ * Registered nodes whose last probe is older than 6 h minus their jitter. Online nodes are probed on that schedule;
+ * a node reporting `busy` once it is a further `busyGraceMs` overdue, so it cannot dodge probes by claiming `busy`.
+ */
 export async function dueNodes(now = probeDeps.now()): Promise<string[]> {
   const rows = await dbRef.db
-    .select({ id: nodes.id, last: nodes.lastProbeAt })
+    .select({ id: nodes.id, last: nodes.lastProbeAt, status: nodes.status })
     .from(nodes)
-    .where(and(eq(nodes.registered, true), inArray(nodes.status, ['online'])));
+    .where(and(eq(nodes.registered, true), inArray(nodes.status, ['online', 'busy'])));
   return rows
     .filter((r) => (probeRetryAt.get(r.id) ?? 0) <= now)
     .filter(
       (r) =>
         !r.last ||
-        now - r.last.getTime() >= probeSettings.intervalMs - jitterOf(r.id) * probeSettings.jitterMs,
+        now - r.last.getTime() >=
+          probeSettings.intervalMs -
+            jitterOf(r.id) * probeSettings.jitterMs +
+            (r.status === 'busy' ? probeSettings.busyGraceMs : 0),
     )
     .sort((a, b) => (a.last?.getTime() ?? 0) - (b.last?.getTime() ?? 0))
     .map((r) => r.id);

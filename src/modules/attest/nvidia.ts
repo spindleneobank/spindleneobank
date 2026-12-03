@@ -54,6 +54,8 @@ export function overallToken(body: unknown): string {
 
 export interface NvidiaResult {
   overall: true;
+  /** The architecture NRAS verified the evidence as. */
+  arch: NvidiaEvidence['arch'];
   claims: JWTPayload;
 }
 
@@ -83,5 +85,5 @@ export async function verifyNvidia(raw: unknown): Promise<NvidiaResult> {
     throw new AttestError('NVIDIA_ATT_FAILED', 'x-nvidia-overall-att-result is not true');
   const nonce = String(claims.eat_nonce ?? '').toLowerCase();
   if (nonce !== ev.nonce.toLowerCase()) throw new AttestError('NVIDIA_NONCE', 'eat_nonce does not match');
-  return { overall: true, claims };
+  return { overall: true, arch: ev.arch, claims };
 }
