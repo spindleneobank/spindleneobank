@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm';
 import type { Context } from 'hono';
 import {
   type Address,
+  decodeFunctionData,
   encodeAbiParameters,
   encodeEventTopics,
   type Hex,
@@ -37,7 +38,15 @@ import { addressOverride, buildChallenge, challengeKey } from './challenge';
 import { defaultStateDeps, KEEPER_STATUS_KEY, resetGuardMemo } from './guard';
 import { x402Provider } from './provider';
 import { closeSession, createSession, openSession } from './sessions';
-import { applyReceipt, attemptsKey, runSettle, type SettleDeps } from './settle';
+import {
+  ALERT_AFTER_ATTEMPTS,
+  applyReceipt,
+  attemptsKey,
+  MAX_SENDS_WITHOUT_PROOF,
+  runSettle,
+  SETTLE_REVERTED,
+  type SettleDeps,
+} from './settle';
 import { defaultSurchargeDeps, resetSurchargeMemo } from './surcharge';
 import { memKv } from './testing';
 import { BARRED_KEY, chainDeps, resetPayerCache } from './verify';
@@ -805,5 +814,186 @@ describe('settlement', () => {
     );
     expect(r.settled).toBe(1);
     expect((await rows())[0]?.settleTx).toBe('0x1'); // untouched
+  });
+});
+
+/**
+ * Regression tests for audit M-3. A contract wallet whose signature check burns all the gas Permit2 forwards makes
+ * a whole settle batch exceed the per-tx gas cap: estimateGas reverts (or the tx is mined as a revert). The batch
+ * must be split so the honest items settle, and the wallet failed and barred, without barring anyone on a
+ * systemic failure.
+ */
+describe('settlement: a payment that breaks the whole batch (M-3)', () => {
+  const mkDeps = (over: Partial<SettleDeps> = {}): SettleDeps => ({
+    now: nowSec,
+    redis: getRedis,
+    send: async () => ({
+      hash: `0x${'cc'.repeat(32)}`,
+      status: 'success',
+      gasUsed: 1n,
+      effectiveGasPrice: 1n,
+    }),
+    receipt: async () => null,
+    txKnown: async () => true,
+    nonceUsed: async () => false,
+    keeperBalanceWei: async () => 10n ** 17n,
+    vault: () => A.vault,
+    alert: async () => false,
+    ...over,
+  });
+  const itemsOf = (d?: Hex) =>
+    (decodeFunctionData({ abi: buyerVaultAbi, data: d as Hex }).args[0] as readonly { paymentId: Hex }[]).map(
+      (x) => x.paymentId.toLowerCase(),
+    );
+  const jammer = privateKeyToAccount(generatePrivateKey()).address;
+
+  /** A chain where any batch holding a jam payment fails: `estimate` throws, `mined` is mined as a revert. */
+  function chain(jams: Set<string>, mode: 'estimate' | 'mined') {
+    const txs = new Map<Hex, string[]>();
+    const batches: number[] = [];
+    const deps: Pick<SettleDeps, 'send' | 'receipt'> = {
+      send: async (input) => {
+        const items = itemsOf(input.data);
+        batches.push(items.length);
+        const bad = items.some((x) => jams.has(x));
+        if (bad && mode === 'estimate')
+          throw new Error('EstimateGasExecutionError: Execution reverted for an unknown reason.');
+        const hash = `0x${(txs.size + 1).toString(16).padStart(64, '0')}` as Hex;
+        txs.set(hash, bad ? [] : items);
+        return { hash, status: bad ? 'reverted' : 'success', gasUsed: 1n, effectiveGasPrice: 1n };
+      },
+      receipt: async (h) => {
+        const items = txs.get(h);
+        if (!items) return null;
+        if (items.length === 0)
+          return { transactionHash: h, status: 'reverted', logs: [] } as unknown as TransactionReceipt;
+        const all = await rows();
+        return receiptFor(
+          h,
+          items.map((id) => ({
+            ok: true as const,
+            r: all.find((r) => r.paymentId === id) as X402Payment,
+            used: 50_000n,
+          })),
+        );
+      },
+    };
+    return { deps, batches };
+  }
+
+  const seedWithJams = async (n: number, jamAt: number[]) => {
+    const seeded = await seedClosing(n, (i) => (jamAt.includes(i) ? { payer: jammer.toLowerCase() } : {}));
+    return { seeded, jams: new Set(seeded.filter((_, i) => jamAt.includes(i)).map((r) => r.paymentId)) };
+  };
+  const barred = async (who: string) => (await getRedis().sismember(BARRED_KEY, who.toLowerCase())) === 1;
+
+  for (const mode of ['estimate', 'mined'] as const) {
+    test(`${mode}: one jam payment in a full batch is failed and barred; the 24 honest ones settle`, async () => {
+      const { jams } = await seedWithJams(25, [12]);
+      const c = chain(jams, mode);
+      const alerts: string[] = [];
+      const deps = mkDeps({
+        ...c.deps,
+        alert: async (k) => {
+          alerts.push(k);
+          return true;
+        },
+      });
+      const sum = await runSettle(deps);
+      expect(sum).toMatchObject({ settled: 24, failed: 1, isolated: 1, requeued: 0 });
+      expect(sum.skipped).toBeUndefined();
+      expect(c.batches.length).toBeLessThanOrEqual(10);
+      const all = await rows();
+      expect(all.filter((r) => r.status === 'settled')).toHaveLength(24);
+      expect(all.find((r) => jams.has(r.paymentId))).toMatchObject({
+        status: 'failed',
+        failReason: SETTLE_REVERTED,
+      });
+      expect(await barred(jammer)).toBe(true);
+      expect(await barred(payer.address)).toBe(false);
+      expect(alerts).toEqual([`x402:settle-isolated:${jammer.toLowerCase()}`]);
+      // nothing is left to retry
+      expect(await runSettle(deps)).toMatchObject({ settled: 0, failed: 0, requeued: 0 });
+    });
+  }
+
+  test('two jam payments in one batch are both failed and barred; the honest ones settle', async () => {
+    const other = privateKeyToAccount(generatePrivateKey()).address;
+    const seeded = await seedClosing(25, (i) =>
+      i === 3 ? { payer: jammer.toLowerCase() } : i === 20 ? { payer: other.toLowerCase() } : {},
+    );
+    const jams = new Set([seeded[3]?.paymentId as string, seeded[20]?.paymentId as string]);
+    const c = chain(jams, 'estimate');
+    for (let run = 0; run < 3; run++) await runSettle(mkDeps(c.deps));
+    const all = await rows();
+    expect(all.filter((r) => r.status === 'settled')).toHaveLength(23);
+    expect(all.filter((r) => jams.has(r.paymentId)).map((r) => [r.status, r.failReason])).toEqual([
+      ['failed', SETTLE_REVERTED],
+      ['failed', SETTLE_REVERTED],
+    ]);
+    expect(await barred(jammer)).toBe(true);
+    expect(await barred(other)).toBe(true);
+    expect(await barred(payer.address)).toBe(false);
+  });
+
+  test('a systemic send failure bars nobody: the batch goes back, each payment counts an attempt, then an alert', async () => {
+    const seeded = await seedClosing(25);
+    const alerts: string[] = [];
+    let sends = 0;
+    const deps = mkDeps({
+      send: async () => {
+        sends++;
+        throw new Error('insufficient funds for gas * price + value');
+      },
+      alert: async (k) => {
+        alerts.push(k);
+        return true;
+      },
+    });
+    for (let run = 1; run <= ALERT_AFTER_ATTEMPTS; run++) {
+      const sum = await runSettle(deps);
+      expect(sum).toMatchObject({ skipped: 'send_failed', requeued: 25, settled: 0, failed: 0 });
+      expect(sends).toBe(run); // not split: splitting cannot help
+      expect((await rows()).every((r) => r.status === 'closing')).toBe(true);
+      expect(await getRedis().get(attemptsKey((seeded[0] as X402Payment).id))).toBe(String(run));
+      expect(alerts).toEqual(run < ALERT_AFTER_ATTEMPTS ? [] : ['x402:settle-stuck']);
+    }
+    expect(await getRedis().scard(BARRED_KEY)).toBe(0);
+  });
+
+  test('every half failing the same way bars nobody and spends a bounded number of sends', async () => {
+    await seedClosing(25);
+    let sends = 0;
+    const sum = await runSettle(
+      mkDeps({
+        send: async () => {
+          sends++;
+          throw new Error('execution reverted');
+        },
+      }),
+    );
+    expect(sum).toMatchObject({ skipped: 'send_failed', requeued: 25, settled: 0, failed: 0 });
+    expect(sends).toBeLessThanOrEqual(MAX_SENDS_WITHOUT_PROOF);
+    expect((await rows()).every((r) => r.status === 'closing')).toBe(true);
+    expect(await getRedis().scard(BARRED_KEY)).toBe(0);
+  });
+
+  test('a sub-batch with an unknown outcome is never re-sent and stops the run', async () => {
+    const { jams } = await seedWithJams(4, [0]);
+    const c = chain(jams, 'estimate');
+    let n = 0;
+    const send: SettleDeps['send'] = async (input) => {
+      n++;
+      if (n === 2) return { hash: `0x${'ef'.repeat(32)}`, status: 'unknown' };
+      return c.deps.send(input);
+    };
+    const sum = await runSettle(mkDeps({ ...c.deps, send }));
+    expect(n).toBe(2);
+    expect(sum.isolated).toBe(0);
+    const all = await rows();
+    const pending = all.filter((r) => r.settleTx === `0x${'ef'.repeat(32)}`);
+    expect(pending.map((r) => r.status)).toEqual(['settling', 'settling']);
+    expect(all.filter((r) => r.status === 'closing')).toHaveLength(2);
+    expect(await barred(jammer)).toBe(false);
   });
 });
